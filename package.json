@@ -42,7 +42,9 @@
     "tauri:android:agent:build": "pnpm run release:validate && node scripts/build-android-app.mjs agent",
     "tauri:android:agent:sign": "node scripts/sign-android-apk.mjs agent",
     "tauri:android:agent:release": "pnpm run tauri:android:agent:build && pnpm run tauri:android:agent:sign",
-    "tauri:android:release": "pnpm run tauri:android:client:release && pnpm run tauri:android:agent:release"
+    "tauri:android:release": "pnpm run tauri:android:client:release && pnpm run tauri:android:agent:release",
+    "licenses:check": "node ../pureportal-kit/licensing/licenses.mjs check",
+    "licenses:notices": "node ../pureportal-kit/licensing/licenses.mjs notices --out THIRD_PARTY_NOTICES.md --cargo apps/agent-desktop/Cargo.toml --cargo apps/agent-desktop-ui/Cargo.toml --cargo apps/agent-mobile/Cargo.toml --cargo apps/client/src-tauri/Cargo.toml"
   },
   "devDependencies": {
     "@types/node": "^24.10.2",

@@ -20,3 +20,4 @@ apps/client/src-tauri/gen/
 *.keystore
 *.p12
 *.pfx
+/THIRD_PARTY_NOTICES.md
