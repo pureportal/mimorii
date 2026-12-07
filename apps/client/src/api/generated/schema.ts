@@ -179,6 +179,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/objectives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List service objectives
+         * @description Lists a team's service level objectives with availability, p95 latency, error budget and status (met, at_risk, breached or no_data).
+         */
+        get: operations["list_objectives"];
+        put?: never;
+        /**
+         * Create a service objective
+         * @description Sets an availability target, and optionally a p95 latency target, for a resource or one of its checks over 7, 30 or 90 days. Find resource and check IDs with search_resources and search_checks.
+         */
+        post: operations["create_objective"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/objectives/{objectiveId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a service objective
+         * @description Deletes an objective. Its monitors keep running.
+         */
+        delete: operations["delete_objective"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a service objective
+         * @description Changes the target, window, latency target or scope of an objective.
+         */
+        patch: operations["update_objective"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1220,6 +1268,244 @@ export interface operations {
                             id: string;
                             name: string;
                         }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_objectives: {
+        parameters: {
+            query: {
+                teamId: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            resourceId: string | null;
+                            resourceName: string | null;
+                            checkId: string | null;
+                            checkName: string | null;
+                            targetPercent: number;
+                            windowDays: 7 | 30 | 90;
+                            latencyTargetMs: number | null;
+                            availabilityPercent: number | null;
+                            latencyP95Ms: number | null;
+                            errorBudgetMinutes: number;
+                            consumedBudgetMinutes: number;
+                            remainingBudgetMinutes: number;
+                            burnRate: number;
+                            /** @enum {string} */
+                            status: "met" | "at_risk" | "breached" | "no_data";
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_objective: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    title: string;
+                    resourceId?: string | null;
+                    checkId?: string | null;
+                    targetPercent: number;
+                    windowDays: 7 | 30 | 90;
+                    latencyTargetMs?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        resourceId: string | null;
+                        resourceName: string | null;
+                        checkId: string | null;
+                        checkName: string | null;
+                        targetPercent: number;
+                        windowDays: 7 | 30 | 90;
+                        latencyTargetMs: number | null;
+                        availabilityPercent: number | null;
+                        latencyP95Ms: number | null;
+                        errorBudgetMinutes: number;
+                        consumedBudgetMinutes: number;
+                        remainingBudgetMinutes: number;
+                        burnRate: number;
+                        /** @enum {string} */
+                        status: "met" | "at_risk" | "breached" | "no_data";
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_objective: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                objectiveId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_objective: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                objectiveId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    resourceId?: string | null;
+                    checkId?: string | null;
+                    targetPercent?: number;
+                    windowDays?: 7 | 30 | 90;
+                    latencyTargetMs?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        resourceId: string | null;
+                        resourceName: string | null;
+                        checkId: string | null;
+                        checkName: string | null;
+                        targetPercent: number;
+                        windowDays: 7 | 30 | 90;
+                        latencyTargetMs: number | null;
+                        availabilityPercent: number | null;
+                        latencyP95Ms: number | null;
+                        errorBudgetMinutes: number;
+                        consumedBudgetMinutes: number;
+                        remainingBudgetMinutes: number;
+                        burnRate: number;
+                        /** @enum {string} */
+                        status: "met" | "at_risk" | "breached" | "no_data";
                     };
                 };
             };

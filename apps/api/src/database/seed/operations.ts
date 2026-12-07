@@ -386,7 +386,7 @@ async function seedObjectives(context: SeedContext, monitoring: SeedMonitoringId
       target: 90,
       window: 7,
       latency: null,
-      state: "at-risk",
+      state: "at_risk",
     },
     {
       key: "breached",
@@ -406,7 +406,7 @@ async function seedObjectives(context: SeedContext, monitoring: SeedMonitoringId
       target: 99,
       window: 90,
       latency: null,
-      state: "no-data",
+      state: "no_data",
     },
   ] as const;
   for (const [index, objective] of objectives.entries()) {

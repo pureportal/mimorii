@@ -1,8 +1,4 @@
-import type {
-  CheckSummary,
-  ResourceSummary,
-  ServiceLevelObjectiveSummary,
-} from "@mimorii/contracts";
+import type { CheckSummary, ResourceSummary } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gauge, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -17,10 +13,12 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
-import { api, jsonBody } from "../lib/api";
+import { mimoriiApi, type Objective } from "../api/client";
+import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { useEntitlement } from "../lib/billing";
+import { formText } from "../lib/form-data";
 import { isHealthCheckType } from "../lib/check-health";
 import { formatCount, formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
@@ -30,14 +28,20 @@ export function ObjectivesPage() {
   const teamId = activeTeam!.id;
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selected, setSelected] = useState<ServiceLevelObjectiveSummary | null>(null);
-  const [deleteObjective, setDeleteObjective] = useState<ServiceLevelObjectiveSummary | null>(null);
+  const [selected, setSelected] = useState<Objective | null>(null);
+  const [deleteObjective, setDeleteObjective] = useState<Objective | null>(null);
   const entitled = useEntitlement("slo");
-  const objectives = useQuery({
-    queryKey: ["objectives", teamId],
-    queryFn: () => api<ServiceLevelObjectiveSummary[]>(`/teams/${teamId}/objectives`),
-    refetchInterval: 60_000,
-  });
+  const objectives = mimoriiApi().query.useInfiniteQuery(
+    "get",
+    "/objectives",
+    { params: { query: { teamId, limit: 100 } } },
+    {
+      pageParamName: "cursor",
+      initialPageParam: "",
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      refetchInterval: 60_000,
+    }
+  );
   const resources = useQuery({
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
@@ -46,9 +50,12 @@ export function ObjectivesPage() {
     queryKey: ["checks", teamId],
     queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["objectives", teamId] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["get", "/objectives"] });
   const remove = useMutation({
-    mutationFn: (id: string) => api(`/teams/${teamId}/objectives/${id}`, { method: "DELETE" }),
+    mutationFn: (objectiveId: string) =>
+      mimoriiApi().client.DELETE("/objectives/{objectiveId}", {
+        params: { path: { objectiveId } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Goal deleted");
@@ -70,6 +77,7 @@ export function ObjectivesPage() {
     );
   }
   const canManage = activeTeam!.role === "owner" || activeTeam!.role === "admin";
+  const objectiveItems = objectives.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <div className="space-y-6">
@@ -77,7 +85,7 @@ export function ObjectivesPage() {
         data-guide-page="goals-summary"
         className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
       >
-        <p className="text-sm text-muted">{formatCount(objectives.data?.length ?? 0, "goal")}</p>
+        <p className="text-sm text-muted">{formatCount(objectiveItems.length, "goal")}</p>
         {canManage ? (
           entitled === false ? (
             <UpgradeButton />
@@ -101,9 +109,9 @@ export function ObjectivesPage() {
         ) : null}
       </div>
 
-      {objectives.data?.length ? (
+      {objectiveItems.length ? (
         <div data-guide-page="goals-list" className="grid gap-4 xl:grid-cols-2">
-          {objectives.data.map((objective) => {
+          {objectiveItems.map((objective) => {
             const consumed = Math.min(Math.max(objective.burnRate * 100, 0), 100);
             return (
               <Card key={objective.id} className="p-5">
@@ -113,7 +121,7 @@ export function ObjectivesPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display font-bold">{objective.name}</h3>
+                      <h3 className="font-display font-bold">{objective.title}</h3>
                       <StatusBadge status={objective.status}>
                         {objectiveStatusLabels[objective.status]}
                       </StatusBadge>
@@ -131,7 +139,7 @@ export function ObjectivesPage() {
                     </div>
                   ) : null}
                 </div>
-                {objective.status === "no-data" ? (
+                {objective.status === "no_data" ? (
                   <p className="mt-5 rounded-xl bg-ink/[.035] p-3 text-sm text-muted">
                     No availability results in the last {objective.windowDays} days
                   </p>
@@ -163,7 +171,7 @@ export function ObjectivesPage() {
                         className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/6"
                       >
                         <div
-                          className={`h-full rounded-full ${objective.status === "breached" ? "bg-danger" : objective.status === "at-risk" ? "bg-warning" : "bg-success"}`}
+                          className={`h-full rounded-full ${objective.status === "breached" ? "bg-danger" : objective.status === "at_risk" ? "bg-warning" : "bg-success"}`}
                           style={{ width: `${consumed}%` }}
                         />
                       </div>
@@ -194,6 +202,15 @@ export function ObjectivesPage() {
               </Card>
             );
           })}
+          {objectives.hasNextPage ? (
+            <Button
+              variant="outline"
+              className="justify-self-center xl:col-span-2"
+              onClick={() => void objectives.fetchNextPage()}
+            >
+              Load more
+            </Button>
+          ) : null}
         </div>
       ) : entitled === false ? (
         <UpgradeState title="Service goals" />
@@ -216,7 +233,7 @@ export function ObjectivesPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteObjective(null);
         }}
-        title={`Delete ${deleteObjective?.name ?? "goal"}?`}
+        title={`Delete ${deleteObjective?.title ?? "goal"}?`}
         confirmLabel="Delete goal"
         pending={remove.isPending}
         onConfirm={() => {
@@ -227,11 +244,13 @@ export function ObjectivesPage() {
   );
 }
 
-const objectiveStatusLabels: Record<ServiceLevelObjectiveSummary["status"], string> = {
+const windowDayOptions = [7, 30, 90] as const;
+
+const objectiveStatusLabels: Record<Objective["status"], string> = {
   met: "On target",
-  "at-risk": "At risk",
+  at_risk: "At risk",
   breached: "Breached",
-  "no-data": "No results",
+  no_data: "No results",
 };
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -258,7 +277,7 @@ function ObjectiveDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  objective: ServiceLevelObjectiveSummary | null;
+  objective: Objective | null;
   resources: ResourceSummary[];
   checks: CheckSummary[];
   teamId: string;
@@ -277,17 +296,23 @@ function ObjectiveDialog({
     const form = new FormData(event.currentTarget);
     setSaving(true);
     try {
-      await api(`/teams/${teamId}/objectives${objective ? `/${objective.id}` : ""}`, {
-        method: objective ? "PATCH" : "POST",
-        ...jsonBody({
-          name: form.get("name"),
-          resourceId,
-          checkId: checkId || null,
-          targetPercent: Number(form.get("targetPercent")),
-          windowDays: Number(form.get("windowDays")),
-          latencyTargetMs: form.get("latencyTargetMs") ? Number(form.get("latencyTargetMs")) : null,
-        }),
-      });
+      const latencyTargetMs = formText(form, "latencyTargetMs");
+      const fields = {
+        title: formText(form, "title"),
+        resourceId,
+        checkId: checkId || null,
+        targetPercent: Number(formText(form, "targetPercent")),
+        windowDays: windowDayOptions.find((days) => String(days) === formText(form, "windowDays"))!,
+        latencyTargetMs: latencyTargetMs ? Number(latencyTargetMs) : null,
+      };
+      if (objective) {
+        await mimoriiApi().client.PATCH("/objectives/{objectiveId}", {
+          params: { path: { objectiveId: objective.id } },
+          body: fields,
+        });
+      } else {
+        await mimoriiApi().client.POST("/objectives", { body: { ...fields, teamId } });
+      }
       await onSaved();
       onOpenChange(false);
       toast.success(objective ? "Goal updated" : "Goal added");
@@ -307,8 +332,8 @@ function ObjectiveDialog({
             <FieldLabel htmlFor="objective-name">Name</FieldLabel>
             <Input
               id="objective-name"
-              name="name"
-              defaultValue={objective?.name}
+              name="title"
+              defaultValue={objective?.title}
               required
               maxLength={120}
             />
@@ -367,9 +392,11 @@ function ObjectiveDialog({
                 name="windowDays"
                 defaultValue={objective?.windowDays ?? 30}
               >
-                <option value={7}>7 days</option>
-                <option value={30}>30 days</option>
-                <option value={90}>90 days</option>
+                {windowDayOptions.map((days) => (
+                  <option key={days} value={days}>
+                    {days} days
+                  </option>
+                ))}
               </Select>
             </Field>
           </div>

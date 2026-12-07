@@ -10,8 +10,9 @@ const objectiveRow = {
   target_percent: 99,
   window_days: 7 as const,
   latency_target_ms: 250,
-  breach_state: "no-data" as const,
+  breach_state: "no_data" as const,
   created_at: "2026-09-01T00:00:00.000Z",
+  updated_at: "2026-09-01T00:00:00.000Z",
   resource_name: "API",
   check_name: null,
 };
@@ -35,8 +36,9 @@ describe("ObjectivesService list", () => {
           target_percent: 99.9,
           window_days: 30,
           latency_target_ms: null,
-          breach_state: "no-data",
+          breach_state: "no_data",
           created_at: "2026-09-01T00:00:00.000Z",
+          updated_at: "2026-09-01T00:00:00.000Z",
           resource_name: "Worker",
           check_name: "Worker check",
           observation_total: 0,
@@ -53,13 +55,14 @@ describe("ObjectivesService list", () => {
       {} as never
     );
 
-    const result = await service.list("user-1", "team-1");
+    const result = await service.list("user-1", "team-1", { limit: 26 });
 
     expect(database.all).toHaveBeenCalledOnce();
     expect(database.all).toHaveBeenCalledWith(
       expect.stringContaining("PERCENTILE_DISC(0.95)"),
       expect.any(String),
-      "team-1"
+      "team-1",
+      26
     );
     expect(result).toEqual([
       expect.objectContaining({
@@ -72,7 +75,7 @@ describe("ObjectivesService list", () => {
         id: "objective-2",
         availabilityPercent: null,
         latencyP95Ms: null,
-        status: "no-data",
+        status: "no_data",
       }),
     ]);
   });

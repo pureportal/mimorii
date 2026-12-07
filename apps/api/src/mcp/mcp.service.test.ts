@@ -5,12 +5,12 @@ import type {
   CheckSummary,
   OverviewAnalytics,
   ResourceSummary,
-  ServiceLevelObjectiveSummary,
   TeamSummary,
 } from "@mimorii/contracts";
 import type { AuthInfo, McpHttpHandler } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Incident } from "../incidents/incidents.service.js";
+import type { Objective } from "../objectives/objectives.service.js";
 import type { McpToolServices } from "./mcp-tools.js";
 import { mcpAppMimeType, mcpAppsExtensionId, teamOverviewAppUri } from "./mcp-app.js";
 import { createMimoriiMcpHandler } from "./mcp.service.js";
@@ -414,9 +414,7 @@ describe("Mimorii MCP handler", () => {
   it("binds analytics and objectives to the authenticated user", async () => {
     const overview = vi.fn(async (): Promise<OverviewAnalytics> => overviewAnalytics());
     const report = vi.fn(async (): Promise<AnalyticsReport> => availabilityReport());
-    const list = vi.fn(
-      async (): Promise<ServiceLevelObjectiveSummary[]> => [objective("First"), objective("Second")]
-    );
+    const list = vi.fn(async (): Promise<Objective[]> => [objective("First"), objective("Second")]);
     const listIncidents = vi.fn(
       async (): Promise<Incident[]> => [incidentSummary("investigating", 120)]
     );
@@ -472,10 +470,10 @@ describe("Mimorii MCP handler", () => {
     expect(toolResult<AnalyticsReport>(await json(reportResponse))).toMatchObject({
       availabilityPercent: 99.9,
     });
-    expect(list).toHaveBeenCalledWith("analyst", teamId);
-    expect(
-      toolResult<{ items: ServiceLevelObjectiveSummary[] }>(await json(objectivesResponse)).items
-    ).toEqual([expect.objectContaining({ name: "Second" })]);
+    expect(list).toHaveBeenCalledWith("analyst", teamId, { limit: 500 });
+    expect(toolResult<{ items: Objective[] }>(await json(objectivesResponse)).items).toEqual([
+      expect.objectContaining({ title: "Second" }),
+    ]);
   });
 
   it("rejects ambiguous analytics filters before calling the domain service", async () => {
@@ -1087,15 +1085,20 @@ function availabilityReport(): AnalyticsReport {
   };
 }
 
-function objective(name: string): ServiceLevelObjectiveSummary {
+function objective(title: string): Objective {
+  const id = `${title === "First" ? "5" : "6"}5555555-5555-4555-8555-555555555555`;
   return {
-    id: `${name === "First" ? "5" : "6"}5555555-5555-4555-8555-555555555555`,
+    id,
+    uri: `mimorii://objective/${id}`,
+    webUrl: `https://mimorii.test/open/objective/${id}`,
+    title,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
     teamId,
     resourceId,
     resourceName: "Database",
     checkId,
     checkName: "Availability",
-    name,
     targetPercent: 99.9,
     windowDays: 30,
     latencyTargetMs: 100,
@@ -1106,6 +1109,5 @@ function objective(name: string): ServiceLevelObjectiveSummary {
     remainingBudgetMinutes: 22.2,
     burnRate: 0.5,
     status: "met",
-    createdAt: "2026-01-01T00:00:00.000Z",
   };
 }

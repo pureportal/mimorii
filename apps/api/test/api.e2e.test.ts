@@ -1591,18 +1591,35 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", authorization)
       .expect(404);
 
-    await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/objectives`)
+    const objective = await request(app.getHttpServer())
+      .post("/api/v1/objectives")
       .set("authorization", authorization)
       .send({
-        name: "API availability",
+        teamId,
+        title: "API availability",
         resourceId: resource.body.id,
         targetPercent: 99.9,
         windowDays: 30,
         latencyTargetMs: 1_000,
       })
       .expect(201)
+      .expect("location", /\/api\/v1\/objectives\//)
       .expect(({ body }) => expect(body.status).toBe("met"));
+    await request(app.getHttpServer())
+      .patch(`/api/v1/objectives/${objective.body.id}`)
+      .set("authorization", authorization)
+      .send({ targetPercent: 99.5 })
+      .expect(200)
+      .expect(({ body }) => expect(body).toMatchObject({ targetPercent: 99.5, status: "met" }));
+    await request(app.getHttpServer())
+      .get(`/api/v1/objectives?teamId=${teamId}&limit=1`)
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.items).toEqual([
+          expect.objectContaining({ id: objective.body.id, title: "API availability" }),
+        ]);
+      });
 
     await request(app.getHttpServer())
       .get(`/api/teams/${teamId}/analytics/report`)
@@ -2273,10 +2290,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expect(body.availabilityPercent).toBeCloseTo(66.67, 1);
       });
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/objectives`)
+      .post("/api/v1/objectives")
       .set("authorization", authorization)
       .send({
-        name: "Import reliability",
+        teamId,
+        title: "Import reliability",
         resourceId: resource.body.id,
         targetPercent: 99,
         windowDays: 7,

@@ -145,7 +145,9 @@ export function registerMcpTools(
       annotations: readOnlyAnnotations,
     },
     ({ teamId, offset, limit }) =>
-      executeTool(async () => page(await services.objectives.list(userId, teamId), offset, limit))
+      executeTool(async () =>
+        page(await services.objectives.list(userId, teamId, { limit: 500 }), offset, limit)
+      )
   );
 
   server.registerTool(

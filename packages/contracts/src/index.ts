@@ -871,27 +871,6 @@ export interface DashboardView {
   updatedAt: string;
 }
 
-export interface ServiceLevelObjectiveSummary {
-  id: string;
-  teamId: string;
-  resourceId: string | null;
-  resourceName: string | null;
-  checkId: string | null;
-  checkName: string | null;
-  name: string;
-  targetPercent: number;
-  windowDays: 7 | 30 | 90;
-  latencyTargetMs: number | null;
-  availabilityPercent: number | null;
-  latencyP95Ms: number | null;
-  errorBudgetMinutes: number;
-  consumedBudgetMinutes: number;
-  remainingBudgetMinutes: number;
-  burnRate: number;
-  status: "met" | "at-risk" | "breached" | "no-data";
-  createdAt: string;
-}
-
 export interface TechnologyObservation {
   id: string;
   resourceId: string;

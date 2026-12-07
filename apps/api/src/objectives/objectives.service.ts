@@ -1,15 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Interval } from "@nestjs/schedule";
-import { appRoutes, type CheckType, type ServiceLevelObjectiveSummary } from "@mimorii/contracts";
+import { appRoutes, type CheckType } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
+import type * as z from "zod";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp } from "../common/entity-links.js";
 import { isHealthCheckType } from "../common/health-status.js";
 import { MONITOR_OBSERVATIONS_CTE } from "../common/monitor-observations.js";
+import type { ObjectiveChanges, ObjectiveFields, objective } from "../contract/objectives.js";
 import { DatabaseService } from "../database/database.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
-import type { CreateObjectiveDto, UpdateObjectiveDto } from "./objectives.dto.js";
 
 interface ObjectiveRow {
   id: string;
@@ -20,8 +22,9 @@ interface ObjectiveRow {
   target_percent: number;
   window_days: 7 | 30 | 90;
   latency_target_ms: number | null;
-  breach_state: ServiceLevelObjectiveSummary["status"];
+  breach_state: Objective["status"];
   created_at: string;
+  updated_at: string;
   resource_name: string | null;
   check_name: string | null;
 }
@@ -33,6 +36,13 @@ interface ObjectiveStatistics {
 }
 
 interface ObjectiveSummaryRow extends ObjectiveRow, ObjectiveStatistics {}
+
+export type Objective = z.infer<typeof objective>;
+
+export interface ObjectiveListOptions {
+  limit: number;
+  after?: { title: string; id: string } | null;
+}
 
 @Injectable()
 export class ObjectivesService {
@@ -46,17 +56,13 @@ export class ObjectivesService {
     private readonly billing: BillingService
   ) {}
 
-  async list(userId: string, teamId: string): Promise<ServiceLevelObjectiveSummary[]> {
+  async list(userId: string, teamId: string, options: ObjectiveListOptions): Promise<Objective[]> {
     await this.access.require(userId, teamId, "viewer");
-    const rows = await this.rowsWithStatistics(teamId, new Date().toISOString());
+    const rows = await this.rowsWithStatistics(teamId, new Date().toISOString(), options);
     return rows.map((row) => this.summary(row, row));
   }
 
-  async create(
-    userId: string,
-    teamId: string,
-    input: CreateObjectiveDto
-  ): Promise<ServiceLevelObjectiveSummary> {
+  async create(userId: string, teamId: string, input: ObjectiveFields): Promise<Objective> {
     await this.access.require(userId, teamId, "admin");
     await this.billing.require("slo");
     const scope = await this.validateScope(teamId, input.resourceId ?? null, input.checkId ?? null);
@@ -71,7 +77,7 @@ export class ObjectivesService {
       teamId,
       scope.resourceId,
       scope.checkId,
-      input.name.trim(),
+      input.title.trim(),
       input.targetPercent,
       input.windowDays,
       input.latencyTargetMs ?? null,
@@ -93,8 +99,8 @@ export class ObjectivesService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateObjectiveDto
-  ): Promise<ServiceLevelObjectiveSummary> {
+    input: ObjectiveChanges
+  ): Promise<Objective> {
     await this.access.require(userId, teamId, "admin");
     const current = await this.requireRow(teamId, id);
     const scope = await this.validateScope(
@@ -108,7 +114,7 @@ export class ObjectivesService {
        WHERE id = ? AND team_id = ?`,
       scope.resourceId,
       scope.checkId,
-      input.name?.trim() ?? current.name,
+      input.title?.trim() ?? current.name,
       input.targetPercent ?? current.target_percent,
       input.windowDays ?? current.window_days,
       input.latencyTargetMs === undefined ? current.latency_target_ms : input.latencyTargetMs,
@@ -247,7 +253,7 @@ export class ObjectivesService {
     return row;
   }
 
-  private async calculate(row: ObjectiveRow): Promise<ServiceLevelObjectiveSummary> {
+  private async calculate(row: ObjectiveRow): Promise<Objective> {
     const from = new Date(Date.now() - row.window_days * 86_400_000).toISOString();
     const scope = row.check_id ? "o.check_id = ?" : "o.resource_id = ?";
     const scopeId = row.check_id ?? row.resource_id!;
@@ -263,7 +269,12 @@ export class ObjectivesService {
     return this.summary(row, statistics);
   }
 
-  private rowsWithStatistics(teamId: string, evaluatedAt: string): Promise<ObjectiveSummaryRow[]> {
+  private rowsWithStatistics(
+    teamId: string,
+    evaluatedAt: string,
+    { limit, after }: ObjectiveListOptions
+  ): Promise<ObjectiveSummaryRow[]> {
+    const cursor = after ? "AND (LOWER(slo.name), slo.id) > (LOWER(?), ?)" : "";
     return this.database.all<ObjectiveSummaryRow>(
       `${MONITOR_OBSERVATIONS_CTE} SELECT slo.*, r.name AS resource_name, c.name AS check_name,
        COUNT(o.observed_at) AS observation_total,
@@ -279,18 +290,18 @@ export class ObjectivesService {
          AND o.observed_at >= ?::timestamptz - slo.window_days * INTERVAL '1 day'
          AND ((slo.check_id IS NOT NULL AND o.check_id = slo.check_id)
            OR (slo.check_id IS NULL AND o.resource_id = slo.resource_id))
-       WHERE slo.team_id = ?
+       WHERE slo.team_id = ? ${cursor}
        GROUP BY slo.id, r.name, c.name
-       ORDER BY LOWER(slo.name)`,
+       ORDER BY LOWER(slo.name), slo.id
+       LIMIT ?`,
       evaluatedAt,
-      teamId
+      teamId,
+      ...(after ? [after.title, after.id] : []),
+      limit
     );
   }
 
-  private summary(
-    row: ObjectiveRow,
-    statistics: ObjectiveStatistics
-  ): ServiceLevelObjectiveSummary {
+  private summary(row: ObjectiveRow, statistics: ObjectiveStatistics): Objective {
     const latencyP95 = statistics.latency_p95;
     const windowMinutes = row.window_days * 24 * 60;
     const errorBudgetMinutes = windowMinutes * (1 - row.target_percent / 100);
@@ -303,20 +314,23 @@ export class ObjectivesService {
       row.latency_target_ms !== null && latencyP95 !== null && latencyP95 > row.latency_target_ms;
     const status =
       statistics.observation_total === 0
-        ? "no-data"
+        ? "no_data"
         : remainingBudgetMinutes < 0 || latencyBreached
           ? "breached"
           : burnRate >= 0.8
-            ? "at-risk"
+            ? "at_risk"
             : "met";
     return {
       id: row.id,
+      ...entityLinks("objective", row.id),
+      title: row.name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       teamId: row.team_id,
       resourceId: row.resource_id,
       resourceName: row.resource_name,
       checkId: row.check_id,
       checkName: row.check_name,
-      name: row.name,
       targetPercent: row.target_percent,
       windowDays: row.window_days,
       latencyTargetMs: row.latency_target_ms,
@@ -327,7 +341,6 @@ export class ObjectivesService {
       remainingBudgetMinutes,
       burnRate,
       status,
-      createdAt: row.created_at,
     };
   }
 }
