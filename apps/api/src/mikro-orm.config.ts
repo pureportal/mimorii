@@ -27,13 +27,17 @@ function requiredPort(): number {
   return value;
 }
 
-const databaseConfig = defineConfig({
-  driver: PostgreSqlDriver,
+export const databaseConnection = {
   host: requiredEnvironment("MIMORII_DB_HOST"),
   port: requiredPort(),
   dbName: requiredEnvironment("MIMORII_DB_NAME"),
   user: requiredEnvironment("MIMORII_DB_USER"),
   password: requiredEnvironment("MIMORII_DB_PASSWORD"),
+};
+
+const databaseConfig = defineConfig({
+  driver: PostgreSqlDriver,
+  ...databaseConnection,
   entities: [],
   discovery: { warnWhenNoEntities: false },
   dynamicImportProvider: (modulePath) =>

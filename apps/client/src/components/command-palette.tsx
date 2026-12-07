@@ -1,14 +1,10 @@
-import {
-  appRoutes,
-  type CheckSummary,
-  type IncidentSummary,
-  type ResourceSummary,
-} from "@mimorii/contracts";
+import { appRoutes, type CheckSummary, type ResourceSummary } from "@mimorii/contracts";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, CornerDownLeft, Plus, Search, Server, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState, type ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
+import { mimoriiApi } from "../api/client";
 import { api } from "../lib/api";
 import type { NavigationGroup } from "../lib/app-navigation";
 import { checkTypeLabels } from "../lib/check-types";
@@ -75,9 +71,8 @@ function PaletteBody({
     queryKey: ["checks", teamId],
     queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
   });
-  const incidents = useQuery({
-    queryKey: ["incidents", teamId],
-    queryFn: () => api<IncidentSummary[]>(`/teams/${teamId}/incidents?limit=500`),
+  const incidents = mimoriiApi().query.useQuery("get", "/incidents", {
+    params: { query: { teamId, status: "active", limit: 100 } },
   });
 
   const items = useMemo(() => {
@@ -135,17 +130,15 @@ function PaletteBody({
         icon: Activity,
         status: check.status,
       })),
-      ...(incidents.data ?? [])
-        .filter((incident) => incident.status !== "resolved")
-        .map((incident) => ({
-          id: `incident:${incident.id}`,
-          group: "Incidents",
-          label: incident.title,
-          detail: incident.resources.map((resource) => resource.name).join(", ") || undefined,
-          to: appRoutes.incidents,
-          icon: TriangleAlert,
-          status: incident.status,
-        })),
+      ...(incidents.data?.items ?? []).map((incident) => ({
+        id: `incident:${incident.id}`,
+        group: "Incidents",
+        label: incident.title,
+        detail: incident.resources.map((resource) => resource.name).join(", ") || undefined,
+        to: appRoutes.incidents,
+        icon: TriangleAlert,
+        status: incident.status,
+      })),
     ];
     const text = query.trim().toLowerCase();
     const matches = (item: PaletteItem) =>

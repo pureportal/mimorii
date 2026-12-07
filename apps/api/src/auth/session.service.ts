@@ -20,6 +20,12 @@ export interface RefreshedSession {
   user: AuthenticatedUser;
 }
 
+interface AccessTokenPayload {
+  sub: string;
+  v: number;
+  sid: string;
+}
+
 interface SessionUserRow extends UserRow {
   session_id: string;
   session_token_version: number;
@@ -94,6 +100,35 @@ export class SessionService {
         user,
       };
     });
+  }
+
+  async authenticate(
+    accessToken: string
+  ): Promise<{ user: AuthenticatedUser; sessionId: string } | null> {
+    let payload: AccessTokenPayload;
+    try {
+      payload = await this.jwt.verifyAsync<AccessTokenPayload>(accessToken);
+    } catch {
+      return null;
+    }
+    if (
+      typeof payload.sub !== "string" ||
+      typeof payload.v !== "number" ||
+      typeof payload.sid !== "string"
+    ) {
+      return null;
+    }
+    const user = await this.database.get<UserRow>(
+      `SELECT u.* FROM users u
+       JOIN user_sessions s ON s.user_id = u.id
+       WHERE u.id = ? AND s.id = ? AND s.expires_at > ?
+       AND s.user_token_version = u.token_version`,
+      payload.sub,
+      payload.sid,
+      new Date().toISOString()
+    );
+    if (!user || user.disabled_at || user.token_version !== payload.v) return null;
+    return { user: this.authenticatedUser(user), sessionId: payload.sid };
   }
 
   async revoke(refreshToken: string): Promise<void> {

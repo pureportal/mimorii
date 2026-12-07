@@ -69,6 +69,7 @@ jobs:
     needs: metadata
     permissions:
       contents: read
+      packages: read
     uses: ./.github/workflows/ci.yml
     with:
       delivery_gate: true

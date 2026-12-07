@@ -1,12 +1,8 @@
-import {
-  logLevels,
-  type IncidentLogs,
-  type IncidentSummary,
-  type LogPattern,
-} from "@mimorii/contracts";
+import { logLevels, type IncidentLogs, type LogPattern } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import type { IncidentListItem } from "../api/client";
 import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
@@ -19,7 +15,7 @@ function exploreLink(query: string, from: string, to: string): string {
   return `${appRoutes.logs}?${new URLSearchParams({ query, from, to })}`;
 }
 
-export function IncidentLogsPanel({ incident }: { incident: IncidentSummary }) {
+export function IncidentLogsPanel({ incident }: { incident: IncidentListItem }) {
   const { activeTeam } = useAuth();
   const teamId = activeTeam!.id;
   const navigate = useNavigate();

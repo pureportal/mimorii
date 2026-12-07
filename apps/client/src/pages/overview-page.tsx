@@ -1,6 +1,5 @@
 import type {
   CheckSummary,
-  IncidentSummary,
   OverviewAnalytics,
   ResourceSummary,
   TrafficSiteSummary,
@@ -26,6 +25,7 @@ import { AvailabilityBars, LatencyArea, type TimelinePoint } from "../components
 import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
+import { mimoriiApi } from "../api/client";
 import { api } from "../lib/api";
 import { StatusReason, resourceReason } from "../components/status-reason";
 import { appRoutes } from "../lib/app-navigation";
@@ -48,11 +48,12 @@ export function OverviewPage() {
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
     refetchInterval: 30_000,
   });
-  const activeIncidents = useQuery({
-    queryKey: ["incidents", teamId, "active"],
-    queryFn: () => api<IncidentSummary[]>(`/teams/${teamId}/incidents?status=active&limit=5`),
-    refetchInterval: 30_000,
-  });
+  const activeIncidents = mimoriiApi().query.useQuery(
+    "get",
+    "/incidents",
+    { params: { query: { teamId, status: "active", limit: 5 } } },
+    { refetchInterval: 30_000 }
+  );
   const checks = useQuery({
     queryKey: ["checks", teamId],
     queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
@@ -84,7 +85,7 @@ export function OverviewPage() {
   );
   const monitors = data.checks + data.heartbeats;
   const expiring = expiringChecks(checks.data ?? []).slice(0, 6);
-  const incidents = activeIncidents.data ?? [];
+  const incidents = activeIncidents.data?.items ?? [];
   const sites = trafficSites.data ?? [];
   const uptimeTrend = timeline.map((point) => {
     const total = point.up + point.degraded + point.down;

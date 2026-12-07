@@ -5,6 +5,12 @@ import type { MembershipRow } from "../common/rows.js";
 import { lowerTeamRole, teamRoleAtLeast } from "../common/team-roles.js";
 import { DatabaseService } from "../database/database.service.js";
 
+const OWNED_TABLES = {
+  incident: "incidents",
+} as const;
+
+export type OwnedEntity = keyof typeof OWNED_TABLES;
+
 interface TeamMembershipRow {
   team_id: string | null;
   user_id: string | null;
@@ -46,6 +52,18 @@ export class TeamAccessService {
       role,
       joined_at: membership.joined_at,
     };
+  }
+
+  async teamOf(entity: OwnedEntity, id: string, userId: string): Promise<string> {
+    const row = await this.database.get<{ team_id: string }>(
+      `SELECT owned.team_id FROM ${OWNED_TABLES[entity]} owned
+       JOIN team_members tm ON tm.team_id = owned.team_id
+       WHERE owned.id = ? AND tm.user_id = ? AND tm.joined_at IS NOT NULL`,
+      id,
+      userId
+    );
+    if (!row) throw new NotFoundException(`No ${entity.replaceAll("_", " ")} with this ID`);
+    return row.team_id;
   }
 
   limitToApiTokenScope(teams: TeamSummary[]): TeamSummary[] {

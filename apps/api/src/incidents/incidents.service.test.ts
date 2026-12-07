@@ -20,6 +20,7 @@ const incident = {
   acknowledged_by_name: null,
   resolved_at: null,
   created_at: "2026-08-13T12:00:00.000Z",
+  updated_at: "2026-08-13T12:00:00.000Z",
   notifications_suppressed: 1,
 };
 
@@ -181,7 +182,8 @@ describe("incident updates", () => {
           created_by_name: "Operator",
           created_at: "2026-08-13T12:05:00.000Z",
         },
-      ]);
+      ])
+      .mockResolvedValueOnce([]);
     const service = new IncidentsService(
       database as never,
       access as never,
@@ -277,7 +279,7 @@ describe("incident updates", () => {
 });
 
 describe("incident list hydration", () => {
-  it("loads related resources and updates in two batch queries", async () => {
+  it("loads related resources, updates and notes in three batch queries", async () => {
     const secondIncident = {
       ...incident,
       id: "incident-2",
@@ -314,6 +316,7 @@ describe("incident list hydration", () => {
             },
           ];
         }
+        if (sql.includes("FROM incident_notes n")) return [];
         throw new Error(`Unexpected query: ${sql}`);
       }),
     };
@@ -325,9 +328,9 @@ describe("incident list hydration", () => {
       {} as never
     );
 
-    const result = await service.list("user-1", "team-1");
+    const result = await service.list("user-1", "team-1", { limit: 50 });
 
-    expect(database.all).toHaveBeenCalledTimes(3);
+    expect(database.all).toHaveBeenCalledTimes(4);
     expect(result).toEqual([
       expect.objectContaining({
         id: incident.id,

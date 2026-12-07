@@ -145,9 +145,10 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     expect((await bulk("delete", [smtp.body.id, domain.body.id])).body).toEqual({ affected: 2 });
 
     const incident = await request(server)
-      .post(`/api/teams/${teamId}/incidents`)
+      .post("/api/v1/incidents")
       .set("authorization", authorization)
       .send({
+        teamId,
         title: "Mail delays",
         impact: "minor",
         resourceIds: [resource.body.id],

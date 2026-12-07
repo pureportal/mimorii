@@ -56,7 +56,7 @@ export function normalizeServerUrl(value: string, runtime: ApplicationRuntime): 
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await authenticatedFetch(path, options);
+  const response = await authenticatedFetch(`${getServerUrl()}${path}`, options);
   if (!response.ok) throw await apiError(response);
   if (response.status === 204) return undefined as T;
   try {
@@ -70,7 +70,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 }
 
 export async function apiBlob(path: string, options: RequestInit = {}): Promise<Blob> {
-  const response = await authenticatedFetch(path, options);
+  const response = await authenticatedFetch(`${getServerUrl()}${path}`, options);
   if (!response.ok) throw await apiError(response);
   return response.blob();
 }
@@ -100,7 +100,18 @@ function isInternalTauriUrl(value: string): boolean {
   }
 }
 
-async function authenticatedFetch(path: string, options: RequestInit): Promise<Response> {
+export async function sessionFetch(request: Request): Promise<Response> {
+  const body =
+    request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
+  return authenticatedFetch(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body,
+    signal: request.signal,
+  });
+}
+
+async function authenticatedFetch(url: string, options: RequestInit): Promise<Response> {
   const baseHeaders = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !baseHeaders.has("content-type")) {
     baseHeaders.set("content-type", "application/json");
@@ -110,7 +121,7 @@ async function authenticatedFetch(path: string, options: RequestInit): Promise<R
   const request = (accessToken: string | null) => {
     const headers = new Headers(baseHeaders);
     if (accessToken) headers.set("authorization", `Bearer ${accessToken}`);
-    return fetch(`${getServerUrl()}${path}`, { ...options, headers });
+    return fetch(url, { ...options, headers });
   };
   const response = await request(token);
   if (response.status !== 401 || !usesSession || !token) return response;
@@ -185,14 +196,16 @@ async function exchangeRefreshToken(refreshToken: string): Promise<AuthSession> 
   return session;
 }
 
-async function apiError(response: Response): Promise<ApiError> {
+export async function apiError(response: Response): Promise<ApiError> {
   let message = response.status === 401 ? "Sign in required" : "Request failed";
   try {
     const body = (await response.json()) as {
+      detail?: string;
       message?: string | string[];
       error_description?: string;
     };
-    if (Array.isArray(body.message)) message = body.message[0] ?? message;
+    if (body.detail) message = body.detail;
+    else if (Array.isArray(body.message)) message = body.message[0] ?? message;
     else if (body.message) message = body.message;
     else if (body.error_description) message = body.error_description;
   } catch {

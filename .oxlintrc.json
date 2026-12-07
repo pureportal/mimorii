@@ -13,5 +13,11 @@
     "typescript/no-explicit-any": "warn",
     "unicorn/filename-case": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/target/**", "**/src-tauri/gen/**", "**/openapi.json"]
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/target/**",
+    "**/src-tauri/gen/**",
+    "**/src/api/generated/**",
+    "**/openapi.json"
+  ]
 }

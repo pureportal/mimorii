@@ -3,7 +3,6 @@ import { Script } from "node:vm";
 import type {
   AnalyticsReport,
   CheckSummary,
-  IncidentSummary,
   OverviewAnalytics,
   ResourceSummary,
   ServiceLevelObjectiveSummary,
@@ -11,6 +10,7 @@ import type {
 } from "@mimorii/contracts";
 import type { AuthInfo, McpHttpHandler } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Incident } from "../incidents/incidents.service.js";
 import type { McpToolServices } from "./mcp-tools.js";
 import { mcpAppMimeType, mcpAppsExtensionId, teamOverviewAppUri } from "./mcp-app.js";
 import { createMimoriiMcpHandler } from "./mcp.service.js";
@@ -418,7 +418,7 @@ describe("Mimorii MCP handler", () => {
       async (): Promise<ServiceLevelObjectiveSummary[]> => [objective("First"), objective("Second")]
     );
     const listIncidents = vi.fn(
-      async (): Promise<IncidentSummary[]> => [incidentSummary("investigating", 120)]
+      async (): Promise<Incident[]> => [incidentSummary("investigating", 120)]
     );
     const handler = createHandler({
       analytics: { overview, report },
@@ -595,12 +595,11 @@ describe("Mimorii MCP handler", () => {
 
   it("creates and updates incidents through the authenticated user's domain service", async () => {
     const create = vi.fn(
-      async (_userId: string, _teamId: string): Promise<IncidentSummary> =>
+      async (_userId: string, _teamId: string): Promise<Incident> =>
         incidentSummary("investigating")
     );
     const addUpdate = vi.fn(
-      async (_userId: string, _teamId: string): Promise<IncidentSummary> =>
-        incidentSummary("resolved")
+      async (_userId: string, _teamId: string): Promise<Incident> => incidentSummary("resolved")
     );
     const handler = createHandler({
       incidents: { ...emptyServices().incidents, create, addUpdate },
@@ -1015,9 +1014,13 @@ function checkSummary(): CheckSummary {
   };
 }
 
-function incidentSummary(status: "investigating" | "resolved", updateCount = 0): IncidentSummary {
+function incidentSummary(status: "investigating" | "resolved", updateCount = 0): Incident {
   return {
     id: incidentId,
+    uri: `mimorii://incident/${incidentId}`,
+    webUrl: `https://mimorii.test/open/incident/${incidentId}`,
+    createdAt: "2026-08-28T00:00:00.000Z",
+    updatedAt: "2026-08-28T00:00:00.000Z",
     teamId,
     source: "manual",
     checkId: null,
@@ -1036,12 +1039,12 @@ function incidentSummary(status: "investigating" | "resolved", updateCount = 0):
     resources: [{ id: resourceId, name: "Database" }],
     updates: Array.from({ length: updateCount }, (_, index) => ({
       id: `update-${index}`,
-      incidentId,
       status,
       message: `Update ${index}`,
       createdByName: "Operator",
       createdAt: new Date(Date.UTC(2026, 7, 28, 0, index)).toISOString(),
     })),
+    notes: [],
   };
 }
 

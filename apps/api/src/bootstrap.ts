@@ -19,7 +19,7 @@ import {
 import { AppModule } from "./app.module.js";
 import { publicOrigin } from "./auth/oauth-config.js";
 import { allowedCorsMethods, configuredCorsOrigins } from "./cors.js";
-import { setupSwagger } from "./openapi/swagger.js";
+import { mountPurePortal } from "./pureportal/mount.js";
 
 const clientContentSecurityPolicy = [
   "script-src 'self'",
@@ -40,6 +40,33 @@ export async function createApplication(): Promise<INestApplication> {
     ],
   });
   app.use(helmet({ contentSecurityPolicy: false }));
+  configureTrafficCors(app);
+  app.enableCors({
+    origin: configuredCorsOrigins(),
+    methods: allowedCorsMethods,
+    allowedHeaders: [
+      "Authorization",
+      "Content-Type",
+      "Idempotency-Key",
+      "If-Match",
+      "MCP-Protocol-Version",
+      "Mcp-Method",
+      "Mcp-Name",
+      "X-Dashboard-Key",
+      "X-Request-Id",
+    ],
+    exposedHeaders: [
+      "ETag",
+      "Location",
+      "RateLimit",
+      "RateLimit-Policy",
+      "Retry-After",
+      "WWW-Authenticate",
+      "X-Request-Id",
+    ],
+    maxAge: 86_400,
+  });
+  mountPurePortal(app);
   app.use("/api/teams/:teamId/logs", compression({ threshold: 2_048 }));
   app.use("/api/agent/heartbeat", json({ limit: "32mb" }));
   configureLogIngestionParsers(app);
@@ -54,22 +81,6 @@ export async function createApplication(): Promise<INestApplication> {
       validationError: { target: false, value: false },
     })
   );
-  configureTrafficCors(app);
-  app.enableCors({
-    origin: configuredCorsOrigins(),
-    methods: allowedCorsMethods,
-    allowedHeaders: [
-      "Authorization",
-      "Content-Type",
-      "MCP-Protocol-Version",
-      "Mcp-Method",
-      "Mcp-Name",
-      "X-Dashboard-Key",
-    ],
-    exposedHeaders: ["WWW-Authenticate"],
-    maxAge: 86_400,
-  });
-  setupSwagger(app);
   configureClientApplication(app);
   return app;
 }
@@ -142,11 +153,7 @@ function configureClientApplication(app: INestApplication): void {
   );
   const expressApplication: Express = app.getHttpAdapter().getInstance();
   expressApplication.get("/{*path}", (request: Request, response: Response, next: NextFunction) => {
-    if (
-      request.path.startsWith("/api") ||
-      request.path.startsWith("/docs") ||
-      request.path.startsWith("/.well-known/oauth-")
-    ) {
+    if (request.path.startsWith("/api") || request.path.startsWith("/.well-known/oauth-")) {
       next();
       return;
     }

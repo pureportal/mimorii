@@ -1,0 +1,68 @@
+import { Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
+import { createApiHandler, type ApiHandler } from "@pureportal/api";
+import { createPgIdempotencyStore, idempotencyMigrations } from "@pureportal/api/pg";
+import { createAuthorizationServer } from "@pureportal/oauth";
+import { createPgOAuthStore, runMigrations } from "@pureportal/oauth/pg";
+import pg from "pg";
+import { jwtSecret } from "../auth/jwt-secret.js";
+import { SessionService } from "../auth/session.service.js";
+import { publicBaseUrl } from "../common/public-url.js";
+import { mimoriiDocument, TITLE } from "../contract/index.js";
+import { SLUG } from "../contract/shared.js";
+import { databaseConnection } from "../mikro-orm.config.js";
+import { IncidentsRouter } from "../incidents/incidents.router.js";
+
+const BEARER = /^Bearer\s+(\S+)$/i;
+
+@Injectable()
+export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
+  private readonly pool = new pg.Pool({
+    host: databaseConnection.host,
+    port: databaseConnection.port,
+    database: databaseConnection.dbName,
+    user: databaseConnection.user,
+    password: databaseConnection.password,
+    max: 5,
+  });
+  private api: ApiHandler | null = null;
+
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly incidents: IncidentsRouter
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    await runMigrations(this.pool, idempotencyMigrations);
+    const origin = publicBaseUrl();
+    const authorizationServer = createAuthorizationServer({
+      issuer: origin,
+      resourceName: TITLE,
+      tokenPrefix: SLUG,
+      secret: jwtSecret(),
+      store: createPgOAuthStore(this.pool),
+    });
+    this.api = createApiHandler({
+      router: { incidents: this.incidents.create() },
+      origin,
+      title: TITLE,
+      document: await mimoriiDocument(),
+      authorizationServer,
+      sessionUser: async (request) => {
+        const token = BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
+        if (!token || token.startsWith("mim_")) return null;
+        const session = await this.sessions.authenticate(token);
+        return session ? { userId: session.user.id, tenantId: null } : null;
+      },
+      idempotency: createPgIdempotencyStore(this.pool),
+    });
+  }
+
+  async fetch(request: Request, clientAddress: string): Promise<Response | null> {
+    if (!this.api) throw new Error("The API handler is not ready");
+    return this.api.fetch(request, { clientAddress });
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.pool.end();
+  }
+}

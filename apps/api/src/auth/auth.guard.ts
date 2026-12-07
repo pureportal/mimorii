@@ -6,7 +6,6 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { JwtService } from "@nestjs/jwt";
 import type { ApiTokenAccess, TeamRole } from "@mimorii/contracts";
 import type { Request } from "express";
 import type { AuthenticatedUser, UserRow } from "../common/rows.js";
@@ -15,12 +14,7 @@ import { DatabaseService } from "../database/database.service.js";
 import { apiTokenWithoutTeamKey } from "./api-token-scope.js";
 import type { AuthenticatedRequest } from "./current-user.decorator.js";
 import { readBearerToken } from "./bearer-token.js";
-
-interface TokenPayload {
-  sub: string;
-  v: number;
-  sid: string;
-}
+import { SessionService } from "./session.service.js";
 
 interface ApiTokenUserRow extends UserRow {
   api_token_id: string;
@@ -35,7 +29,7 @@ const readOnlyMethods = new Set(["GET", "HEAD"]);
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
-    private readonly jwt: JwtService,
+    private readonly sessions: SessionService,
     private readonly database: DatabaseService,
     private readonly reflector: Reflector
   ) {}
@@ -49,36 +43,11 @@ export class AuthGuard implements CanActivate {
     }
     if (token.startsWith("mim_pat_")) return this.authenticateApiToken(context, request, token);
 
-    let payload: TokenPayload;
-    try {
-      payload = await this.jwt.verifyAsync<TokenPayload>(token);
-    } catch {
-      throw new UnauthorizedException("Session expired");
-    }
-
-    if (
-      typeof payload.sub !== "string" ||
-      typeof payload.v !== "number" ||
-      typeof payload.sid !== "string"
-    ) {
-      throw new UnauthorizedException("Session expired");
-    }
-
-    const user = await this.database.get<UserRow>(
-      `SELECT u.* FROM users u
-       JOIN user_sessions s ON s.user_id = u.id
-       WHERE u.id = ? AND s.id = ? AND s.expires_at > ?
-       AND s.user_token_version = u.token_version`,
-      payload.sub,
-      payload.sid,
-      new Date().toISOString()
-    );
-    if (!user || user.disabled_at || user.token_version !== payload.v)
-      throw new UnauthorizedException("Session expired");
-
+    const session = await this.sessions.authenticate(token);
+    if (!session) throw new UnauthorizedException("Session expired");
     const authenticatedRequest = request as AuthenticatedRequest;
-    authenticatedRequest.user = this.authenticatedUser(user, "session");
-    authenticatedRequest.authCredential = { type: "session", id: payload.sid };
+    authenticatedRequest.user = session.user;
+    authenticatedRequest.authCredential = { type: "session", id: session.sessionId };
     return true;
   }
 

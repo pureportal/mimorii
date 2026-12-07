@@ -150,9 +150,10 @@ describe.skipIf(!databaseConfigured)("Machdoch MCP client", () => {
       })
       .expect(202);
     const incident = await request(server)
-      .post(`/api/teams/${teamId}/incidents`)
+      .post("/api/v1/incidents")
       .set("authorization", authorization)
       .send({
+        teamId,
         title: "Checkout failures",
         impact: "major",
         resourceIds: [target.body.id],

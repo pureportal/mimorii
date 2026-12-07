@@ -424,10 +424,10 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       openIncidentId: expect.any(String),
     });
     const incidents = await request(server)
-      .get(`/api/teams/${teamId}/incidents?status=active`)
+      .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(incidents.body).toEqual([
+    expect(incidents.body.items).toEqual([
       expect.objectContaining({
         logAlertRuleId: rule.body.id,
         logAlertRuleName: "Failed loads",
@@ -435,7 +435,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
         title: "Failed loads",
       }),
     ]);
-    expect(incidents.body[0].updates[0].message).toContain("Error 404 - Failed to load");
+    expect(incidents.body.items[0].updates[0].message).toContain("Error 404 - Failed to load");
 
     const stored = (await database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM log_entries WHERE team_id = ?",
@@ -476,10 +476,10 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .send({ message: "after disable" })
       .expect(403);
     const resolved = await request(server)
-      .get(`/api/teams/${teamId}/incidents?status=active`)
+      .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(resolved.body).toEqual([]);
+    expect(resolved.body.items).toEqual([]);
 
     const retention = app.get(LogRetentionService);
     await retention.prune(new Date(Date.now() + 13 * 86_400_000));

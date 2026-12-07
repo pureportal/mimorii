@@ -21,7 +21,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
 COPY apps/api apps/api
 COPY apps/client apps/client
 COPY packages/contracts packages/contracts
-RUN pnpm --filter @mimorii/contracts build \
+RUN --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
+    pnpm --filter @mimorii/contracts build \
     && pnpm --filter @mimorii/api build \
     && pnpm --filter @mimorii/client build \
     && pnpm --filter @mimorii/api --prod deploy /prod/mimorii

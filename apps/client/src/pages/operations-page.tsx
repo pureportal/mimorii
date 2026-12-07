@@ -1,16 +1,26 @@
 import type {
   IncidentImpact,
   IncidentStatus,
-  IncidentSummary,
   MaintenanceRecurrence,
   MaintenanceWindowSummary,
   ResourceSummary,
 } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Clock3, Pencil, Plus, Radio, Send, Trash2, XCircle } from "lucide-react";
+import {
+  CalendarClock,
+  Clock3,
+  NotebookPen,
+  Pencil,
+  Plus,
+  Radio,
+  Send,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { detailedIncidents, mimoriiApi, type Incident } from "../api/client";
 import { IncidentList } from "../components/incident-list";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
 import { UpgradeButton, UpgradeState } from "../components/upgrade";
@@ -26,6 +36,7 @@ import { Input, Select, Textarea } from "../components/ui/input";
 import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
+import { formText } from "../lib/form-data";
 import { useAuth } from "../lib/auth";
 import { useEntitlement } from "../lib/billing";
 import { formatCount, formatDateTimeRange } from "../lib/format";
@@ -41,17 +52,24 @@ export function OperationsPage({ view }: { view: OperationsView }) {
   const [incidentOpen, setIncidentOpen] = useState(false);
   const [maintenanceOpen, setMaintenanceOpen] = useState(false);
   const maintenanceEntitled = useEntitlement("maintenance.windows");
-  const [selectedIncident, setSelectedIncident] = useState<IncidentSummary | null>(null);
-  const [editingIncident, setEditingIncident] = useState<IncidentSummary | null>(null);
+  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [notedIncident, setNotedIncident] = useState<Incident | null>(null);
+  const [editingIncident, setEditingIncident] = useState<Incident | null>(null);
   const [editingMaintenance, setEditingMaintenance] = useState<MaintenanceWindowSummary | null>(
     null
   );
   const [deleteMaintenance, setDeleteMaintenance] = useState<MaintenanceWindowSummary | null>(null);
-  const incidents = useQuery({
-    queryKey: ["incidents", teamId],
-    queryFn: () => api<IncidentSummary[]>(`/teams/${teamId}/incidents?limit=500`),
-    refetchInterval: 30_000,
-  });
+  const incidents = mimoriiApi().query.useInfiniteQuery(
+    "get",
+    "/incidents",
+    { params: { query: { teamId, limit: 100, responseFormat: "detailed" } } },
+    {
+      pageParamName: "cursor",
+      initialPageParam: "",
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      refetchInterval: 30_000,
+    }
+  );
   const maintenance = useQuery({
     queryKey: ["maintenance", teamId],
     queryFn: () => api<MaintenanceWindowSummary[]>(`/teams/${teamId}/maintenance`),
@@ -74,7 +92,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
 
   const refresh = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["incidents", teamId] }),
+      queryClient.invalidateQueries({ queryKey: ["get", "/incidents"] }),
       queryClient.invalidateQueries({ queryKey: ["maintenance", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
@@ -91,8 +109,10 @@ export function OperationsPage({ view }: { view: OperationsView }) {
     onError: (error) => toast.error(error.message),
   });
   const acknowledgeIncident = useMutation({
-    mutationFn: (id: string) =>
-      api(`/teams/${teamId}/incidents/${id}/acknowledge`, { method: "POST" }),
+    mutationFn: (incidentId: string) =>
+      mimoriiApi().client.POST("/incidents/{incidentId}/acknowledge", {
+        params: { path: { incidentId } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Incident acknowledged");
@@ -124,8 +144,8 @@ export function OperationsPage({ view }: { view: OperationsView }) {
 
   const canManage = activeTeam!.role !== "viewer";
   const canDelete = activeTeam!.role === "owner" || activeTeam!.role === "admin";
-  const activeIncidents =
-    incidents.data?.filter((incident) => incident.status !== "resolved").length ?? 0;
+  const incidentList = incidents.data?.pages.flatMap(detailedIncidents) ?? [];
+  const activeIncidents = incidentList.filter((incident) => incident.status !== "resolved").length;
   const activeMaintenance =
     maintenance.data?.filter((window) => window.status === "active").length ?? 0;
   const resourceNames = resourceOptionLabels(resources.data ?? []);
@@ -197,7 +217,9 @@ export function OperationsPage({ view }: { view: OperationsView }) {
       <div data-guide-page="operations-content">
         {view === "incidents" ? (
           <IncidentList
-            incidents={incidents.data ?? []}
+            incidents={incidentList}
+            hasMore={incidents.hasNextPage}
+            onLoadMore={() => void incidents.fetchNextPage()}
             resourceNames={resourceNames}
             loggedResourceIds={loggedResourceIds}
             canManage={canManage}
@@ -206,6 +228,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
               setIncidentOpen(true);
             }}
             onUpdate={setSelectedIncident}
+            onNote={setNotedIncident}
             onAcknowledge={(incident) => acknowledgeIncident.mutate(incident.id)}
             acknowledgingId={acknowledgeIncident.isPending ? acknowledgeIncident.variables : null}
           />
@@ -242,7 +265,12 @@ export function OperationsPage({ view }: { view: OperationsView }) {
         incident={selectedIncident}
         onOpenChange={(open) => !open && setSelectedIncident(null)}
         onSaved={refresh}
-        teamId={teamId}
+      />
+      <IncidentNoteDialog
+        key={notedIncident?.id ?? "no-incident"}
+        incident={notedIncident}
+        onOpenChange={(open) => !open && setNotedIncident(null)}
+        onSaved={refresh}
       />
       <MaintenanceDialog
         key={editingMaintenance?.id ?? "new-maintenance"}
@@ -371,7 +399,7 @@ function IncidentDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  incident: IncidentSummary | null;
+  incident: Incident | null;
   resources: ResourceSummary[];
   onSaved: () => Promise<void>;
   teamId: string;
@@ -388,21 +416,27 @@ function IncidentDialog({
     setSaving(true);
     try {
       const startedAt = form.get("startedAt");
-      await api(`/teams/${teamId}/incidents${incident ? `/${incident.id}` : ""}`, {
-        method: incident ? "PATCH" : "POST",
-        ...jsonBody({
-          title: form.get("title"),
-          impact: form.get("impact") as IncidentImpact,
-          ...(incident
-            ? {}
-            : {
-                status: "investigating",
-                message: form.get("message"),
-              }),
-          startedAt: typeof startedAt === "string" ? new Date(startedAt).toISOString() : undefined,
-          resourceIds,
-        }),
-      });
+      const fields = {
+        title: formText(form, "title"),
+        impact: form.get("impact") as IncidentImpact,
+        startedAt: typeof startedAt === "string" ? new Date(startedAt).toISOString() : undefined,
+        resourceIds,
+      };
+      if (incident) {
+        await mimoriiApi().client.PATCH("/incidents/{incidentId}", {
+          params: { path: { incidentId: incident.id } },
+          body: fields,
+        });
+      } else {
+        await mimoriiApi().client.POST("/incidents", {
+          body: {
+            ...fields,
+            teamId,
+            status: "investigating",
+            message: formText(form, "message"),
+          },
+        });
+      }
       await onSaved();
       onOpenChange(false);
       toast.success(incident ? "Incident saved" : "Incident declared");
@@ -475,12 +509,10 @@ function IncidentUpdateDialog({
   incident,
   onOpenChange,
   onSaved,
-  teamId,
 }: {
-  incident: IncidentSummary | null;
+  incident: Incident | null;
   onOpenChange: (open: boolean) => void;
   onSaved: () => Promise<void>;
-  teamId: string;
 }) {
   const [saving, setSaving] = useState(false);
 
@@ -490,12 +522,12 @@ function IncidentUpdateDialog({
     const form = new FormData(event.currentTarget);
     setSaving(true);
     try {
-      await api(`/teams/${teamId}/incidents/${incident.id}/updates`, {
-        method: "POST",
-        ...jsonBody({
+      await mimoriiApi().client.POST("/incidents/{incidentId}/updates", {
+        params: { path: { incidentId: incident.id } },
+        body: {
           status: form.get("status") as IncidentStatus,
-          message: form.get("message"),
-        }),
+          message: formText(form, "message"),
+        },
       });
       await onSaved();
       onOpenChange(false);
@@ -535,6 +567,60 @@ function IncidentUpdateDialog({
             </Button>
             <Button type="submit" variant="coral" disabled={saving}>
               <Send /> Publish update
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function IncidentNoteDialog({
+  incident,
+  onOpenChange,
+  onSaved,
+}: {
+  incident: Incident | null;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!incident) return;
+    const form = new FormData(event.currentTarget);
+    setSaving(true);
+    try {
+      await mimoriiApi().client.POST("/incidents/{incidentId}/notes", {
+        params: { path: { incidentId: incident.id } },
+        body: { body: formText(form, "body") },
+      });
+      await onSaved();
+      onOpenChange(false);
+      toast.success("Note added");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Note could not be added");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={Boolean(incident)} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader title="Add note" />
+        <form className="grid gap-4" onSubmit={submit}>
+          <Field>
+            <FieldLabel htmlFor="incident-note">Note</FieldLabel>
+            <Textarea id="incident-note" name="body" required maxLength={4_000} />
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="coral" disabled={saving}>
+              <NotebookPen /> Add note
             </Button>
           </DialogFooter>
         </form>

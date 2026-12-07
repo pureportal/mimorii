@@ -1,24 +1,43 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Interval } from "@nestjs/schedule";
 import {
   appRoutes,
   type IncidentImpact,
   type IncidentResource,
   type IncidentStatus,
-  type IncidentSummary,
-  type IncidentUpdate,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import type * as z from "zod";
+import type {
+  CreateIncidentInput,
+  incident,
+  incidentNote,
+  incidentUpdate,
+  IncidentUpdateInput,
+  UpdateIncidentInput,
+} from "../contract/incidents.js";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp } from "../common/entity-links.js";
 import { DatabaseService } from "../database/database.service.js";
 import { MaintenanceService } from "../maintenance/maintenance.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
-import type {
-  AddIncidentUpdateDto,
-  CreateIncidentDto,
-  UpdateIncidentDto,
-} from "./incidents.dto.js";
+
+export type Incident = z.infer<typeof incident>;
+type IncidentUpdate = z.infer<typeof incidentUpdate>;
+type IncidentNote = z.infer<typeof incidentNote>;
+
+export interface IncidentListOptions {
+  status?: "active" | "resolved";
+  query?: string;
+  limit: number;
+  after?: { startedAt: string; id: string } | null;
+}
 
 interface IncidentRow {
   id: string;
@@ -35,6 +54,7 @@ interface IncidentRow {
   acknowledged_by: string | null;
   resolved_at: string | null;
   created_at: string;
+  updated_at: string;
   notifications_suppressed: number;
 }
 
@@ -55,6 +75,14 @@ interface IncidentUpdateRow {
 
 interface IncidentResourceRow extends IncidentResource {
   incident_id: string;
+}
+
+interface IncidentNoteRow {
+  id: string;
+  incident_id: string;
+  body: string;
+  author_name: string | null;
+  created_at: string;
 }
 
 interface CheckContext {
@@ -129,32 +157,37 @@ export class IncidentsService {
     }
   }
 
-  async list(
-    userId: string,
-    teamId: string,
-    options: { status?: "active" | "resolved"; limit?: number } = {}
-  ): Promise<IncidentSummary[]> {
+  async list(userId: string, teamId: string, options: IncidentListOptions): Promise<Incident[]> {
     await this.access.require(userId, teamId, "viewer");
     const clauses = ["i.team_id = ?"];
+    const parameters: unknown[] = [teamId];
     if (options.status === "active") clauses.push("i.status != 'resolved'");
     if (options.status === "resolved") clauses.push("i.status = 'resolved'");
+    if (options.query) {
+      clauses.push("i.title ILIKE ?");
+      parameters.push(`%${options.query.replace(/[\\%_]/g, "\\$&")}%`);
+    }
+    if (options.after) {
+      clauses.push("(i.started_at, i.id) < (?, ?)");
+      parameters.push(options.after.startedAt, options.after.id);
+    }
     const rows = await this.database.all<IncidentSummaryRow>(
       `SELECT ${incidentSummaryColumns} FROM incidents i
        ${incidentSummaryJoins}
        WHERE ${clauses.join(" AND ")}
-       ORDER BY i.started_at DESC LIMIT ?`,
-      teamId,
-      Math.min(Math.max(options.limit ?? 100, 1), 500)
+       ORDER BY i.started_at DESC, i.id DESC LIMIT ?`,
+      ...parameters,
+      options.limit
     );
     return this.mapRows(rows);
   }
 
-  async get(userId: string, teamId: string, id: string): Promise<IncidentSummary> {
+  async get(userId: string, teamId: string, id: string): Promise<Incident> {
     await this.access.require(userId, teamId, "viewer");
     return this.map(await this.requireRow(teamId, id));
   }
 
-  async create(userId: string, teamId: string, input: CreateIncidentDto): Promise<IncidentSummary> {
+  async create(userId: string, teamId: string, input: CreateIncidentInput): Promise<Incident> {
     await this.access.require(userId, teamId, "member");
     const resourceIds = await this.validateResources(teamId, input.resourceIds);
     const id = randomUUID();
@@ -212,13 +245,10 @@ export class IncidentsService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateIncidentDto
-  ): Promise<IncidentSummary> {
+    input: UpdateIncidentInput
+  ): Promise<Incident> {
     await this.access.require(userId, teamId, "member");
     const current = await this.requireRow(teamId, id);
-    if (input.status || input.message) {
-      throw new BadRequestException("Publish an incident update to change its status");
-    }
     const resourceIds = input.resourceIds
       ? await this.validateResources(teamId, input.resourceIds)
       : (await this.resources(id)).map((resource) => resource.id);
@@ -249,8 +279,8 @@ export class IncidentsService {
     userId: string,
     teamId: string,
     id: string,
-    input: AddIncidentUpdateDto
-  ): Promise<IncidentSummary> {
+    input: IncidentUpdateInput
+  ): Promise<Incident> {
     await this.access.require(userId, teamId, "member");
     const current = await this.requireRow(teamId, id);
     if (current.status === "resolved")
@@ -297,14 +327,40 @@ export class IncidentsService {
     return this.get(userId, teamId, id);
   }
 
-  async acknowledge(userId: string, teamId: string, id: string): Promise<IncidentSummary> {
+  async addNote(userId: string, teamId: string, id: string, body: string): Promise<Incident> {
+    await this.access.require(userId, teamId, "member");
+    await this.requireRow(teamId, id);
+    const now = new Date().toISOString();
+    await this.database.transaction(async () => {
+      await this.database.run(
+        `INSERT INTO incident_notes (id, incident_id, body, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+        randomUUID(),
+        id,
+        body.trim(),
+        userId,
+        now
+      );
+      await this.database.run("UPDATE incidents SET updated_at = ? WHERE id = ?", now, id);
+    });
+    await this.audit.record({
+      teamId,
+      userId,
+      action: "incident.note_added",
+      subjectType: "incident",
+      subjectId: id,
+    });
+    return this.get(userId, teamId, id);
+  }
+
+  async acknowledge(userId: string, teamId: string, id: string): Promise<Incident> {
     await this.access.require(userId, teamId, "member");
     const current = await this.requireRow(teamId, id);
     if (current.status === "resolved") {
       throw new BadRequestException("Incident is already resolved");
     }
     if (current.acknowledged_at) {
-      throw new BadRequestException("Incident is already acknowledged");
+      throw new ConflictException("Incident is already acknowledged");
     }
     const now = new Date().toISOString();
     await this.database.transaction(async () => {
@@ -716,7 +772,7 @@ export class IncidentsService {
     });
   }
 
-  async forResources(resourceIds: string[], resolvedSince: string): Promise<IncidentSummary[]> {
+  async forResources(resourceIds: string[], resolvedSince: string): Promise<Incident[]> {
     if (resourceIds.length === 0) return [];
     const placeholders = resourceIds.map(() => "?").join(",");
     const rows = await this.database.all<IncidentSummaryRow>(
@@ -820,37 +876,17 @@ export class IncidentsService {
     );
   }
 
-  private resources(id: string): Promise<IncidentResource[]> {
-    return this.database.all<IncidentResource>(
-      `SELECT r.id, r.name FROM resources r JOIN incident_resources ir ON ir.resource_id = r.id
-       WHERE ir.incident_id = ? ORDER BY LOWER(r.name)`,
-      id
-    );
+  private async map(row: IncidentSummaryRow): Promise<Incident> {
+    const [mapped] = await this.mapRows([row]);
+    return mapped!;
   }
 
-  private async updates(id: string): Promise<IncidentUpdate[]> {
-    return (
-      await this.database.all<IncidentUpdateRow>(
-        `SELECT iu.*, u.name AS created_by_name FROM incident_updates iu
-         LEFT JOIN users u ON u.id = iu.created_by WHERE iu.incident_id = ?
-         ORDER BY iu.created_at DESC`,
-        id
-      )
-    ).map((row) => this.mapUpdate(row));
-  }
-
-  private async map(row: IncidentSummaryRow): Promise<IncidentSummary> {
-    const mappedAt = Date.now();
-    const [resources, updates] = await Promise.all([this.resources(row.id), this.updates(row.id)]);
-    return this.mapSummary(row, resources, updates, mappedAt);
-  }
-
-  private async mapRows(rows: IncidentSummaryRow[]): Promise<IncidentSummary[]> {
+  private async mapRows(rows: IncidentSummaryRow[]): Promise<Incident[]> {
     if (rows.length === 0) return [];
     const mappedAt = Date.now();
     const ids = rows.map((row) => row.id);
     const placeholders = ids.map(() => "?").join(",");
-    const [resourceRows, updateRows] = await Promise.all([
+    const [resourceRows, updateRows, noteRows] = await Promise.all([
       this.database.all<IncidentResourceRow>(
         `SELECT ir.incident_id, r.id, r.name FROM resources r
          JOIN incident_resources ir ON ir.resource_id = r.id
@@ -865,57 +901,74 @@ export class IncidentsService {
          ORDER BY iu.incident_id, iu.created_at DESC`,
         ...ids
       ),
+      this.database.all<IncidentNoteRow>(
+        `SELECT n.id, n.incident_id, n.body, n.created_at, u.name AS author_name
+         FROM incident_notes n LEFT JOIN users u ON u.id = n.created_by
+         WHERE n.incident_id IN (${placeholders})
+         ORDER BY n.incident_id, n.created_at DESC`,
+        ...ids
+      ),
     ]);
     const resources = new Map<string, IncidentResource[]>(ids.map((id) => [id, []]));
     const updates = new Map<string, IncidentUpdate[]>(ids.map((id) => [id, []]));
+    const notes = new Map<string, IncidentNote[]>(ids.map((id) => [id, []]));
     for (const resource of resourceRows) {
       resources.get(resource.incident_id)?.push({ id: resource.id, name: resource.name });
     }
     for (const update of updateRows) {
-      updates.get(update.incident_id)?.push(this.mapUpdate(update));
+      updates.get(update.incident_id)?.push({
+        id: update.id,
+        status: update.status,
+        message: update.message,
+        createdByName: update.created_by_name,
+        createdAt: isoTimestamp(update.created_at),
+      });
     }
-    return rows.map((row) =>
-      this.mapSummary(row, resources.get(row.id) ?? [], updates.get(row.id) ?? [], mappedAt)
+    for (const note of noteRows) {
+      notes.get(note.incident_id)?.push({
+        id: note.id,
+        body: note.body,
+        authorName: note.author_name,
+        createdAt: isoTimestamp(note.created_at),
+      });
+    }
+    return rows.map((row) => {
+      const end = row.resolved_at ? new Date(row.resolved_at).getTime() : mappedAt;
+      return {
+        id: row.id,
+        ...entityLinks("incident", row.id),
+        title: row.title,
+        createdAt: isoTimestamp(row.created_at),
+        updatedAt: isoTimestamp(row.updated_at),
+        teamId: row.team_id,
+        source: row.source,
+        checkId: row.check_id,
+        checkName: row.check_name,
+        heartbeatId: row.heartbeat_id,
+        logAlertRuleId: row.log_alert_rule_id,
+        logAlertRuleName: row.log_alert_rule_name,
+        impact: row.impact,
+        status: row.status,
+        startedAt: isoTimestamp(row.started_at),
+        acknowledgedAt: row.acknowledged_at ? isoTimestamp(row.acknowledged_at) : null,
+        acknowledgedByName: row.acknowledged_by_name,
+        resolvedAt: row.resolved_at ? isoTimestamp(row.resolved_at) : null,
+        durationSeconds: Math.max(
+          0,
+          Math.floor((end - new Date(row.started_at).getTime()) / 1_000)
+        ),
+        resources: resources.get(row.id) ?? [],
+        updates: updates.get(row.id) ?? [],
+        notes: notes.get(row.id) ?? [],
+      };
+    });
+  }
+
+  private resources(id: string): Promise<IncidentResource[]> {
+    return this.database.all<IncidentResource>(
+      `SELECT r.id, r.name FROM resources r JOIN incident_resources ir ON ir.resource_id = r.id
+       WHERE ir.incident_id = ? ORDER BY LOWER(r.name)`,
+      id
     );
-  }
-
-  private mapSummary(
-    row: IncidentSummaryRow,
-    resources: IncidentResource[],
-    updates: IncidentUpdate[],
-    mappedAt: number
-  ): IncidentSummary {
-    const end = row.resolved_at ? new Date(row.resolved_at).getTime() : mappedAt;
-    return {
-      id: row.id,
-      teamId: row.team_id,
-      source: row.source,
-      checkId: row.check_id,
-      checkName: row.check_name,
-      heartbeatId: row.heartbeat_id,
-      logAlertRuleId: row.log_alert_rule_id,
-      logAlertRuleName: row.log_alert_rule_name,
-      title: row.title,
-      impact: row.impact,
-      status: row.status,
-      startedAt: row.started_at,
-      acknowledgedAt: row.acknowledged_at,
-      acknowledgedByName: row.acknowledged_by_name,
-      resolvedAt: row.resolved_at,
-      durationSeconds: Math.max(0, Math.floor((end - new Date(row.started_at).getTime()) / 1_000)),
-      resources,
-      updates,
-    };
-  }
-
-  private mapUpdate(row: IncidentUpdateRow): IncidentUpdate {
-    return {
-      id: row.id,
-      incidentId: row.incident_id,
-      status: row.status,
-      message: row.message,
-      createdByName: row.created_by_name,
-      createdAt: row.created_at,
-    };
   }
 }

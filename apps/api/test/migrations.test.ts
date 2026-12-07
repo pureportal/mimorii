@@ -34,6 +34,7 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
           "checks",
           "heartbeat_monitors",
           "incidents",
+          "incident_notes",
           "notification_channels",
           "notification_endpoints",
           "notification_endpoint_deliveries",
@@ -249,7 +250,7 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       const migration = await database.get<{ name: string }>(
         "SELECT name FROM mikro_orm_migrations ORDER BY id DESC LIMIT 1"
       );
-      expect(migration?.name).toBe("Migration20261207000000");
+      expect(migration?.name).toBe("Migration20261207100000");
 
       const releaseColumns = await database.all<{ table_name: string; column_name: string }>(
         `SELECT table_name, column_name FROM information_schema.columns

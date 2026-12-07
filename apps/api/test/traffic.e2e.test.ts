@@ -1,7 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import type {
   CreatedApp,
-  IncidentSummary,
   LogAlertRuleSummary,
   TrafficHeatmap,
   TrafficReport,
@@ -12,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
+import type { Incident } from "../src/incidents/incidents.service.js";
 import { LogAlertsService } from "../src/logs/log-alerts.service.js";
 import { registerAccount, signIn } from "./fixtures/two-factor.js";
 
@@ -123,11 +123,11 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
 
     await app.get(LogAlertsService).evaluate(teamId);
     const incidents = await request(server)
-      .get(`/api/teams/${teamId}/incidents?status=active`)
+      .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
       .set("authorization", authorization)
       .expect(200);
     expect(
-      (incidents.body as IncidentSummary[]).map((incident) => ({
+      (incidents.body.items as Incident[]).map((incident) => ({
         title: incident.title,
         impact: incident.impact,
         resourceIds: incident.resources.map((resource) => resource.id),

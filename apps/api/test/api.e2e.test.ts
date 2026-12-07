@@ -130,24 +130,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const health = await request(app.getHttpServer()).get("/api/health").expect(200);
     expect(health.body).toMatchObject({ status: "ok", database: true, scheduler: false });
 
-    const openapi = await request(app.getHttpServer()).get("/docs-json").expect(200);
-    expect(openapi.body.info.title).toBe("Mimorii API");
-    expect(openapi.body.paths["/api/auth/register"]).toBeDefined();
-    expect(openapi.body.paths["/api/auth/refresh"]).toBeDefined();
-    expect(openapi.body.paths["/api/auth/two-factor/verify"]).toBeDefined();
-    expect(openapi.body.paths["/api/auth/two-factor/enroll"]).toBeDefined();
-    expect(openapi.body.paths["/api/auth/logout"]).toBeDefined();
-    expect(openapi.body.paths["/api/auth/api-tokens"]).toBeDefined();
-    expect(openapi.body.paths["/api/agent/heartbeat"]).toBeDefined();
-    expect(openapi.body.paths["/api/heartbeats/{token}"]).toBeDefined();
-    expect(openapi.body.paths["/api/sponsors"]).toBeUndefined();
-    expect(openapi.body.paths["/api/admin/statistics"]).toBeDefined();
-    expect(openapi.body.paths["/api/teams/{teamId}/dashboards"]).toBeDefined();
-    expect(openapi.body.paths["/api/dashboards/{id}/{slug}"]).toBeDefined();
-    expect(openapi.body.paths["/api/public/status-pages/{id}/{slug}"]).toBeDefined();
-    expect(openapi.body.paths["/api/teams/{teamId}/notifications/policies"]).toBeDefined();
-    expect(openapi.body.paths["/api/teams/{teamId}/resources/{id}/metrics"]).toBeDefined();
-    expect(openapi.body.paths["/api/teams/{teamId}/resources/{resourceId}/alerts"]).toBeDefined();
+    const openapi = await request(app.getHttpServer()).get("/api/v1/openapi.json").expect(200);
+    expect(openapi.body.info.title).toBe("Mimorii");
+    expect(openapi.body.paths["/incidents"]).toBeDefined();
+    expect(openapi.body.paths["/incidents/{incidentId}/notes"]).toBeDefined();
+    await request(app.getHttpServer()).get("/api/docs").expect(200).expect("content-type", /html/);
   });
 
   it("creates the notification default only for newly created teams", async () => {
@@ -858,10 +845,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(recoveredOverview.body).toMatchObject({ passing: 1, openIncidents: 0 });
     expect(recoveredOverview.body).not.toHaveProperty("incidents");
     const recoveredIncidents = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/incidents?limit=1`)
+      .get(`/api/v1/incidents?teamId=${teamId}&limit=1&cursor=`)
       .set("authorization", authorization)
       .expect(200);
-    expect(recoveredIncidents.body[0]).toMatchObject({ status: "resolved" });
+    expect(recoveredIncidents.body.items[0]).toMatchObject({ status: "resolved" });
 
     const snapshots = await request(app.getHttpServer())
       .get(`/api/teams/${teamId}/agents/${createdAgent.body.id}/snapshots`)
@@ -1479,9 +1466,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200);
 
     const incident = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/incidents`)
+      .post("/api/v1/incidents")
       .set("authorization", authorization)
       .send({
+        teamId,
         title: "Elevated API errors",
         impact: "minor",
         resourceIds: [resource.body.id],
@@ -1490,7 +1478,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     expect(incident.body).toMatchObject({ acknowledgedAt: null, acknowledgedByName: null });
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/incidents/${incident.body.id}/acknowledge`)
+      .post(`/api/v1/incidents/${incident.body.id}/acknowledge`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => {
@@ -1499,23 +1487,23 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expect(body.acknowledgedByName).toEqual(expect.any(String));
       });
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/incidents/${incident.body.id}/acknowledge`)
+      .post(`/api/v1/incidents/${incident.body.id}/acknowledge`)
       .set("authorization", authorization)
-      .expect(400);
+      .expect(409);
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/incidents/${incident.body.id}/updates`)
+      .post(`/api/v1/incidents/${incident.body.id}/updates`)
       .set("authorization", authorization)
       .send({ status: "monitoring", message: "" })
-      .expect(200)
+      .expect(201)
       .expect(({ body }) => {
         expect(body.status).toBe("monitoring");
         expect(body.updates[0]).toMatchObject({ status: "monitoring", message: "" });
       });
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/incidents/${incident.body.id}/updates`)
+      .post(`/api/v1/incidents/${incident.body.id}/updates`)
       .set("authorization", authorization)
       .send({ status: "resolved", message: "Error rates returned to normal." })
-      .expect(200)
+      .expect(201)
       .expect(({ body }) => {
         expect(body.status).toBe("resolved");
         expect(body.updates[0]).toMatchObject({
@@ -1523,6 +1511,23 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
           message: "Error rates returned to normal.",
         });
       });
+    await request(app.getHttpServer())
+      .post(`/api/v1/incidents/${incident.body.id}/notes`)
+      .set("authorization", authorization)
+      .send({ body: "Rolled back the deploy." })
+      .expect(201)
+      .expect("location", `/api/v1/incidents/${incident.body.id}`)
+      .expect(({ body }) => {
+        expect(body.notes[0]).toMatchObject({ body: "Rolled back the deploy." });
+        expect(body.notes[0].authorName).toEqual(expect.any(String));
+      });
+    await request(app.getHttpServer())
+      .get(`/api/v1/incidents/${incident.body.id}`)
+      .set(
+        "authorization",
+        `Bearer ${(await register(`outsider-${randomUUID()}@example.com`)).accessToken}`
+      )
+      .expect(404);
 
     const startsAt = new Date(Date.now() - 60_000).toISOString();
     const endsAt = new Date(Date.now() + 60 * 60_000).toISOString();
@@ -2036,9 +2041,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ name: "Production worker", kind: "service", tags: ["production"] })
       .expect(201);
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/incidents`)
+      .post("/api/v1/incidents")
       .set("authorization", authorization)
       .send({
+        teamId,
         title: "Minor worker delay",
         impact: "minor",
         resourceIds: [resource.body.id],
@@ -2052,9 +2058,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(beforeMajor.body).toHaveLength(2);
 
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/incidents`)
+      .post("/api/v1/incidents")
       .set("authorization", authorization)
       .send({
+        teamId,
         title: "Production worker stopped",
         impact: "major",
         resourceIds: [resource.body.id],
@@ -2182,10 +2189,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200)
       .expect(({ body }) => expect(body).toMatchObject({ status: "down" }));
     const activeIncidents = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/incidents?status=active`)
+      .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
       .set("authorization", authorization)
       .expect(200);
-    expect(activeIncidents.body[0]).toMatchObject({
+    expect(activeIncidents.body.items[0]).toMatchObject({
       heartbeatId: created.body.heartbeat.id,
       status: "investigating",
     });

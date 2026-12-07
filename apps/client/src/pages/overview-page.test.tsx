@@ -10,7 +10,15 @@ const { apiMock, useAuthMock } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({ api: apiMock }));
+vi.mock("../lib/api", async () => ({
+  api: apiMock,
+  ...(await import("../test/v1-api")).v1Api((_method, path) => {
+    if (path === "/incidents?teamId=team-1&status=active&limit=5") {
+      return { items: [], nextCursor: null };
+    }
+    throw new Error(`Unexpected API request: ${path}`);
+  }),
+}));
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
 const resource: ResourceSummary = {

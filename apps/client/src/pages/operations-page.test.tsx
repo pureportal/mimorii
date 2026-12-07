@@ -1,21 +1,27 @@
-import type { IncidentSummary, ResourceSummary } from "@mimorii/contracts";
+import type { ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import type { Incident } from "../api/client";
 import { OperationsPage } from "./operations-page";
 
-const { apiMock, useAuthMock } = vi.hoisted(() => ({
+const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async () => ({
   api: apiMock,
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
 }));
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
+
+const INCIDENTS = "/incidents?teamId=team-1&limit=100&responseFormat=detailed";
+const FIRST_PAGE = `${INCIDENTS}&cursor=`;
 
 const resource: ResourceSummary = {
   id: "resource-1",
@@ -37,8 +43,12 @@ const resource: ResourceSummary = {
   createdAt: "2026-08-20T08:00:00.000Z",
 };
 
-const incident: IncidentSummary = {
+const incident: Incident = {
   id: "incident-1",
+  uri: "mimorii://incident/incident-1",
+  webUrl: "https://mimorii.test/open/incident/incident-1",
+  createdAt: "2026-08-24T08:00:00.000Z",
+  updatedAt: "2026-08-24T08:00:00.000Z",
   teamId: "team-1",
   source: "manual",
   checkId: null,
@@ -58,21 +68,26 @@ const incident: IncidentSummary = {
   updates: [
     {
       id: "update-1",
-      incidentId: "incident-1",
       status: "investigating",
       message: "The team is investigating.",
       createdByName: "Operator",
       createdAt: "2026-08-24T08:00:00.000Z",
     },
   ],
+  notes: [],
 };
 
+function page(items: Incident[], nextCursor: string | null = null) {
+  return { items, nextCursor };
+}
+
 describe("OperationsPage incident updates", () => {
-  let currentIncident: IncidentSummary;
+  let currentIncident: Incident;
 
   beforeEach(() => {
     currentIncident = incident;
     apiMock.mockReset();
+    v1Mock.mockReset();
     useAuthMock.mockReturnValue({
       activeTeam: {
         id: "team-1",
@@ -82,37 +97,34 @@ describe("OperationsPage incident updates", () => {
         createdAt: "2026-08-20T08:00:00.000Z",
       },
     });
-    apiMock.mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/teams/team-1/incidents?limit=500") {
-        return Promise.resolve([currentIncident]);
-      }
+    apiMock.mockImplementation((path: string) => {
       if (path === "/teams/team-1/maintenance") return Promise.resolve([]);
       if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      if (path === "/teams/team-1/incidents/incident-1/updates" && options?.method === "POST") {
-        if (typeof options.body !== "string") throw new Error("Expected a JSON request body");
-        const input = JSON.parse(options.body) as {
-          status: IncidentSummary["status"];
-          message: string;
-        };
-        currentIncident = {
-          ...currentIncident,
-          status: input.status,
-          updates: [
-            {
-              id: "update-2",
-              incidentId: currentIncident.id,
-              status: input.status,
-              message: input.message,
-              createdByName: "Operator",
-              createdAt: "2026-08-24T08:05:00.000Z",
-            },
-            ...currentIncident.updates,
-          ],
-        };
-        return Promise.resolve(currentIncident);
-      }
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });
+    v1Mock.mockImplementation(
+      (method: string, path: string, body?: { status: Incident["status"]; message: string }) => {
+        if (method === "GET" && path === FIRST_PAGE) return page([currentIncident]);
+        if (method === "POST" && path === "/incidents/incident-1/updates" && body) {
+          currentIncident = {
+            ...currentIncident,
+            status: body.status,
+            updates: [
+              {
+                id: "update-2",
+                status: body.status,
+                message: body.message,
+                createdByName: "Operator",
+                createdAt: "2026-08-24T08:05:00.000Z",
+              },
+              ...currentIncident.updates,
+            ],
+          };
+          return currentIncident;
+        }
+        throw new Error(`Unexpected API request: ${method} ${path}`);
+      }
+    );
   });
 
   afterEach(cleanup);
@@ -133,9 +145,9 @@ describe("OperationsPage incident updates", () => {
     fireEvent.click(screen.getByRole("button", { name: "Publish update" }));
 
     await waitFor(() =>
-      expect(apiMock).toHaveBeenCalledWith("/teams/team-1/incidents/incident-1/updates", {
-        method: "POST",
-        body: JSON.stringify({ status, message }),
+      expect(v1Mock).toHaveBeenCalledWith("POST", "/incidents/incident-1/updates", {
+        status,
+        message,
       })
     );
     await waitFor(() => expect(screen.getByText(status)).toBeInTheDocument());
@@ -148,15 +160,13 @@ describe("OperationsPage incident updates", () => {
       acknowledgedAt: "2026-08-24T08:02:00.000Z",
       acknowledgedByName: "Operator",
     };
-    apiMock.mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/teams/team-1/incidents?limit=500") return Promise.resolve([currentIncident]);
-      if (path === "/teams/team-1/maintenance") return Promise.resolve([]);
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      if (path === "/teams/team-1/incidents/incident-1/acknowledge" && options?.method === "POST") {
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "GET" && path === FIRST_PAGE) return page([currentIncident]);
+      if (method === "POST" && path === "/incidents/incident-1/acknowledge") {
         currentIncident = acknowledged;
-        return Promise.resolve(acknowledged);
+        return acknowledged;
       }
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -166,6 +176,40 @@ describe("OperationsPage incident updates", () => {
 
     expect(await screen.findByText(/Acknowledged by Operator/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
+  });
+
+  it("adds an internal note and shows it on the incident", async () => {
+    v1Mock.mockImplementation((method: string, path: string, body?: { body: string }) => {
+      if (method === "GET" && path === FIRST_PAGE) return page([currentIncident]);
+      if (method === "POST" && path === "/incidents/incident-1/notes" && body) {
+        currentIncident = {
+          ...currentIncident,
+          notes: [
+            {
+              id: "note-1",
+              body: body.body,
+              authorName: "Operator",
+              createdAt: "2026-08-24T08:06:00.000Z",
+            },
+          ],
+        };
+        return currentIncident;
+      }
+      throw new Error(`Unexpected API request: ${method} ${path}`);
+    });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
+      target: { value: "Rolled back the deploy." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+
+    expect(await screen.findByText("Rolled back the deploy.")).toBeInTheDocument();
+    expect(v1Mock).toHaveBeenCalledWith("POST", "/incidents/incident-1/notes", {
+      body: "Rolled back the deploy.",
+    });
   });
 
   it("links an automatic incident to its associated check", async () => {
@@ -191,11 +235,10 @@ describe("OperationsPage incident updates", () => {
       title: `Incident ${index + 1}`,
       updates: [],
     }));
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/incidents?limit=500") return Promise.resolve(incidents);
-      if (path === "/teams/team-1/maintenance") return Promise.resolve([]);
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "GET" && path === FIRST_PAGE) return page(incidents.slice(0, 20), "next");
+      if (method === "GET" && path === `${INCIDENTS}&cursor=next`) return page(incidents.slice(20));
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -205,7 +248,7 @@ describe("OperationsPage incident updates", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
 
-    expect(screen.getByText("Incident 21")).toBeInTheDocument();
+    expect(await screen.findByText("Incident 21")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   });
 });

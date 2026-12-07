@@ -3,14 +3,13 @@ import {
   incidentStatuses,
   resourceKinds,
   type CheckSummary,
-  type IncidentSummary,
 } from "@mimorii/contracts";
 import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import type { AnalyticsService } from "../analytics/analytics.service.js";
 import type { ChecksService } from "../checks/checks.service.js";
 import type { HeartbeatsService } from "../heartbeats/heartbeats.service.js";
-import type { IncidentsService } from "../incidents/incidents.service.js";
+import type { Incident, IncidentsService } from "../incidents/incidents.service.js";
 import type { MaintenanceService } from "../maintenance/maintenance.service.js";
 import type { ObjectivesService } from "../objectives/objectives.service.js";
 import type { ResourcesService } from "../resources/resources.service.js";
@@ -334,9 +333,9 @@ export function registerMcpTools(
     },
     ({ teamId, status, limit }) =>
       executeTool(async () => ({
-        items: (await services.incidents.list(userId, teamId, { status, limit })).map(
-          incidentListItem
-        ),
+        items: (
+          await services.incidents.list(userId, teamId, { ...(status ? { status } : {}), limit })
+        ).map(incidentListItem),
       }))
   );
 
@@ -451,7 +450,7 @@ function withoutCheckConfiguration(check: CheckSummary): Omit<CheckSummary, "con
   return summary;
 }
 
-function incidentListItem(incident: IncidentSummary) {
+function incidentListItem(incident: Incident) {
   const { updates, ...summary } = incident;
   return {
     ...summary,
@@ -460,7 +459,7 @@ function incidentListItem(incident: IncidentSummary) {
   };
 }
 
-function incidentDetail(incident: IncidentSummary, updateLimit: number) {
+function incidentDetail(incident: Incident, updateLimit: number) {
   return {
     ...incident,
     updates: incident.updates.slice(0, updateLimit),

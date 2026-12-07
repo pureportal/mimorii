@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DatabaseService } from "../database/database.service.js";
 import { AllowApiTokenWithoutTeam } from "./api-token-scope.js";
 import { AuthGuard } from "./auth.guard.js";
+import { SessionService } from "./session.service.js";
 import type { AuthenticatedRequest } from "./current-user.decorator.js";
 
 describe("REST authentication guard", () => {
@@ -151,11 +152,11 @@ function createGuard(
   database: { get: ReturnType<typeof vi.fn>; run: ReturnType<typeof vi.fn> },
   verifyAsync = vi.fn()
 ): AuthGuard {
-  return new AuthGuard(
-    { verifyAsync } as unknown as JwtService,
+  const sessions = new SessionService(
     database as unknown as DatabaseService,
-    new Reflector()
+    { verifyAsync } as unknown as JwtService
   );
+  return new AuthGuard(sessions, database as unknown as DatabaseService, new Reflector());
 }
 
 function context(

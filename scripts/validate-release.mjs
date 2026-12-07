@@ -16,7 +16,7 @@ const tauriConfig = readJson("apps/client/src-tauri/tauri.conf.json");
 const androidClientConfig = readJson("apps/client/src-tauri/tauri.android-client.conf.json");
 const androidAgentConfig = readJson("apps/client/src-tauri/tauri.android-agent.conf.json");
 const androidAssetLinks = readJson("apps/client/public/.well-known/assetlinks.json");
-const openApi = readJson("apps/api/openapi/mimorii.openapi.json");
+const openApi = readJson("openapi/mimorii.openapi.json");
 const clientCargo = readFile("apps/client/src-tauri/Cargo.toml");
 const clientCargoLock = readFile("apps/client/src-tauri/Cargo.lock");
 const agentCargo = readFile("apps/agent-desktop/Cargo.toml");
@@ -72,7 +72,7 @@ const versions = new Map([
     cargoLockPackageVersion(clientCargoLock, "tauri-plugin-push"),
   ],
   ["apps/client/src-tauri/tauri.conf.json", tauriConfig.version],
-  ["apps/api/openapi/mimorii.openapi.json", openApi.info?.version],
+  ["openapi/mimorii.openapi.json", openApi.info?.version],
 ]);
 const versionValues = new Set(versions.values());
 

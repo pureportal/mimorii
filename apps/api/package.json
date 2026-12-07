@@ -24,7 +24,8 @@
     "db:pending": "mikro-orm migration:pending --config src/mikro-orm.config.ts",
     "db:check": "mikro-orm migration:check --config src/mikro-orm.config.ts",
     "seed": "tsx src/database/seed.ts",
-    "openapi:generate": "pnpm run build && node dist/openapi/generate.js"
+    "openapi": "pnpm run build && node dist/openapi/generate.js ../../openapi/mimorii.openapi.json",
+    "api-style": "pnpm run build && pureportal-api-style lint ../../openapi/mimorii.openapi.json && pureportal-api-style drift ../../openapi/mimorii.openapi.json -- node dist/openapi/generate.js"
   },
   "dependencies": {
     "@mikro-orm/core": "6.6.14",
@@ -41,8 +42,11 @@
     "@nestjs/schedule": "^6.1.1",
     "@nestjs/swagger": "^11.4.3",
     "@nestjs/throttler": "^6.5.0",
+    "@orpc/server": "1.17.3",
+    "@pureportal/api": "0.3.0",
     "@pureportal/billing": "0.3.1",
     "@pureportal/billing-catalog": "0.3.1",
+    "@pureportal/oauth": "0.3.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "compression": "^1.8.2",
@@ -61,11 +65,12 @@
     "rxjs": "^7.8.2",
     "sharp": "^0.35.3",
     "web-push": "3.6.7",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@mikro-orm/cli": "6.6.14",
     "@nestjs/testing": "^11.1.21",
+    "@pureportal/api-style": "0.3.0",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
     "@types/nodemailer": "^8.0.1",

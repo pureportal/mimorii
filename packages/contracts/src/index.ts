@@ -616,39 +616,9 @@ export interface CheckResult {
   checkedAt: string;
 }
 
-export interface IncidentUpdate {
-  id: string;
-  incidentId: string;
-  status: IncidentStatus;
-  message: string;
-  createdByName: string | null;
-  createdAt: string;
-}
-
 export interface IncidentResource {
   id: string;
   name: string;
-}
-
-export interface IncidentSummary {
-  id: string;
-  teamId: string;
-  source: "automatic" | "manual";
-  checkId: string | null;
-  checkName: string | null;
-  heartbeatId: string | null;
-  logAlertRuleId: string | null;
-  logAlertRuleName: string | null;
-  title: string;
-  impact: IncidentImpact;
-  status: IncidentStatus;
-  startedAt: string;
-  acknowledgedAt: string | null;
-  acknowledgedByName: string | null;
-  resolvedAt: string | null;
-  durationSeconds: number;
-  resources: IncidentResource[];
-  updates: IncidentUpdate[];
 }
 
 export interface MaintenanceWindowSummary {

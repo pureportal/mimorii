@@ -1,14 +1,21 @@
-import type { CheckSummary, IncidentSummary, ResourceSummary } from "@mimorii/contracts";
+import type { CheckSummary, ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { IncidentListItem } from "../api/client";
 import { navigationGroups } from "../lib/app-navigation";
 import { CommandPalette } from "./command-palette";
 
 const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn<(path: string) => Promise<unknown>>() }));
 
-vi.mock("../lib/api", () => ({ api: apiMock }));
+vi.mock("../lib/api", async () => ({
+  api: apiMock,
+  ...(await import("../test/v1-api")).v1Api(async (_method, path) => ({
+    items: await apiMock(path),
+    nextCursor: null,
+  })),
+}));
 
 const resource = {
   id: "resource-1",
@@ -28,7 +35,7 @@ const incident = {
   title: "Elevated payment latency",
   status: "identified",
   resources: [{ id: "resource-1", name: "Payments database" }],
-} as IncidentSummary;
+} as IncidentListItem;
 
 function Location() {
   const location = useLocation();

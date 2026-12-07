@@ -1,7 +1,16 @@
-import type { IncidentSummary } from "@mimorii/contracts";
-import { Activity, ArrowUpRight, Hand, Logs, Pencil, ScrollText, Send } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  Hand,
+  Logs,
+  NotebookPen,
+  Pencil,
+  ScrollText,
+  Send,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import type { Incident } from "../api/client";
 import { appRoutes } from "../lib/app-navigation";
 import { formatCount, formatDuration, formatRelative } from "../lib/format";
 import { IncidentLogsPanel } from "./incident-logs-panel";
@@ -13,20 +22,25 @@ import { Card, CardContent, CardHeader } from "./ui/card";
 interface IncidentActions {
   canManage: boolean;
   acknowledgingId: string | null;
-  onEdit: (incident: IncidentSummary) => void;
-  onUpdate: (incident: IncidentSummary) => void;
-  onAcknowledge: (incident: IncidentSummary) => void;
+  onEdit: (incident: Incident) => void;
+  onUpdate: (incident: Incident) => void;
+  onAcknowledge: (incident: Incident) => void;
+  onNote: (incident: Incident) => void;
 }
 
 export function IncidentList({
   incidents,
   resourceNames,
   loggedResourceIds,
+  hasMore,
+  onLoadMore,
   ...actions
 }: IncidentActions & {
-  incidents: IncidentSummary[];
+  incidents: Incident[];
   resourceNames: ReadonlyMap<string, string>;
   loggedResourceIds: ReadonlySet<string> | null;
+  hasMore: boolean;
+  onLoadMore: () => void;
 }) {
   const [visibleCount, setVisibleCount] = useState(20);
 
@@ -55,11 +69,14 @@ export function IncidentList({
           {...actions}
         />
       ))}
-      {visibleIncidents.length < incidents.length ? (
+      {visibleIncidents.length < incidents.length || hasMore ? (
         <Button
           variant="outline"
           className="justify-self-center"
-          onClick={() => setVisibleCount((count) => count + 20)}
+          onClick={() => {
+            if (visibleCount + 20 > incidents.length && hasMore) onLoadMore();
+            setVisibleCount((count) => count + 20);
+          }}
         >
           Load more
         </Button>
@@ -77,8 +94,9 @@ function IncidentCard({
   onEdit,
   onUpdate,
   onAcknowledge,
+  onNote,
 }: IncidentActions & {
-  incident: IncidentSummary;
+  incident: Incident;
   resourceNames: ReadonlyMap<string, string>;
   hasLogs: boolean;
 }) {
@@ -169,6 +187,9 @@ function IncidentCard({
                     <Hand /> Acknowledge
                   </Button>
                 ) : null}
+                <Button variant="ghost" size="sm" onClick={() => onNote(incident)}>
+                  <NotebookPen /> Note
+                </Button>
                 {open ? (
                   <Button variant="outline" size="sm" onClick={() => onUpdate(incident)}>
                     <Send /> Update
@@ -211,6 +232,20 @@ function IncidentCard({
                 </div>
               </details>
             ) : null}
+          </CardContent>
+        ) : null}
+
+        {incident.notes.length ? (
+          <CardContent className="grid gap-3 border-t border-line p-4 sm:px-5">
+            <h4 className="text-xs font-semibold text-muted">Notes</h4>
+            {incident.notes.map((note) => (
+              <div key={note.id} className="grid gap-1">
+                <p className="whitespace-pre-line text-sm leading-6">{note.body}</p>
+                <p className="text-xs text-muted">
+                  {[note.authorName, formatRelative(note.createdAt)].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+            ))}
           </CardContent>
         ) : null}
       </Card>
