@@ -53,7 +53,6 @@ export const appRoutes = {
   platform: "/app/platform",
   platformUsers: "/app/platform/users",
   platformTeams: "/app/platform/teams",
-  platformSponsorships: "/app/platform/sponsorships",
   platformSettings: "/app/platform/settings",
   platformAudit: "/app/platform/audit-log",
 } as const;
@@ -230,65 +229,9 @@ export type NotificationConditionNode = NotificationCondition | NotificationCond
 export const notificationEndpointPlatforms = ["web", "android"] as const;
 export type NotificationEndpointPlatform = (typeof notificationEndpointPlatforms)[number];
 
-export const sponsorshipTiers = ["platinum", "gold", "silver"] as const;
-export type SponsorshipTier = (typeof sponsorshipTiers)[number];
-
 export const imageAssetMimeTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 export const imageAssetMaxBytes = 5 * 1024 * 1024;
 export const imageAssetMaxDimension = 4096;
-
-export const sponsorshipApplicationStatuses = ["pending", "approved", "declined"] as const;
-export type SponsorshipApplicationStatus = (typeof sponsorshipApplicationStatuses)[number];
-
-export interface SponsorSummary {
-  id: string;
-  name: string;
-  websiteUrl: string | null;
-  faviconUpdatedAt: string | null;
-}
-
-export interface SponsorshipTierCollection {
-  tier: SponsorshipTier;
-  sponsors: SponsorSummary[];
-}
-
-export interface SponsorshipApplicationReceipt {
-  id: string;
-  submittedAt: string;
-}
-
-export interface ManagedSponsor {
-  id: string;
-  name: string;
-  tier: SponsorshipTier;
-  websiteUrl: string | null;
-  faviconUpdatedAt: string | null;
-  displayOrder: number;
-  published: boolean;
-  publishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface SponsorshipApplicationSummary {
-  id: string;
-  organizationName: string;
-  contactName: string;
-  email: string;
-  websiteUrl: string | null;
-  tier: SponsorshipTier;
-  message: string | null;
-  status: SponsorshipApplicationStatus;
-  submittedAt: string;
-  reviewedAt: string | null;
-}
-
-export interface SponsorshipApplicationsPage {
-  applications: SponsorshipApplicationSummary[];
-  total: number;
-  limit: number;
-  offset: number;
-}
 
 export interface UserSummary {
   id: string;
@@ -330,15 +273,11 @@ export interface GlobalAdminStatistics {
   resources: number;
   checks: number;
   openIncidents: number;
-  pendingSponsorshipApplications: number;
-  publishedSponsors: number;
   registrations: Array<{ date: string; count: number }>;
 }
 
 export interface PlatformSettings {
   registrationEnabled: boolean;
-  sponsorshipApplicationsEnabled: boolean;
-  sponsorshipApplicationRetentionDays: number;
   revision: number;
   updatedAt: string;
 }

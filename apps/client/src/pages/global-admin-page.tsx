@@ -2,7 +2,6 @@ import type { GlobalAdminStatistics } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { AdminAudit } from "../components/admin/admin-audit";
 import { AdminSettings } from "../components/admin/admin-settings";
-import { AdminSponsorships } from "../components/admin/admin-sponsorships";
 import { AdminTeams } from "../components/admin/admin-teams";
 import { AdminUsers } from "../components/admin/admin-users";
 import { ErrorState, LoadingState } from "../components/page-state";
@@ -11,19 +10,12 @@ import { Card, CardContent } from "../components/ui/card";
 import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 
-export type PlatformSection =
-  | "overview"
-  | "users"
-  | "teams"
-  | "sponsorships"
-  | "settings"
-  | "audit";
+export type PlatformSection = "overview" | "users" | "teams" | "settings" | "audit";
 
 const sections = [
   { label: "Overview", to: appRoutes.platform },
   { label: "Users", to: appRoutes.platformUsers },
   { label: "Teams", to: appRoutes.platformTeams },
-  { label: "Sponsorships", to: appRoutes.platformSponsorships },
   { label: "Settings", to: appRoutes.platformSettings },
   { label: "Audit log", to: appRoutes.platformAudit },
 ] as const;
@@ -51,7 +43,6 @@ export function GlobalAdminPage({ section }: { section: PlatformSection }) {
         ) : null}
         {section === "users" ? <AdminUsers /> : null}
         {section === "teams" ? <AdminTeams /> : null}
-        {section === "sponsorships" ? <AdminSponsorships /> : null}
         {section === "settings" ? <AdminSettings /> : null}
         {section === "audit" ? <AdminAudit /> : null}
       </div>
@@ -73,11 +64,6 @@ function PlatformOverview({ statistics }: { statistics: GlobalAdminStatistics })
     { label: "Resources", value: statistics.resources },
     { label: "Checks", value: statistics.checks },
     { label: "Open incidents", value: statistics.openIncidents },
-    {
-      label: "Pending applications",
-      value: statistics.pendingSponsorshipApplications,
-      detail: `${statistics.publishedSponsors} published sponsors`,
-    },
   ];
 
   return (

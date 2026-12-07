@@ -25,8 +25,8 @@ describe("server URL configuration", () => {
     expect(setServerUrl("https://monitor.example.com/mimorii/api")).toBe(
       "https://monitor.example.com/mimorii/api"
     );
-    expect(apiAssetUrl("/sponsors/company/favicon")).toBe(
-      "https://monitor.example.com/mimorii/api/sponsors/company/favicon"
+    expect(apiAssetUrl("/teams/team-1/logo")).toBe(
+      "https://monitor.example.com/mimorii/api/teams/team-1/logo"
     );
   });
 
@@ -43,9 +43,9 @@ describe("server URL configuration", () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
     const body = new FormData();
-    body.set("name", "Example Sponsor");
+    body.set("logo", new Blob(["logo"], { type: "image/png" }));
 
-    await api("/admin/sponsors", { method: "POST", body });
+    await api("/teams/team-1", { method: "PATCH", body });
 
     const request = fetchMock.mock.calls[0]?.[1];
     if (!request) throw new Error("Expected a fetch request");

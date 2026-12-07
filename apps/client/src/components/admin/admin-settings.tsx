@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { ErrorState, LoadingState } from "../page-state";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader } from "../ui/card";
-import { Field, FieldError, FieldLabel } from "../ui/field";
-import { Input } from "../ui/input";
+import { FieldError } from "../ui/field";
 import { api, jsonBody } from "../../lib/api";
 
 export function AdminSettings() {
@@ -22,12 +21,6 @@ export function AdminSettings() {
 function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const queryClient = useQueryClient();
   const [registrationEnabled, setRegistrationEnabled] = useState(settings.registrationEnabled);
-  const [sponsorshipApplicationsEnabled, setSponsorshipApplicationsEnabled] = useState(
-    settings.sponsorshipApplicationsEnabled
-  );
-  const [retentionDays, setRetentionDays] = useState(
-    String(settings.sponsorshipApplicationRetentionDays)
-  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,8 +33,6 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         method: "PATCH",
         ...jsonBody({
           registrationEnabled,
-          sponsorshipApplicationsEnabled,
-          sponsorshipApplicationRetentionDays: Number(retentionDays),
           expectedRevision: settings.revision,
         }),
       });
@@ -70,27 +61,6 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
               className="size-5 accent-[var(--color-coral)]"
             />
           </label>
-          <label className="flex items-center justify-between gap-4 rounded-xl border border-line p-4">
-            <span className="text-sm font-semibold">Sponsorship applications</span>
-            <input
-              type="checkbox"
-              checked={sponsorshipApplicationsEnabled}
-              onChange={(event) => setSponsorshipApplicationsEnabled(event.target.checked)}
-              className="size-5 accent-[var(--color-coral)]"
-            />
-          </label>
-          <Field>
-            <FieldLabel htmlFor="sponsorship-retention-days">Application retention days</FieldLabel>
-            <Input
-              id="sponsorship-retention-days"
-              type="number"
-              min={1}
-              max={3650}
-              required
-              value={retentionDays}
-              onChange={(event) => setRetentionDays(event.target.value)}
-            />
-          </Field>
           <FieldError>{error}</FieldError>
           <Button type="submit" variant="coral" className="justify-self-start" disabled={busy}>
             Save settings

@@ -16,14 +16,6 @@ vi.mock("../lib/privacy", () => ({
   }),
 }));
 
-vi.mock("../lib/sponsors", () => ({
-  useSponsors: () => ({ data: [] }),
-}));
-
-vi.mock("./sponsor-favicon", () => ({
-  SponsorFavicon: () => <div data-testid="sponsor-favicon" />,
-}));
-
 describe("PublicLayout", () => {
   afterEach(cleanup);
 
@@ -47,7 +39,6 @@ describe("PublicLayout", () => {
     );
     expect(within(footer).getByRole("navigation", { name: "Footer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Public content" })).toBeInTheDocument();
-    expect(screen.getByTestId("sponsor-favicon")).toBeInTheDocument();
   });
 
   it("applies the selected theme to the whole public shell", () => {

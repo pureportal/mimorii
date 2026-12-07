@@ -33,7 +33,6 @@ export const appPaths = {
   platform: relativeAppPath(appRoutes.platform),
   platformUsers: relativeAppPath(appRoutes.platformUsers),
   platformTeams: relativeAppPath(appRoutes.platformTeams),
-  platformSponsorships: relativeAppPath(appRoutes.platformSponsorships),
   platformSettings: relativeAppPath(appRoutes.platformSettings),
   platformAudit: relativeAppPath(appRoutes.platformAudit),
 } as const;
@@ -177,7 +176,6 @@ export const navigationGroups: readonly NavigationGroup[] = [
           { label: "Overview", to: appRoutes.platform },
           { label: "Users", to: appRoutes.platformUsers },
           { label: "Teams", to: appRoutes.platformTeams },
-          { label: "Sponsorships", to: appRoutes.platformSponsorships },
           { label: "Settings", to: appRoutes.platformSettings },
           { label: "Audit log", to: appRoutes.platformAudit },
         ],

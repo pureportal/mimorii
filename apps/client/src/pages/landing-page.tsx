@@ -4,13 +4,9 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Reveal } from "../components/landing-motion";
 import { ProductScene } from "../components/landing-visuals";
-import { SponsorCarousel } from "../components/sponsor-carousel";
-import { TierArtwork } from "../components/tier-artwork";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/cn";
 import { useAlternateLanguageLinks, useLocale } from "../lib/locale";
-import { useSponsors } from "../lib/sponsors";
-import { getSponsorshipTierDetails } from "../lib/sponsorship";
 import { landingCopy, type LandingCopy } from "./landing-copy";
 
 const downloadAssets = [
@@ -119,7 +115,6 @@ export function LandingPage() {
       </section>
 
       <DownloadSection copy={copy.download} />
-      <SponsorsSection copy={copy.sponsors} />
 
       <section className="mx-auto max-w-4xl px-5 py-24 text-center lg:py-32">
         <Reveal>
@@ -204,66 +199,6 @@ function DownloadSection({ copy }: { copy: LandingCopy["download"] }) {
               />
             </a>
           ))}
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-function SponsorsSection({ copy }: { copy: LandingCopy["sponsors"] }) {
-  const sponsors = useSponsors();
-  const platinum = getSponsorshipTierDetails("platinum");
-  const platinumSponsors =
-    sponsors.data?.find((collection) => collection.tier === "platinum")?.sponsors ?? [];
-
-  return (
-    <section id="sponsors" className="bg-night text-white">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-24 lg:grid-cols-[.76fr_1.24fr] lg:items-center lg:px-8 lg:py-28">
-        <Reveal>
-          <h2 className="font-display text-4xl font-black tracking-tight sm:text-5xl">
-            {copy.title}
-          </h2>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="mt-8 border-white/15 bg-white/8 text-white hover:border-white/25 hover:bg-white/12"
-          >
-            <Link to="/sponsors">
-              {copy.all} <ArrowRight />
-            </Link>
-          </Button>
-        </Reveal>
-        <Reveal delay={0.08}>
-          <div className="sponsor-tier-card sponsor-tier-card--platinum grid gap-5 overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/6 p-5 sm:grid-cols-[.72fr_1fr] sm:p-6">
-            <TierArtwork className="mx-auto w-full max-w-80" tier="platinum" />
-            <div className="relative z-10 flex min-w-0 flex-col justify-center py-2">
-              <div className="flex items-center gap-3">
-                <span aria-hidden="true" className={`size-3 rounded-full ${platinum.accent}`} />
-                <h3 className="font-display text-2xl font-bold" id="landing-platinum-sponsors">
-                  {copy.platinum}
-                </h3>
-              </div>
-              {platinumSponsors.length ? (
-                <div className="mt-6">
-                  <SponsorCarousel
-                    labelledBy="landing-platinum-sponsors"
-                    maxColumns={2}
-                    sponsors={platinumSponsors}
-                    theme="dark"
-                  />
-                </div>
-              ) : sponsors.isError ? (
-                <button
-                  type="button"
-                  className="mt-6 self-start text-sm font-semibold text-coral hover:underline"
-                  onClick={() => void sponsors.refetch()}
-                >
-                  {copy.failed}
-                </button>
-              ) : null}
-            </div>
-          </div>
         </Reveal>
       </div>
     </section>

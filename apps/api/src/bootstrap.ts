@@ -54,7 +54,6 @@ export async function createApplication(): Promise<INestApplication> {
       validationError: { target: false, value: false },
     })
   );
-  configureSponsorshipCors(app);
   configureTrafficCors(app);
   app.enableCors({
     origin: configuredCorsOrigins(),
@@ -96,23 +95,6 @@ function configureLogIngestionParsers(app: INestApplication): void {
     ["/api/loki/api/v1/push", "/api/otlp/v1/logs"],
     raw({ type: ["application/x-protobuf", "application/protobuf"], limit })
   );
-}
-
-function configureSponsorshipCors(app: INestApplication): void {
-  app.use("/api/sponsors", (request: Request, response: Response, next: NextFunction) => {
-    response.set({
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Max-Age": "86400",
-      "Cross-Origin-Resource-Policy": "cross-origin",
-    });
-    if (request.method === "OPTIONS") {
-      response.status(204).end();
-      return;
-    }
-    next();
-  });
 }
 
 function configureTrafficCors(app: INestApplication): void {

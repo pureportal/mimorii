@@ -9,14 +9,12 @@ import { usePublicTheme, type PublicTheme } from "../lib/public-theme";
 import { Brand } from "./brand";
 import { LoadingState } from "./page-state";
 import { PrivacySettingsButton } from "./privacy-controls";
-import { SponsorFavicon } from "./sponsor-favicon";
 import { Button } from "./ui/button";
 
 const layoutCopy = {
   en: {
     product: "Product",
     download: "Download",
-    sponsors: "Sponsors",
     imprint: "Imprint",
     privacy: "Privacy",
     terms: "Terms",
@@ -32,7 +30,6 @@ const layoutCopy = {
   de: {
     product: "Produkt",
     download: "Download",
-    sponsors: "Sponsoren",
     imprint: "Impressum",
     privacy: "Datenschutz",
     terms: "Nutzungsbedingungen",
@@ -72,7 +69,6 @@ export function PublicLayout() {
           </Suspense>
         </div>
         <PublicFooter copy={copy} />
-        <SponsorFavicon />
       </div>
     </MotionConfig>
   );
@@ -162,9 +158,6 @@ function PublicHeader({
               <a href="/#download" className={mobileLinkClass} onClick={closeMenu}>
                 {copy.download}
               </a>
-              <Link to="/sponsors" className={mobileLinkClass} onClick={closeMenu}>
-                {copy.sponsors}
-              </Link>
               <LanguageSwitch
                 label={copy.language}
                 className="mt-2 flex justify-self-start sm:hidden"
@@ -227,7 +220,6 @@ function PublicFooter({ copy }: { copy: LayoutCopy }) {
           aria-label="Footer"
           className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
         >
-          <FooterLink to="/sponsors">{copy.sponsors}</FooterLink>
           <FooterLink to="/imprint">{copy.imprint}</FooterLink>
           <FooterLink to="/privacy">{copy.privacy}</FooterLink>
           <FooterLink to="/terms">{copy.terms}</FooterLink>

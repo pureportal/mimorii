@@ -53,7 +53,6 @@ import { CommandPalette } from "./command-palette";
 import { CreateMenu } from "./create-menu";
 import { DeviceNotificationPrompt } from "./device-notification-prompt";
 import { ProductGuide } from "./guide/product-guide";
-import { SponsorFavicon } from "./sponsor-favicon";
 import { TeamPicker } from "./team-picker";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogHeader } from "./ui/dialog";
@@ -128,7 +127,6 @@ export function ProtectedLayout() {
             >
               <CircleHelp /> Guide
             </Button>
-            <SponsorFavicon placement="inline" />
           </div>
         </header>
         <main
@@ -265,7 +263,6 @@ export function ProtectedLayout() {
                 <CircleUserRound />
               </Link>
             </Button>
-            <SponsorFavicon placement="inline" />
           </div>
         </header>
         <main

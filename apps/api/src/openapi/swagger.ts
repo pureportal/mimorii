@@ -27,7 +27,6 @@ export function createOpenApiDocument(app: INestApplication) {
     .addTag("Logs")
     .addTag("Log ingestion")
     .addTag("Analytics")
-    .addTag("Sponsors")
     .addTag("Global administration")
     .build();
   return SwaggerModule.createDocument(app, configuration, {

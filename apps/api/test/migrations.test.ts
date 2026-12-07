@@ -41,8 +41,6 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
           "dashboard_items",
           "status_pages",
           "service_level_objectives",
-          "sponsors",
-          "sponsorship_applications",
           "platform_settings",
           "oauth_authorization_codes",
           "oauth_access_tokens",
@@ -153,19 +151,8 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       expect(mobileStatusIndexes[0]?.indexdef).toContain("(agent_id, received_at DESC)");
       expect(mobileStatusIndexes[1]?.indexdef).toContain("(received_at)");
 
-      const sponsorFaviconColumns = await database.all<{
-        column_name: string;
-        data_type: string;
-      }>(
-        `SELECT column_name, data_type FROM information_schema.columns
-         WHERE table_schema = 'public' AND table_name = 'sponsors'
-           AND column_name IN ('favicon_data', 'favicon_updated_at')
-         ORDER BY column_name`
-      );
-      expect(sponsorFaviconColumns).toEqual([
-        { column_name: "favicon_data", data_type: "bytea" },
-        { column_name: "favicon_updated_at", data_type: "timestamp with time zone" },
-      ]);
+      expect(tableNames).not.toContain("sponsors");
+      expect(tableNames).not.toContain("sponsorship_applications");
 
       const resourceImageColumns = await database.all<{
         column_name: string;
@@ -215,19 +202,14 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       }>(
         `SELECT table_name, column_name FROM information_schema.columns
          WHERE table_schema = 'public'
-         AND ((table_name = 'users'
-           AND column_name IN ('is_global_admin', 'disabled_at', 'last_signed_in_at'))
-          OR (table_name = 'sponsorship_applications'
-           AND column_name IN ('status', 'reviewed_by', 'reviewed_at')))`
+         AND table_name = 'users'
+         AND column_name IN ('is_global_admin', 'disabled_at', 'last_signed_in_at')`
       );
       expect(administratorColumns).toEqual(
         expect.arrayContaining([
           { table_name: "users", column_name: "is_global_admin" },
           { table_name: "users", column_name: "disabled_at" },
           { table_name: "users", column_name: "last_signed_in_at" },
-          { table_name: "sponsorship_applications", column_name: "status" },
-          { table_name: "sponsorship_applications", column_name: "reviewed_by" },
-          { table_name: "sponsorship_applications", column_name: "reviewed_at" },
         ])
       );
 
@@ -245,7 +227,8 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
          WHERE table_schema = 'public'
          AND ((table_name = 'team_invites' AND column_name = 'accepted_at')
           OR (table_name = 'status_subscribers' AND column_name = 'unsubscribed_at')
-          OR (table_name = 'api_tokens' AND column_name = 'revoked_at'))`
+          OR (table_name = 'api_tokens' AND column_name = 'revoked_at')
+          OR (table_name = 'platform_settings' AND column_name LIKE 'sponsorship%'))`
       );
       expect(removedColumns).toEqual([]);
 
@@ -266,7 +249,7 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       const migration = await database.get<{ name: string }>(
         "SELECT name FROM mikro_orm_migrations ORDER BY id DESC LIMIT 1"
       );
-      expect(migration?.name).toBe("Migration20261127040000");
+      expect(migration?.name).toBe("Migration20261207000000");
 
       const releaseColumns = await database.all<{ table_name: string; column_name: string }>(
         `SELECT table_name, column_name FROM information_schema.columns

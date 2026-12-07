@@ -1,12 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../lib/locale";
 import { LandingPage } from "./landing-page";
-
-vi.mock("../lib/sponsors", () => ({
-  useSponsors: () => ({ data: [], isError: false, refetch: vi.fn() }),
-}));
 
 const expectedDownloads = [
   ["Windows agent", "mimorii-agent-windows-x64.msi"],

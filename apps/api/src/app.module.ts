@@ -27,7 +27,6 @@ import { PlatformSettingsModule } from "./platform-settings/platform-settings.mo
 import { ResourcesModule } from "./resources/resources.module.js";
 import { ResourceAlertsModule } from "./resource-alerts/resource-alerts.module.js";
 import { RetentionModule } from "./retention/retention.module.js";
-import { SponsorsModule } from "./sponsors/sponsors.module.js";
 import { StatusPagesModule } from "./status-pages/status-pages.module.js";
 import { TechnologiesModule } from "./technologies/technologies.module.js";
 import { TeamsModule } from "./teams/teams.module.js";
@@ -68,7 +67,6 @@ import { TrafficModule } from "./traffic/traffic.module.js";
     NotificationsModule,
     ObjectivesModule,
     StatusPagesModule,
-    SponsorsModule,
     TechnologiesModule,
     TrafficModule,
     AnalyticsModule,

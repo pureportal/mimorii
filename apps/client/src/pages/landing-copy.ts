@@ -8,12 +8,6 @@ export interface LandingCopy {
   benefits: { title: string; text: string }[];
   mcp: { title: string; text: string; link: string };
   download: { title: string; items: { name: string; platform: string }[] };
-  sponsors: {
-    title: string;
-    all: string;
-    platinum: string;
-    failed: string;
-  };
   cta: { title: string; button: string };
 }
 
@@ -85,12 +79,6 @@ export const landingCopy: Record<Locale, LandingCopy> = {
         { name: "Android client", platform: "Android · APK" },
       ],
     },
-    sponsors: {
-      title: "Sponsors",
-      all: "See all sponsors",
-      platinum: "Platinum sponsors",
-      failed: "Sponsors failed to load. Try again",
-    },
     cta: { title: "Keep an eye on your services.", button: "Start monitoring" },
   },
   de: {
@@ -159,12 +147,6 @@ export const landingCopy: Record<Locale, LandingCopy> = {
         { name: "Android-Agent", platform: "Android · APK" },
         { name: "Android-Client", platform: "Android · APK" },
       ],
-    },
-    sponsors: {
-      title: "Sponsoren",
-      all: "Alle Sponsoren ansehen",
-      platinum: "Platin-Sponsoren",
-      failed: "Sponsoren konnten nicht geladen werden. Erneut versuchen",
     },
     cta: { title: "Behalten Sie Ihre Dienste im Blick.", button: "Jetzt starten" },
   },

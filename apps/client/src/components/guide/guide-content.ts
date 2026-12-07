@@ -983,29 +983,25 @@ export const guideTopics: readonly GuideTopic[] = [
       appRoutes.platform,
       appRoutes.platformUsers,
       appRoutes.platformTeams,
-      appRoutes.platformSponsorships,
       appRoutes.platformSettings,
       appRoutes.platformAudit,
     ],
     pathPrefix: `${appRoutes.platform}/`,
-    keywords: ["global", "users", "accounts", "sponsors", "retention", "platform audit"],
+    keywords: ["global", "users", "accounts", "registration", "platform audit"],
     navigationId: "platform",
     access: "global-admin",
     sections: [
       {
         title: "Overview and users",
         items: [
-          "Installation-wide counts for accounts, teams, resources, checks, incidents, and sponsorships.",
+          "Installation-wide counts for accounts, teams, resources, checks, and incidents.",
           "Search accounts, enable or disable access, grant global administration, and revoke sessions and API tokens.",
           "Turn logs on or off for individual teams; logs of a disabled team are deleted after 14 days.",
         ],
       },
       {
-        title: "Sponsorships, settings, and audit",
-        items: [
-          "Review sponsorship applications and manage published sponsors, tiers, ordering, and artwork sources.",
-          "Set sponsorship-application retention and review installation-wide audit events.",
-        ],
+        title: "Settings and audit",
+        items: ["Open or close self-registration and review installation-wide audit events."],
       },
     ],
     distinctions: [
@@ -1020,7 +1016,7 @@ export const guideTopics: readonly GuideTopic[] = [
         target: '[data-guide-page="platform-tabs"]',
         title: "Administration sections",
         content:
-          "Move between installation statistics, users, sponsorships, settings, and the platform audit log.",
+          "Move between installation statistics, users, teams, settings, and the platform audit log.",
       },
       {
         target: '[data-guide-page="platform-content"]',

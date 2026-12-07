@@ -138,8 +138,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(openapi.body.paths["/api/auth/api-tokens"]).toBeDefined();
     expect(openapi.body.paths["/api/agent/heartbeat"]).toBeDefined();
     expect(openapi.body.paths["/api/heartbeats/{token}"]).toBeDefined();
-    expect(openapi.body.paths["/api/sponsors"]).toBeDefined();
-    expect(openapi.body.paths["/api/sponsors/applications"]).toBeDefined();
+    expect(openapi.body.paths["/api/sponsors"]).toBeUndefined();
     expect(openapi.body.paths["/api/admin/statistics"]).toBeDefined();
     expect(openapi.body.paths["/api/teams/{teamId}/dashboards"]).toBeDefined();
     expect(openapi.body.paths["/api/dashboards/{id}/{slug}"]).toBeDefined();
@@ -226,127 +225,6 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       allChannels: false,
       channelIds: [channel.body.id],
       enabled: false,
-    });
-  });
-
-  it("lists published sponsors and accepts validated sponsorship applications", async () => {
-    const database = app.get(DatabaseService);
-    const timestamp = new Date().toISOString();
-    await database.run(
-      `INSERT INTO sponsors
-       (id, name, tier, website_url, display_order, published_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      "published-sponsor",
-      "Example Sponsor",
-      "platinum",
-      "https://sponsor.example/",
-      0,
-      timestamp,
-      timestamp
-    );
-    await database.run(
-      `INSERT INTO sponsors
-       (id, name, tier, display_order, published_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      "published-sponsor-two",
-      "Platinum Partner",
-      "platinum",
-      1,
-      timestamp,
-      timestamp
-    );
-    await database.run(
-      `INSERT INTO sponsors
-       (id, name, tier, display_order, published_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      "unpublished-sponsor",
-      "Unpublished Sponsor",
-      "gold",
-      0,
-      null,
-      timestamp
-    );
-
-    const communityOrigin = "https://community.example";
-    const sponsors = await request(app.getHttpServer())
-      .get("/api/sponsors")
-      .set("Origin", communityOrigin)
-      .expect(200);
-    expect(sponsors.headers["access-control-allow-origin"]).toBe("*");
-    expect(sponsors.headers["cross-origin-resource-policy"]).toBe("cross-origin");
-    expect(sponsors.body).toEqual([
-      {
-        tier: "platinum",
-        sponsors: [
-          {
-            id: "published-sponsor",
-            name: "Example Sponsor",
-            websiteUrl: "https://sponsor.example/",
-            faviconUpdatedAt: null,
-          },
-          {
-            id: "published-sponsor-two",
-            name: "Platinum Partner",
-            websiteUrl: null,
-            faviconUpdatedAt: null,
-          },
-        ],
-      },
-      { tier: "gold", sponsors: [] },
-      { tier: "silver", sponsors: [] },
-    ]);
-
-    const sponsorPreflight = await request(app.getHttpServer())
-      .options("/api/sponsors/applications")
-      .set("Origin", communityOrigin)
-      .set("Access-Control-Request-Method", "POST")
-      .set("Access-Control-Request-Headers", "content-type")
-      .expect(204);
-    expect(sponsorPreflight.headers["access-control-allow-origin"]).toBe("*");
-    expect(sponsorPreflight.headers["access-control-allow-methods"]).toContain("POST");
-    expect(sponsorPreflight.headers["access-control-allow-headers"]).toContain("Content-Type");
-
-    await request(app.getHttpServer())
-      .post("/api/sponsors/applications")
-      .send({
-        organizationName: "Example Organization",
-        contactName: "Sponsor Contact",
-        email: "not-an-email",
-        tier: "diamond",
-      })
-      .expect(400);
-
-    const application = await request(app.getHttpServer())
-      .post("/api/sponsors/applications")
-      .send({
-        organizationName: "  Example Organization  ",
-        contactName: "  Sponsor Contact  ",
-        email: "SPONSOR@EXAMPLE.COM",
-        websiteUrl: "https://example.com/sponsor",
-        tier: "gold",
-        message: "  We would like to sponsor Mimorii.  ",
-      })
-      .expect(201);
-    expect(application.body.id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-    );
-    expect(new Date(application.body.submittedAt).toString()).not.toBe("Invalid Date");
-
-    const stored = await database.get<{
-      organization_name: string;
-      contact_name: string;
-      email: string;
-      website_url: string;
-      tier: string;
-      message: string;
-    }>("SELECT * FROM sponsorship_applications WHERE id = ?", application.body.id);
-    expect(stored).toMatchObject({
-      organization_name: "Example Organization",
-      contact_name: "Sponsor Contact",
-      email: "sponsor@example.com",
-      website_url: "https://example.com/sponsor",
-      tier: "gold",
-      message: "We would like to sponsor Mimorii.",
     });
   });
 
@@ -3033,260 +2911,6 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(403);
 
-    const application = await request(app.getHttpServer())
-      .post("/api/sponsors/applications")
-      .send({
-        organizationName: `Administrator workflow ${suffix}`,
-        contactName: "Sponsor contact",
-        email: `sponsor-${suffix}@example.com`,
-        tier: "silver",
-      })
-      .expect(201);
-    await request(app.getHttpServer())
-      .patch(`/api/admin/sponsorship-applications/${application.body.id}`)
-      .set("authorization", adminAuthorization)
-      .send({ status: "approved", expectedStatus: "pending" })
-      .expect(200)
-      .expect(({ body }) => expect(body.status).toBe("approved"));
-    await request(app.getHttpServer())
-      .patch(`/api/admin/sponsorship-applications/${application.body.id}`)
-      .set("authorization", adminAuthorization)
-      .send({ status: "declined", expectedStatus: "pending" })
-      .expect(409);
-
-    const sponsorName = `Workflow sponsor ${suffix}`;
-    const firstFaviconInput = await sharp({
-      create: {
-        width: 480,
-        height: 240,
-        channels: 4,
-        background: { r: 255, g: 111, b: 130, alpha: 1 },
-      },
-    })
-      .jpeg()
-      .toBuffer();
-    const sponsor = await request(app.getHttpServer())
-      .post("/api/admin/sponsors")
-      .set("authorization", adminAuthorization)
-      .field("name", sponsorName)
-      .field("tier", "gold")
-      .field("websiteUrl", "https://example.com/workflow")
-      .field("published", "true")
-      .attach("favicon", firstFaviconInput, {
-        filename: "company.jpg",
-        contentType: "image/jpeg",
-      })
-      .expect(201);
-    expect(sponsor.body.faviconUpdatedAt).toBeTypeOf("string");
-
-    const firstStoredFavicon = await database.get<{
-      favicon_data: Buffer;
-      favicon_updated_at: string;
-    }>("SELECT favicon_data, favicon_updated_at FROM sponsors WHERE id = ?", sponsor.body.id);
-    expect(firstStoredFavicon?.favicon_updated_at).toBe(sponsor.body.faviconUpdatedAt);
-    expect(await sharp(firstStoredFavicon!.favicon_data).metadata()).toMatchObject({
-      format: "png",
-      width: 64,
-      height: 64,
-    });
-
-    const firstFaviconResponse = await request(app.getHttpServer())
-      .get(`/api/sponsors/${sponsor.body.id}/favicon`)
-      .expect("content-type", /image\/png/)
-      .expect(200);
-    expect(firstFaviconResponse.body).toEqual(firstStoredFavicon!.favicon_data);
-    const firstFaviconEtag = firstFaviconResponse.headers.etag;
-    if (!firstFaviconEtag) throw new Error("Expected a favicon ETag");
-    await request(app.getHttpServer())
-      .get(`/api/sponsors/${sponsor.body.id}/favicon`)
-      .set("if-none-match", firstFaviconEtag)
-      .expect(304);
-
-    await request(app.getHttpServer())
-      .get(`/api/admin/sponsors/${sponsor.body.id}/favicon`)
-      .set("authorization", adminAuthorization)
-      .expect("content-type", /image\/png/)
-      .expect(200);
-
-    await request(app.getHttpServer())
-      .post("/api/admin/sponsors")
-      .set("authorization", adminAuthorization)
-      .field("name", `Invalid favicon ${suffix}`)
-      .field("tier", "silver")
-      .field("published", "false")
-      .attach("favicon", Buffer.from("not an image"), {
-        filename: "invalid.png",
-        contentType: "image/png",
-      })
-      .expect(400)
-      .expect(({ body }) => expect(body.message).toBe("Choose a valid image"));
-
-    await request(app.getHttpServer())
-      .post("/api/admin/sponsors")
-      .set("authorization", adminAuthorization)
-      .field("name", sponsorName.toUpperCase())
-      .field("tier", "gold")
-      .field("published", "false")
-      .expect(409);
-
-    const replacementFaviconInput = await sharp({
-      create: {
-        width: 200,
-        height: 400,
-        channels: 4,
-        background: { r: 75, g: 196, b: 167, alpha: 0.7 },
-      },
-    })
-      .webp()
-      .toBuffer();
-    const replacedSponsor = await request(app.getHttpServer())
-      .patch(`/api/admin/sponsors/${sponsor.body.id}`)
-      .set("authorization", adminAuthorization)
-      .field("name", sponsorName)
-      .field("tier", "platinum")
-      .field("published", "true")
-      .field("expectedUpdatedAt", sponsor.body.updatedAt)
-      .attach("favicon", replacementFaviconInput, {
-        filename: "replacement.webp",
-        contentType: "image/webp",
-      })
-      .expect(200)
-      .expect(({ body }) => expect(body.tier).toBe("platinum"));
-    expect(replacedSponsor.body.faviconUpdatedAt).not.toBe(sponsor.body.faviconUpdatedAt);
-
-    const replacementStoredFavicon = await database.get<{
-      favicon_data: Buffer;
-      favicon_updated_at: string;
-    }>("SELECT favicon_data, favicon_updated_at FROM sponsors WHERE id = ?", sponsor.body.id);
-    expect(replacementStoredFavicon?.favicon_updated_at).toBe(
-      replacedSponsor.body.faviconUpdatedAt
-    );
-    expect(replacementStoredFavicon!.favicon_data).not.toEqual(firstStoredFavicon!.favicon_data);
-
-    const editedSponsor = await request(app.getHttpServer())
-      .patch(`/api/admin/sponsors/${sponsor.body.id}`)
-      .set("authorization", adminAuthorization)
-      .field("name", sponsorName)
-      .field("tier", "platinum")
-      .field("published", "true")
-      .field("expectedUpdatedAt", replacedSponsor.body.updatedAt)
-      .expect(200);
-    expect(editedSponsor.body.faviconUpdatedAt).toBe(replacedSponsor.body.faviconUpdatedAt);
-    expect(
-      (
-        await database.get<{ favicon_data: Buffer }>(
-          "SELECT favicon_data FROM sponsors WHERE id = ?",
-          sponsor.body.id
-        )
-      )?.favicon_data
-    ).toEqual(replacementStoredFavicon!.favicon_data);
-
-    const replacementFaviconResponse = await request(app.getHttpServer())
-      .get(`/api/sponsors/${sponsor.body.id}/favicon`)
-      .expect("content-type", /image\/png/)
-      .expect(200);
-    expect(replacementFaviconResponse.body).toEqual(replacementStoredFavicon!.favicon_data);
-    expect(replacementFaviconResponse.headers.etag).not.toBe(firstFaviconEtag);
-    await request(app.getHttpServer())
-      .get("/api/sponsors")
-      .expect(200)
-      .expect(({ body }) =>
-        expect(body[0].sponsors).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({
-              name: sponsorName,
-              faviconUpdatedAt: replacedSponsor.body.faviconUpdatedAt,
-            }),
-          ])
-        )
-      );
-
-    const companion = await request(app.getHttpServer())
-      .post("/api/admin/sponsors")
-      .set("authorization", adminAuthorization)
-      .field("name", `Reorder companion ${suffix}`)
-      .field("tier", "platinum")
-      .field("published", "true")
-      .expect(201);
-    const beforeReorder = await request(app.getHttpServer())
-      .get("/api/admin/sponsors")
-      .set("authorization", adminAuthorization)
-      .expect(200);
-    const platinumIds = beforeReorder.body
-      .filter((entry: { tier: string }) => entry.tier === "platinum")
-      .map((entry: { id: string }) => entry.id);
-    expect(platinumIds).toEqual(expect.arrayContaining([sponsor.body.id, companion.body.id]));
-    const reorderedIds = platinumIds.toReversed();
-    await request(app.getHttpServer())
-      .patch("/api/admin/sponsors/order")
-      .set("authorization", adminAuthorization)
-      .send({ tier: "platinum", sponsorIds: reorderedIds })
-      .expect(200)
-      .expect(({ body }) =>
-        expect(
-          body
-            .filter((entry: { tier: string }) => entry.tier === "platinum")
-            .map((entry: { id: string }) => entry.id)
-        ).toEqual(reorderedIds)
-      );
-    const afterReorder = await request(app.getHttpServer())
-      .get("/api/admin/sponsors")
-      .set("authorization", adminAuthorization)
-      .expect(200);
-    expect(
-      afterReorder.body
-        .filter((entry: { tier: string }) => entry.tier === "platinum")
-        .map((entry: { id: string }) => entry.id)
-    ).toEqual(reorderedIds);
-    const publishedPlatinumIds = reorderedIds.filter(
-      (id: string) =>
-        beforeReorder.body.find((entry: { id: string }) => entry.id === id)?.published === true
-    );
-    await request(app.getHttpServer())
-      .get("/api/sponsors")
-      .expect(200)
-      .expect(({ body }) =>
-        expect(
-          body
-            .find((collection: { tier: string }) => collection.tier === "platinum")
-            .sponsors.map((entry: { id: string }) => entry.id)
-        ).toEqual(publishedPlatinumIds)
-      );
-    const reorderedSponsor = afterReorder.body.find(
-      (entry: { id: string }) => entry.id === sponsor.body.id
-    );
-    const reorderedCompanion = afterReorder.body.find(
-      (entry: { id: string }) => entry.id === companion.body.id
-    );
-
-    const removedImageSponsor = await request(app.getHttpServer())
-      .patch(`/api/admin/sponsors/${sponsor.body.id}`)
-      .set("authorization", adminAuthorization)
-      .field("name", sponsorName)
-      .field("tier", "platinum")
-      .field("published", "true")
-      .field("expectedUpdatedAt", reorderedSponsor.updatedAt)
-      .field("removeFavicon", "true")
-      .expect(200);
-    expect(removedImageSponsor.body.faviconUpdatedAt).toBeNull();
-    await request(app.getHttpServer())
-      .get(`/api/admin/sponsors/${sponsor.body.id}/favicon`)
-      .set("authorization", adminAuthorization)
-      .expect(404);
-    await request(app.getHttpServer()).get(`/api/sponsors/${sponsor.body.id}/favicon`).expect(404);
-    await request(app.getHttpServer())
-      .delete(`/api/admin/sponsors/${companion.body.id}`)
-      .set("authorization", adminAuthorization)
-      .send({ expectedUpdatedAt: reorderedCompanion.updatedAt })
-      .expect(204);
-    await request(app.getHttpServer())
-      .get("/api/admin/sponsors")
-      .set("authorization", adminAuthorization)
-      .expect(200)
-      .expect(({ body }) =>
-        expect(body.some((entry: { id: string }) => entry.id === companion.body.id)).toBe(false)
-      );
-
     const originalSettings = await request(app.getHttpServer())
       .get("/api/admin/settings")
       .set("authorization", adminAuthorization)
@@ -3296,8 +2920,6 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", adminAuthorization)
       .send({
         registrationEnabled: false,
-        sponsorshipApplicationsEnabled: false,
-        sponsorshipApplicationRetentionDays: 30,
         expectedRevision: originalSettings.body.revision,
       })
       .expect(200);
@@ -3307,8 +2929,6 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         .set("authorization", adminAuthorization)
         .send({
           registrationEnabled: true,
-          sponsorshipApplicationsEnabled: true,
-          sponsorshipApplicationRetentionDays: 180,
           expectedRevision: originalSettings.body.revision,
         })
         .expect(409);
@@ -3319,15 +2939,6 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
           email: `closed-${suffix}@example.com`,
           password: "SecurePassword123",
           acceptedTerms: true,
-        })
-        .expect(403);
-      await request(app.getHttpServer())
-        .post("/api/sponsors/applications")
-        .send({
-          organizationName: "Closed applications",
-          contactName: "Sponsor contact",
-          email: `closed-sponsor-${suffix}@example.com`,
-          tier: "silver",
         })
         .expect(403);
       await request(app.getHttpServer())
@@ -3348,9 +2959,6 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         .set("authorization", adminAuthorization)
         .send({
           registrationEnabled: originalSettings.body.registrationEnabled,
-          sponsorshipApplicationsEnabled: originalSettings.body.sponsorshipApplicationsEnabled,
-          sponsorshipApplicationRetentionDays:
-            originalSettings.body.sponsorshipApplicationRetentionDays,
           expectedRevision: changedSettings.body.revision,
         })
         .expect(200);

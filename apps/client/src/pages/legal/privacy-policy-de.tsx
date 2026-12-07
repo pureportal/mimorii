@@ -10,9 +10,8 @@ export function GermanPrivacyPolicy() {
         <p>
           Diese Erklärung beschreibt die Verarbeitung personenbezogener Daten im Dienst Mimorii, den
           Andreas Ehrhardt, handelnd unter PurePortal, betreibt. Für diese Website, die
-          Kontoverwaltung, den Support, Sponsoring-Bewerbungen, die Sicherheit des Dienstes und die
-          optionale Analyse ist PurePortal Verantwortlicher im Sinne der Datenschutz-Grundverordnung
-          (DSGVO).
+          Kontoverwaltung, den Support, die Sicherheit des Dienstes und die optionale Analyse ist
+          PurePortal Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO).
         </p>
         <p>
           Organisationen, die Mimorii nutzen, entscheiden, welche Systeme, Teammitglieder,
@@ -151,15 +150,6 @@ export function GermanPrivacyPolicy() {
           </p>
         </ProcessingEntry>
 
-        <ProcessingEntry title="Sponsoring-Bewerbungen" legalBasis="Art. 6 Abs. 1 lit. b DSGVO">
-          <p>
-            Die Bewerbung speichert Organisation, Name der Kontaktperson, E-Mail-Adresse, gewünschte
-            Stufe sowie, falls angegeben, Website und Nachricht, damit PurePortal die Anfrage prüfen
-            und beantworten kann. Außerdem werden der Prüfstatus, der Zeitpunkt der Prüfung und eine
-            Referenz auf den prüfenden Administrator gespeichert.
-          </p>
-        </ProcessingEntry>
-
         <ProcessingEntry
           title="Support-Kommunikation"
           legalBasis="Art. 6 Abs. 1 lit. b und lit. f DSGVO"
@@ -273,8 +263,7 @@ export function GermanPrivacyPolicy() {
           </li>
           <li>
             Berechtigte Teammitglieder erhalten Daten entsprechend ihrer Rolle; berechtigte globale
-            Administratoren erhalten die für ihre Aufgaben erforderlichen Plattformkonto- und
-            Sponsoringdaten.
+            Administratoren erhalten die für ihre Aufgaben erforderlichen Plattformkontodaten.
           </li>
           <li>
             Besucher öffentlicher Statusseiten und Dashboards erhalten Inhalte, die ein Team bewusst
@@ -322,10 +311,6 @@ export function GermanPrivacyPolicy() {
           <li>
             Abgeschlossene oder abgelaufene Agentenaufgaben werden standardmäßig 7 Tage gespeichert.
           </li>
-          <li>
-            Sponsoring-Bewerbungen werden standardmäßig 180 Tage gespeichert; ein globaler
-            Administrator kann den Zeitraum zwischen 1 und 3.650 Tagen festlegen.
-          </li>
           {analyticsConfigured ? (
             <li>
               Analysemessungen werden standardmäßig 395 Tage und Klickpositionen 90 Tage
@@ -360,10 +345,9 @@ export function GermanPrivacyPolicy() {
         </p>
         <p>
           Name, E-Mail-Adresse, Passwort und die Annahme der Nutzungsbedingungen sind für die
-          Erstellung eines Kontos erforderlich. Die Pflichtfelder der Sponsoring-Bewerbung werden
-          für deren Prüfung benötigt. Eine E-Mail-Adresse für Statusmeldungen ist nur erforderlich,
-          wenn sich eine Person für ein Abonnement entscheidet. Ohne die erforderlichen Angaben kann
-          die jeweilige Funktion nicht bereitgestellt werden.
+          Erstellung eines Kontos erforderlich. Eine E-Mail-Adresse für Statusmeldungen ist nur
+          erforderlich, wenn sich eine Person für ein Abonnement entscheidet. Ohne die
+          erforderlichen Angaben kann die jeweilige Funktion nicht bereitgestellt werden.
         </p>
         <p>
           Mimorii trifft keine ausschließlich auf automatisierter Verarbeitung beruhenden

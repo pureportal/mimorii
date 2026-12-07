@@ -12,8 +12,6 @@ interface StatisticsRow {
   resources: number;
   checks: number;
   open_incidents: number;
-  pending_sponsorship_applications: number;
-  published_sponsors: number;
 }
 
 interface AuditRow {
@@ -44,10 +42,7 @@ export class AdminService {
        (SELECT COUNT(*) FROM teams) AS teams,
        (SELECT COUNT(*) FROM resources) AS resources,
        (SELECT COUNT(*) FROM checks) AS checks,
-       (SELECT COUNT(*) FROM incidents WHERE status != 'resolved') AS open_incidents,
-       (SELECT COUNT(*) FROM sponsorship_applications WHERE status = 'pending')
-         AS pending_sponsorship_applications,
-       (SELECT COUNT(*) FROM sponsors WHERE published_at IS NOT NULL) AS published_sponsors`,
+       (SELECT COUNT(*) FROM incidents WHERE status != 'resolved') AS open_incidents`,
       signedInSince
     ))!;
     const registrations = await this.database.all<{ date: string; count: number }>(
@@ -66,8 +61,6 @@ export class AdminService {
       resources: row.resources,
       checks: row.checks,
       openIncidents: row.open_incidents,
-      pendingSponsorshipApplications: row.pending_sponsorship_applications,
-      publishedSponsors: row.published_sponsors,
       registrations,
     };
   }

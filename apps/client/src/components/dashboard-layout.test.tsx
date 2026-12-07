@@ -10,9 +10,6 @@ const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn() }));
 
 vi.mock("../lib/api", () => ({ api: apiMock }));
 vi.mock("../lib/auth", () => ({ useAuth: vi.fn() }));
-vi.mock("./sponsor-favicon", () => ({
-  SponsorFavicon: () => <div data-testid="sponsor-favicon" />,
-}));
 
 const useAuthMock = vi.mocked(useAuth);
 
@@ -80,7 +77,6 @@ describe("ProtectedLayout navigation", () => {
     expect(within(desktop).getByText("Resource details")).toBeVisible();
     expect(within(desktop).getByRole("link", { name: "Agents" })).toBeVisible();
     expect(within(desktop).queryByText("Analytics")).not.toBeInTheDocument();
-    expect(screen.getByTestId("sponsor-favicon")).toBeInTheDocument();
   });
 
   it("shows Logs as unavailable for teams without the feature", () => {

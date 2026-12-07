@@ -3,14 +3,12 @@ import { trafficRetention } from "@mimorii/contracts";
 import { Interval } from "@nestjs/schedule";
 import { DatabaseInitService } from "../database/database-init.service.js";
 import { DatabaseService } from "../database/database.service.js";
-import { PlatformSettingsService } from "../platform-settings/platform-settings.service.js";
 
 @Injectable()
 export class RetentionService implements OnModuleInit {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
-    private readonly databaseInit: DatabaseInitService,
-    private readonly settings: PlatformSettingsService
+    private readonly databaseInit: DatabaseInitService
   ) {}
 
   onModuleInit(): Promise<void> {
@@ -34,9 +32,6 @@ export class RetentionService implements OnModuleInit {
       heartbeats: this.cutoff("MIMORII_HEARTBEAT_RETENTION_DAYS", 365),
       trafficEvents: this.cutoff("MIMORII_TRAFFIC_RETENTION_DAYS", trafficRetention.eventDays),
       trafficClicks: this.cutoff("MIMORII_HEATMAP_RETENTION_DAYS", trafficRetention.clickDays),
-      sponsorshipApplications: this.cutoffDays(
-        await this.settings.sponsorshipApplicationRetentionDays()
-      ),
     };
     await this.database.transaction(async () => {
       await this.database.run("DELETE FROM team_invites WHERE expires_at < CURRENT_TIMESTAMP");
@@ -96,10 +91,6 @@ export class RetentionService implements OnModuleInit {
         `DELETE FROM agent_tasks WHERE status IN ('completed', 'expired') AND issued_at < ?`,
         cutoffs.tasks
       );
-      await this.database.run(
-        "DELETE FROM sponsorship_applications WHERE submitted_at < ?",
-        cutoffs.sponsorshipApplications
-      );
     });
   }
 
@@ -108,10 +99,6 @@ export class RetentionService implements OnModuleInit {
     const days = Number.isFinite(configured)
       ? Math.min(Math.max(Math.floor(configured), 1), 3_650)
       : fallbackDays;
-    return this.cutoffDays(days);
-  }
-
-  private cutoffDays(days: number): string {
     return new Date(Date.now() - days * 86_400_000).toISOString();
   }
 }

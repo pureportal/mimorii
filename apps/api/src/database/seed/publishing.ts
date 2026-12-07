@@ -1,14 +1,5 @@
 import { hashSecret } from "../../common/crypto.js";
-import {
-  at,
-  days,
-  globalSeedId,
-  hours,
-  minutes,
-  seedId,
-  seedSecret,
-  type SeedContext,
-} from "./context.js";
+import { at, days, hours, minutes, seedId, seedSecret, type SeedContext } from "./context.js";
 import type { SeedIdentityIds } from "./identity.js";
 import type { SeedMonitoringIds } from "./monitoring.js";
 import type { SeedNotificationIds } from "./notifications.js";
@@ -22,7 +13,6 @@ export async function seedPublishing(
   notifications: SeedNotificationIds
 ): Promise<void> {
   await seedStatusPages(context, monitoring);
-  await seedSponsors(context);
   await seedAudit(context, identity, monitoring, operations, notifications);
 }
 
@@ -165,108 +155,6 @@ async function seedStatusPages(context: SeedContext, monitoring: SeedMonitoringI
       delivery.error,
       delivery.delivered === null ? null : at(context, delivery.delivered),
       at(context, delivery.next - hours(1))
-    );
-  }
-}
-
-async function seedSponsors(context: SeedContext): Promise<void> {
-  const sponsors = [
-    {
-      key: "platinum",
-      name: "Northstar Systems",
-      tier: "platinum",
-      website: "https://example.com/northstar",
-      order: 0,
-      published: at(context, -days(90)),
-    },
-    {
-      key: "gold",
-      name: "Kite Operations",
-      tier: "gold",
-      website: "https://example.com/kite",
-      order: 0,
-      published: at(context, -days(70)),
-    },
-    {
-      key: "silver",
-      name: "Riverbed Labs",
-      tier: "silver",
-      website: null,
-      order: 0,
-      published: at(context, -days(40)),
-    },
-    {
-      key: "draft",
-      name: "Draft Sponsor",
-      tier: "silver",
-      website: "https://example.com/draft",
-      order: 10,
-      published: null,
-    },
-  ] as const;
-  for (const [index, sponsor] of sponsors.entries()) {
-    await context.database.run(
-      `INSERT INTO sponsors
-       (id, name, tier, website_url, display_order, published_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET name = excluded.name, tier = excluded.tier,
-       website_url = excluded.website_url, display_order = excluded.display_order,
-       published_at = excluded.published_at`,
-      globalSeedId(`sponsor:${sponsor.key}`),
-      sponsor.name,
-      sponsor.tier,
-      sponsor.website,
-      sponsor.order,
-      sponsor.published,
-      at(context, -days(100 - index * 10))
-    );
-  }
-  const applications = [
-    {
-      key: "platinum",
-      organization: "Orbit Cloud",
-      contact: "Ari Chen",
-      email: "ari@orbit.example",
-      website: "https://example.com/orbit",
-      tier: "platinum",
-      message: "Interested in supporting self-hosted observability.",
-    },
-    {
-      key: "gold",
-      organization: "Marina Data",
-      contact: "Jo Miller",
-      email: "jo@marina.example",
-      website: null,
-      tier: "gold",
-      message: null,
-    },
-    {
-      key: "silver",
-      organization: "Pinecone Hosting",
-      contact: "Rae Singh",
-      email: "rae@pinecone.example",
-      website: "https://example.com/pinecone",
-      tier: "silver",
-      message: "Please send the sponsorship details.",
-    },
-  ] as const;
-  for (const [index, application] of applications.entries()) {
-    await context.database.run(
-      `INSERT INTO sponsorship_applications
-       (id, organization_name, contact_name, email, website_url, tier, message, submitted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET organization_name = excluded.organization_name,
-       contact_name = excluded.contact_name, email = excluded.email,
-       website_url = excluded.website_url, tier = excluded.tier,
-       message = excluded.message, submitted_at = excluded.submitted_at`,
-      globalSeedId(`sponsorship-application:${application.key}`),
-      application.organization,
-      application.contact,
-      application.email,
-      application.website,
-      application.tier,
-      application.message,
-      at(context, -days(12 - index * 3))
     );
   }
 }

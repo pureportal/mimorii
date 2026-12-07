@@ -5,8 +5,6 @@ import { DatabaseService } from "../database/database.service.js";
 
 interface PlatformSettingsRow {
   registration_enabled: boolean;
-  sponsorship_applications_enabled: boolean;
-  sponsorship_application_retention_days: number;
   revision: number;
   updated_at: string;
 }
@@ -30,20 +28,10 @@ export class PlatformSettingsService {
     return (await this.get()).registrationEnabled;
   }
 
-  async sponsorshipApplicationsEnabled(): Promise<boolean> {
-    return (await this.get()).sponsorshipApplicationsEnabled;
-  }
-
-  async sponsorshipApplicationRetentionDays(): Promise<number> {
-    return (await this.get()).sponsorshipApplicationRetentionDays;
-  }
-
   async update(
     actorId: string,
     input: {
       registrationEnabled: boolean;
-      sponsorshipApplicationsEnabled: boolean;
-      sponsorshipApplicationRetentionDays: number;
       expectedRevision: number;
     }
   ): Promise<PlatformSettings> {
@@ -52,12 +40,9 @@ export class PlatformSettingsService {
     await this.database.transaction(async () => {
       const result = await this.database.run(
         `UPDATE platform_settings SET registration_enabled = ?,
-         sponsorship_applications_enabled = ?, sponsorship_application_retention_days = ?,
          revision = revision + 1, updated_by = ?, updated_at = ?
          WHERE id = 1 AND revision = ?`,
         input.registrationEnabled,
-        input.sponsorshipApplicationsEnabled,
-        input.sponsorshipApplicationRetentionDays,
         actorId,
         updatedAt,
         input.expectedRevision
@@ -72,8 +57,6 @@ export class PlatformSettingsService {
         subjectType: "platform_settings",
         metadata: {
           registrationEnabled: settings.registrationEnabled,
-          sponsorshipApplicationsEnabled: settings.sponsorshipApplicationsEnabled,
-          sponsorshipApplicationRetentionDays: settings.sponsorshipApplicationRetentionDays,
         },
       });
     });
@@ -83,8 +66,6 @@ export class PlatformSettingsService {
   private map(row: PlatformSettingsRow): PlatformSettings {
     return {
       registrationEnabled: row.registration_enabled,
-      sponsorshipApplicationsEnabled: row.sponsorship_applications_enabled,
-      sponsorshipApplicationRetentionDays: row.sponsorship_application_retention_days,
       revision: row.revision,
       updatedAt: row.updated_at,
     };

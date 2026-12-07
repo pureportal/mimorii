@@ -106,9 +106,6 @@ const ResourcesPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("./pages/settings-page").then((module) => ({ default: module.SettingsPage }))
 );
-const SponsorsPage = lazy(() =>
-  import("./pages/sponsors-page").then((module) => ({ default: module.SponsorsPage }))
-);
 const TeamPage = lazy(() =>
   import("./pages/team-page").then((module) => ({ default: module.TeamPage }))
 );
@@ -142,7 +139,6 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/mcp" element={<McpPage />} />
-          <Route path="/sponsors" element={<SponsorsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/imprint" element={<ImprintPage />} />
@@ -181,10 +177,6 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
             <Route path={appPaths.platform} element={<GlobalAdminPage section="overview" />} />
             <Route path={appPaths.platformUsers} element={<GlobalAdminPage section="users" />} />
             <Route path={appPaths.platformTeams} element={<GlobalAdminPage section="teams" />} />
-            <Route
-              path={appPaths.platformSponsorships}
-              element={<GlobalAdminPage section="sponsorships" />}
-            />
             <Route
               path={appPaths.platformSettings}
               element={<GlobalAdminPage section="settings" />}

@@ -10,8 +10,8 @@ export function EnglishPrivacyPolicy() {
         <p>
           This policy describes personal-data processing in the Mimorii service operated by Andreas
           Ehrhardt, trading as PurePortal. For this website, account administration, support,
-          sponsorship applications, service security, and optional analytics, PurePortal is the
-          controller under the General Data Protection Regulation (GDPR).
+          service security, and optional analytics, PurePortal is the controller under the General
+          Data Protection Regulation (GDPR).
         </p>
         <p>
           Organizations using Mimorii decide which systems, team members, notification recipients,
@@ -130,14 +130,6 @@ export function EnglishPrivacyPolicy() {
           </p>
         </ProcessingEntry>
 
-        <ProcessingEntry title="Sponsorship applications" legalBasis="Article 6(1)(b) GDPR">
-          <p>
-            The application stores organization, contact name, email, requested tier, and, if
-            provided, website and message so PurePortal can review and respond to the request. It
-            also stores the review status, review time, and reviewing administrator reference.
-          </p>
-        </ProcessingEntry>
-
         <ProcessingEntry
           title="Support communication"
           legalBasis="Articles 6(1)(b) and 6(1)(f) GDPR"
@@ -234,8 +226,7 @@ export function EnglishPrivacyPolicy() {
           </li>
           <li>
             Authorized team members receive data according to their role; authorized global
-            administrators receive the platform account and sponsorship data needed for their
-            duties.
+            administrators receive the platform account data needed for their duties.
           </li>
           <li>
             Visitors to public status pages and dashboards receive content deliberately published or
@@ -276,10 +267,6 @@ export function EnglishPrivacyPolicy() {
           </li>
           <li>Audit events are kept for 730 days by default.</li>
           <li>Completed or expired agent tasks are kept for 7 days by default.</li>
-          <li>
-            Sponsorship applications are kept for 180 days by default; a global administrator can
-            set the period between 1 and 3,650 days.
-          </li>
           {analyticsConfigured ? (
             <li>
               Analytics measurements are kept for 395 days and click positions for 90 days by
@@ -311,9 +298,8 @@ export function EnglishPrivacyPolicy() {
         </p>
         <p>
           Registration name, email, password, and Terms acceptance are required to create an
-          account. Required sponsorship fields are needed to review the application. A status email
-          is required only if a person chooses to subscribe. Without required information, the
-          respective function cannot be provided.
+          account. A status email is required only if a person chooses to subscribe. Without
+          required information, the respective function cannot be provided.
         </p>
         <p>
           Mimorii does not make decisions producing legal or similarly significant effects solely by
