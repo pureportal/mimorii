@@ -1,18 +1,19 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Interval } from "@nestjs/schedule";
-import {
-  appRoutes,
-  type IncidentResource,
-  type MaintenanceRecurrence,
-  type MaintenanceWindowSummary,
-} from "@mimorii/contracts";
+import { appRoutes, type IncidentResource, type MaintenanceRecurrence } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
+import type * as z from "zod";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp } from "../common/entity-links.js";
+import type {
+  MaintenanceWindowChanges,
+  MaintenanceWindowFields,
+  maintenanceWindow,
+} from "../contract/maintenance.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
-import type { CreateMaintenanceDto, UpdateMaintenanceDto } from "./maintenance.dto.js";
 
 interface MaintenanceRow {
   id: string;
@@ -25,6 +26,14 @@ interface MaintenanceRow {
   suppress_notifications: number;
   cancelled_at: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+export type MaintenanceWindow = z.infer<typeof maintenanceWindow>;
+
+export interface MaintenanceListOptions {
+  limit: number;
+  after?: { startsAt: string; id: string } | null;
 }
 
 interface Occurrence {
@@ -46,13 +55,24 @@ export class MaintenanceService {
     private readonly billing: BillingService
   ) {}
 
-  async list(userId: string, teamId: string): Promise<MaintenanceWindowSummary[]> {
+  async list(
+    userId: string,
+    teamId: string,
+    options: MaintenanceListOptions
+  ): Promise<MaintenanceWindow[]> {
     await this.access.require(userId, teamId, "viewer");
-    const rows = await this.rows(teamId);
+    const rows = await this.database.all<MaintenanceRow>(
+      `SELECT * FROM maintenance_windows WHERE team_id = ?
+       ${options.after ? "AND (starts_at, id) < (?, ?)" : ""}
+       ORDER BY starts_at DESC, id DESC LIMIT ?`,
+      teamId,
+      ...(options.after ? [options.after.startsAt, options.after.id] : []),
+      options.limit
+    );
     return this.mapRows(rows);
   }
 
-  async get(userId: string, teamId: string, id: string): Promise<MaintenanceWindowSummary> {
+  async get(userId: string, teamId: string, id: string): Promise<MaintenanceWindow> {
     await this.access.require(userId, teamId, "viewer");
     const row = await this.requireRow(teamId, id);
     const at = new Date();
@@ -62,8 +82,8 @@ export class MaintenanceService {
   async create(
     userId: string,
     teamId: string,
-    input: CreateMaintenanceDto
-  ): Promise<MaintenanceWindowSummary> {
+    input: MaintenanceWindowFields
+  ): Promise<MaintenanceWindow> {
     await this.access.require(userId, teamId, "member");
     await this.billing.require("maintenance.windows");
     const values = await this.validate(teamId, input);
@@ -77,7 +97,7 @@ export class MaintenanceService {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         teamId,
-        input.name.trim(),
+        input.title.trim(),
         values.startsAt,
         values.endsAt,
         values.recurrence,
@@ -103,15 +123,15 @@ export class MaintenanceService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateMaintenanceDto
-  ): Promise<MaintenanceWindowSummary> {
+    input: MaintenanceWindowChanges
+  ): Promise<MaintenanceWindow> {
     await this.access.require(userId, teamId, "member");
     const current = await this.requireRow(teamId, id);
     if (current.cancelled_at)
       throw new BadRequestException("Cancelled maintenance cannot be edited");
     const currentResources = (await this.resources(id)).map((resource) => resource.id);
     const values = await this.validate(teamId, {
-      name: input.name ?? current.name,
+      title: input.title ?? current.name,
       startsAt: input.startsAt ?? current.starts_at,
       endsAt: input.endsAt ?? current.ends_at,
       recurrence: input.recurrence ?? current.recurrence,
@@ -125,7 +145,7 @@ export class MaintenanceService {
         `UPDATE maintenance_windows SET name = ?, starts_at = ?, ends_at = ?, recurrence = ?,
          recurrence_until = ?, suppress_notifications = ?, updated_at = ?
          WHERE id = ? AND team_id = ?`,
-        (input.name ?? current.name).trim(),
+        (input.title ?? current.name).trim(),
         values.startsAt,
         values.endsAt,
         values.recurrence,
@@ -147,7 +167,7 @@ export class MaintenanceService {
     return this.get(userId, teamId, id);
   }
 
-  async cancel(userId: string, teamId: string, id: string): Promise<MaintenanceWindowSummary> {
+  async cancel(userId: string, teamId: string, id: string): Promise<MaintenanceWindow> {
     await this.access.require(userId, teamId, "member");
     await this.requireRow(teamId, id);
     const now = new Date().toISOString();
@@ -225,10 +245,7 @@ export class MaintenanceService {
     return rows.filter((row) => this.currentOccurrence(row, at)).length;
   }
 
-  async activeForResources(
-    resourceIds: string[],
-    at = new Date()
-  ): Promise<MaintenanceWindowSummary[]> {
+  async activeForResources(resourceIds: string[], at = new Date()): Promise<MaintenanceWindow[]> {
     if (resourceIds.length === 0) return [];
     const placeholders = resourceIds.map(() => "?").join(",");
     const rows = await this.database.all<MaintenanceRow>(
@@ -247,7 +264,7 @@ export class MaintenanceService {
     resourceIds: string[],
     until: Date,
     at = new Date()
-  ): Promise<MaintenanceWindowSummary[]> {
+  ): Promise<MaintenanceWindow[]> {
     if (resourceIds.length === 0) return [];
     const placeholders = resourceIds.map(() => "?").join(",");
     const rows = await this.database.all<MaintenanceRow>(
@@ -285,13 +302,6 @@ export class MaintenanceService {
     }
   }
 
-  private rows(teamId: string): Promise<MaintenanceRow[]> {
-    return this.database.all<MaintenanceRow>(
-      "SELECT * FROM maintenance_windows WHERE team_id = ? ORDER BY starts_at DESC",
-      teamId
-    );
-  }
-
   private async requireRow(teamId: string, id: string): Promise<MaintenanceRow> {
     const row = await this.database.get<MaintenanceRow>(
       "SELECT * FROM maintenance_windows WHERE id = ? AND team_id = ?",
@@ -302,7 +312,7 @@ export class MaintenanceService {
     return row;
   }
 
-  private async validate(teamId: string, input: CreateMaintenanceDto) {
+  private async validate(teamId: string, input: MaintenanceWindowFields) {
     const starts = new Date(input.startsAt);
     const ends = new Date(input.endsAt);
     if (ends <= starts) throw new BadRequestException("End time must be after start time");
@@ -353,10 +363,7 @@ export class MaintenanceService {
     );
   }
 
-  private async mapRows(
-    rows: MaintenanceRow[],
-    at = new Date()
-  ): Promise<MaintenanceWindowSummary[]> {
+  private async mapRows(rows: MaintenanceRow[], at = new Date()): Promise<MaintenanceWindow[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((row) => row.id);
     const placeholders = ids.map(() => "?").join(",");
@@ -378,7 +385,7 @@ export class MaintenanceService {
     row: MaintenanceRow,
     resources: IncidentResource[],
     at = new Date()
-  ): MaintenanceWindowSummary {
+  ): MaintenanceWindow {
     const occurrences = this.occurrences(row, at);
     const status = row.cancelled_at
       ? "cancelled"
@@ -387,20 +394,24 @@ export class MaintenanceService {
         : occurrences.next
           ? "scheduled"
           : "completed";
+    const nextStartsAt = occurrences.current?.startsAt ?? occurrences.next?.startsAt;
+    const nextEndsAt = occurrences.current?.endsAt ?? occurrences.next?.endsAt;
     return {
       id: row.id,
+      ...entityLinks("maintenance_window", row.id),
+      title: row.name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       teamId: row.team_id,
-      name: row.name,
-      startsAt: row.starts_at,
-      endsAt: row.ends_at,
+      startsAt: isoTimestamp(row.starts_at),
+      endsAt: isoTimestamp(row.ends_at),
       recurrence: row.recurrence,
-      recurrenceUntil: row.recurrence_until,
+      recurrenceUntil: row.recurrence_until ? isoTimestamp(row.recurrence_until) : null,
       status,
-      nextStartsAt: occurrences.current?.startsAt ?? occurrences.next?.startsAt ?? null,
-      nextEndsAt: occurrences.current?.endsAt ?? occurrences.next?.endsAt ?? null,
+      nextStartsAt: nextStartsAt ? isoTimestamp(nextStartsAt) : null,
+      nextEndsAt: nextEndsAt ? isoTimestamp(nextEndsAt) : null,
       suppressNotifications: Boolean(row.suppress_notifications),
       resources,
-      createdAt: row.created_at,
     };
   }
 

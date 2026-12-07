@@ -621,22 +621,6 @@ export interface IncidentResource {
   name: string;
 }
 
-export interface MaintenanceWindowSummary {
-  id: string;
-  teamId: string;
-  name: string;
-  startsAt: string;
-  endsAt: string;
-  recurrence: MaintenanceRecurrence;
-  recurrenceUntil: string | null;
-  status: "scheduled" | "active" | "completed" | "cancelled";
-  nextStartsAt: string | null;
-  nextEndsAt: string | null;
-  suppressNotifications: boolean;
-  resources: IncidentResource[];
-  createdAt: string;
-}
-
 export interface NotificationChannelSummary {
   id: string;
   teamId: string;
@@ -749,7 +733,7 @@ export interface PublicMaintenanceWindow {
   startsAt: string;
   endsAt: string;
   recurrence: MaintenanceRecurrence;
-  status: MaintenanceWindowSummary["status"];
+  status: "scheduled" | "active" | "completed" | "cancelled";
   nextStartsAt: string | null;
   nextEndsAt: string | null;
   resources: string[];

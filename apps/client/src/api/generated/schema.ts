@@ -107,6 +107,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/maintenance-windows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List maintenance windows
+         * @description Lists a team's maintenance windows, latest start first, with their status and next occurrence.
+         */
+        get: operations["list_maintenance_windows"];
+        put?: never;
+        /**
+         * Schedule maintenance
+         * @description Schedules a maintenance window for resources, once or repeating. While it runs, incidents for those resources notify nobody unless suppressNotifications is false. Find resource IDs with search_resources.
+         */
+        post: operations["create_maintenance_window"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/maintenance-windows/{maintenanceWindowId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a maintenance window
+         * @description Reads one maintenance window with its resources and next occurrence. Find maintenance windows with list_maintenance_windows.
+         */
+        get: operations["get_maintenance_window"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a maintenance window
+         * @description Deletes a maintenance window and its history for good. The user confirms first.
+         */
+        delete: operations["delete_maintenance_window"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a maintenance window
+         * @description Changes the times, repetition, resources or notification setting of a window.
+         */
+        patch: operations["update_maintenance_window"];
+        trace?: never;
+    };
+    "/maintenance-windows/{maintenanceWindowId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a maintenance window
+         * @description Cancels a scheduled or running window and all its future occurrences.
+         */
+        post: operations["cancel_maintenance_window"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -778,6 +850,375 @@ export interface operations {
                             authorName: string | null;
                             /** Format: date-time */
                             createdAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_maintenance_windows: {
+        parameters: {
+            query: {
+                teamId: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            /** Format: date-time */
+                            startsAt: string;
+                            /** Format: date-time */
+                            endsAt: string;
+                            /** @enum {string} */
+                            recurrence: "none" | "daily" | "weekly" | "monthly";
+                            recurrenceUntil: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "active" | "completed" | "cancelled";
+                            nextStartsAt: string | null;
+                            nextEndsAt: string | null;
+                            suppressNotifications: boolean;
+                            resources: {
+                                id: string;
+                                name: string;
+                            }[];
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_maintenance_window: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    title: string;
+                    /** Format: date-time */
+                    startsAt: string;
+                    /** Format: date-time */
+                    endsAt: string;
+                    /** @enum {string} */
+                    recurrence?: "none" | "daily" | "weekly" | "monthly";
+                    recurrenceUntil?: string | null;
+                    suppressNotifications?: boolean;
+                    resourceIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string;
+                        /** @enum {string} */
+                        recurrence: "none" | "daily" | "weekly" | "monthly";
+                        recurrenceUntil: string | null;
+                        /** @enum {string} */
+                        status: "scheduled" | "active" | "completed" | "cancelled";
+                        nextStartsAt: string | null;
+                        nextEndsAt: string | null;
+                        suppressNotifications: boolean;
+                        resources: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_maintenance_window: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                maintenanceWindowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string;
+                        /** @enum {string} */
+                        recurrence: "none" | "daily" | "weekly" | "monthly";
+                        recurrenceUntil: string | null;
+                        /** @enum {string} */
+                        status: "scheduled" | "active" | "completed" | "cancelled";
+                        nextStartsAt: string | null;
+                        nextEndsAt: string | null;
+                        suppressNotifications: boolean;
+                        resources: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_maintenance_window: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                maintenanceWindowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_maintenance_window: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                maintenanceWindowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    /** Format: date-time */
+                    startsAt?: string;
+                    /** Format: date-time */
+                    endsAt?: string;
+                    /** @enum {string} */
+                    recurrence?: "none" | "daily" | "weekly" | "monthly";
+                    recurrenceUntil?: string | null;
+                    suppressNotifications?: boolean;
+                    resourceIds?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string;
+                        /** @enum {string} */
+                        recurrence: "none" | "daily" | "weekly" | "monthly";
+                        recurrenceUntil: string | null;
+                        /** @enum {string} */
+                        status: "scheduled" | "active" | "completed" | "cancelled";
+                        nextStartsAt: string | null;
+                        nextEndsAt: string | null;
+                        suppressNotifications: boolean;
+                        resources: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_maintenance_window: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                maintenanceWindowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        /** Format: date-time */
+                        startsAt: string;
+                        /** Format: date-time */
+                        endsAt: string;
+                        /** @enum {string} */
+                        recurrence: "none" | "daily" | "weekly" | "monthly";
+                        recurrenceUntil: string | null;
+                        /** @enum {string} */
+                        status: "scheduled" | "active" | "completed" | "cancelled";
+                        nextStartsAt: string | null;
+                        nextEndsAt: string | null;
+                        suppressNotifications: boolean;
+                        resources: {
+                            id: string;
+                            name: string;
                         }[];
                     };
                 };

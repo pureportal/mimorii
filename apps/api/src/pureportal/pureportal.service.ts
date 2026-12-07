@@ -11,6 +11,7 @@ import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { databaseConnection } from "../mikro-orm.config.js";
 import { IncidentsRouter } from "../incidents/incidents.router.js";
+import { MaintenanceRouter } from "../maintenance/maintenance.router.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
 
@@ -28,7 +29,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
 
   constructor(
     private readonly sessions: SessionService,
-    private readonly incidents: IncidentsRouter
+    private readonly incidents: IncidentsRouter,
+    private readonly maintenance: MaintenanceRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -42,7 +44,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
       store: createPgOAuthStore(this.pool),
     });
     this.api = createApiHandler({
-      router: { incidents: this.incidents.create() },
+      router: { incidents: this.incidents.create(), maintenance: this.maintenance.create() },
       origin,
       title: TITLE,
       document: await mimoriiDocument(),

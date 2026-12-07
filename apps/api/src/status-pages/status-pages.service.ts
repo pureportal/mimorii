@@ -300,7 +300,7 @@ export class StatusPagesService {
       })),
       maintenance: maintenance.map((window) => ({
         id: window.id,
-        name: window.name,
+        name: window.title,
         startsAt: window.startsAt,
         endsAt: window.endsAt,
         recurrence: window.recurrence,

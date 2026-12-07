@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import type { Incident } from "../api/client";
+import type { Incident, MaintenanceWindow } from "../api/client";
 import { OperationsPage } from "./operations-page";
 
 const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
@@ -77,7 +77,28 @@ const incident: Incident = {
   notes: [],
 };
 
-function page(items: Incident[], nextCursor: string | null = null) {
+const MAINTENANCE_PAGE = "/maintenance-windows?teamId=team-1&limit=100&cursor=";
+
+const maintenanceWindow: MaintenanceWindow = {
+  id: "maintenance-1",
+  uri: "mimorii://maintenance_window/maintenance-1",
+  webUrl: "https://mimorii.test/open/maintenance_window/maintenance-1",
+  title: "Database upgrade",
+  createdAt: "2026-08-24T07:00:00.000Z",
+  updatedAt: "2026-08-24T07:00:00.000Z",
+  teamId: "team-1",
+  startsAt: "2026-08-24T09:00:00.000Z",
+  endsAt: "2026-08-24T10:00:00.000Z",
+  recurrence: "none",
+  recurrenceUntil: null,
+  status: "scheduled",
+  nextStartsAt: "2026-08-24T09:00:00.000Z",
+  nextEndsAt: "2026-08-24T10:00:00.000Z",
+  suppressNotifications: true,
+  resources: [{ id: resource.id, name: resource.name }],
+};
+
+function page<TItem>(items: TItem[], nextCursor: string | null = null) {
   return { items, nextCursor };
 }
 
@@ -98,12 +119,12 @@ describe("OperationsPage incident updates", () => {
       },
     });
     apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/maintenance") return Promise.resolve([]);
       if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });
     v1Mock.mockImplementation(
       (method: string, path: string, body?: { status: Incident["status"]; message: string }) => {
+        if (method === "GET" && path === MAINTENANCE_PAGE) return page([]);
         if (method === "GET" && path === FIRST_PAGE) return page([currentIncident]);
         if (method === "POST" && path === "/incidents/incident-1/updates" && body) {
           currentIncident = {
@@ -161,6 +182,7 @@ describe("OperationsPage incident updates", () => {
       acknowledgedByName: "Operator",
     };
     v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "GET" && path === MAINTENANCE_PAGE) return page([]);
       if (method === "GET" && path === FIRST_PAGE) return page([currentIncident]);
       if (method === "POST" && path === "/incidents/incident-1/acknowledge") {
         currentIncident = acknowledged;
@@ -180,6 +202,7 @@ describe("OperationsPage incident updates", () => {
 
   it("adds an internal note and shows it on the incident", async () => {
     v1Mock.mockImplementation((method: string, path: string, body?: { body: string }) => {
+      if (method === "GET" && path === MAINTENANCE_PAGE) return page([]);
       if (method === "GET" && path === FIRST_PAGE) return page([currentIncident]);
       if (method === "POST" && path === "/incidents/incident-1/notes" && body) {
         currentIncident = {
@@ -236,6 +259,7 @@ describe("OperationsPage incident updates", () => {
       updates: [],
     }));
     v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "GET" && path === MAINTENANCE_PAGE) return page([]);
       if (method === "GET" && path === FIRST_PAGE) return page(incidents.slice(0, 20), "next");
       if (method === "GET" && path === `${INCIDENTS}&cursor=next`) return page(incidents.slice(20));
       throw new Error(`Unexpected API request: ${method} ${path}`);
@@ -253,14 +277,61 @@ describe("OperationsPage incident updates", () => {
   });
 });
 
-function renderPage() {
+describe("OperationsPage maintenance", () => {
+  beforeEach(() => {
+    apiMock.mockReset();
+    v1Mock.mockReset();
+    useAuthMock.mockReturnValue({
+      activeTeam: {
+        id: "team-1",
+        name: "Operations",
+        role: "owner",
+        logsEnabled: false,
+        createdAt: "2026-08-20T08:00:00.000Z",
+      },
+    });
+    apiMock.mockImplementation((path: string) => {
+      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
+      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+    });
+  });
+
+  afterEach(cleanup);
+
+  it("cancels a scheduled maintenance window", async () => {
+    let current = maintenanceWindow;
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "GET" && path === FIRST_PAGE) return page([]);
+      if (method === "GET" && path === MAINTENANCE_PAGE) return page([current]);
+      if (method === "POST" && path === "/maintenance-windows/maintenance-1/cancel") {
+        current = { ...current, status: "cancelled" };
+        return current;
+      }
+      throw new Error(`Unexpected API request: ${method} ${path}`);
+    });
+
+    renderPage("maintenance");
+
+    expect(await screen.findByText("Database upgrade")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByText("cancelled")).toBeInTheDocument();
+    expect(v1Mock).toHaveBeenCalledWith(
+      "POST",
+      "/maintenance-windows/maintenance-1/cancel",
+      undefined
+    );
+  });
+});
+
+function renderPage(view: "incidents" | "maintenance" = "incidents") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
-        <OperationsPage view="incidents" />
+        <OperationsPage view={view} />
       </QueryClientProvider>
     </MemoryRouter>
   );

@@ -7,6 +7,7 @@ import { DatabaseService } from "../database/database.service.js";
 
 const OWNED_TABLES = {
   incident: "incidents",
+  maintenance_window: "maintenance_windows",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

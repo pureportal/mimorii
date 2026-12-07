@@ -2,7 +2,6 @@ import type {
   IncidentImpact,
   IncidentStatus,
   MaintenanceRecurrence,
-  MaintenanceWindowSummary,
   ResourceSummary,
 } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +19,12 @@ import {
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { detailedIncidents, mimoriiApi, type Incident } from "../api/client";
+import {
+  detailedIncidents,
+  mimoriiApi,
+  type Incident,
+  type MaintenanceWindow,
+} from "../api/client";
 import { IncidentList } from "../components/incident-list";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
 import { UpgradeButton, UpgradeState } from "../components/upgrade";
@@ -33,7 +37,7 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select, Textarea } from "../components/ui/input";
-import { api, jsonBody } from "../lib/api";
+import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { formText } from "../lib/form-data";
@@ -55,10 +59,8 @@ export function OperationsPage({ view }: { view: OperationsView }) {
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [notedIncident, setNotedIncident] = useState<Incident | null>(null);
   const [editingIncident, setEditingIncident] = useState<Incident | null>(null);
-  const [editingMaintenance, setEditingMaintenance] = useState<MaintenanceWindowSummary | null>(
-    null
-  );
-  const [deleteMaintenance, setDeleteMaintenance] = useState<MaintenanceWindowSummary | null>(null);
+  const [editingMaintenance, setEditingMaintenance] = useState<MaintenanceWindow | null>(null);
+  const [deleteMaintenance, setDeleteMaintenance] = useState<MaintenanceWindow | null>(null);
   const incidents = mimoriiApi().query.useInfiniteQuery(
     "get",
     "/incidents",
@@ -70,11 +72,17 @@ export function OperationsPage({ view }: { view: OperationsView }) {
       refetchInterval: 30_000,
     }
   );
-  const maintenance = useQuery({
-    queryKey: ["maintenance", teamId],
-    queryFn: () => api<MaintenanceWindowSummary[]>(`/teams/${teamId}/maintenance`),
-    refetchInterval: 30_000,
-  });
+  const maintenance = mimoriiApi().query.useInfiniteQuery(
+    "get",
+    "/maintenance-windows",
+    { params: { query: { teamId, limit: 100 } } },
+    {
+      pageParamName: "cursor",
+      initialPageParam: "",
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      refetchInterval: 30_000,
+    }
+  );
   const resources = useQuery({
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
@@ -93,15 +101,17 @@ export function OperationsPage({ view }: { view: OperationsView }) {
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["get", "/incidents"] }),
-      queryClient.invalidateQueries({ queryKey: ["maintenance", teamId] }),
+      queryClient.invalidateQueries({ queryKey: ["get", "/maintenance-windows"] }),
       queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
   };
 
   const cancelMaintenance = useMutation({
-    mutationFn: (id: string) =>
-      api(`/teams/${teamId}/maintenance/${id}/cancel`, { method: "POST" }),
+    mutationFn: (maintenanceWindowId: string) =>
+      mimoriiApi().client.POST("/maintenance-windows/{maintenanceWindowId}/cancel", {
+        params: { path: { maintenanceWindowId } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Maintenance cancelled");
@@ -120,7 +130,10 @@ export function OperationsPage({ view }: { view: OperationsView }) {
     onError: (error) => toast.error(error.message),
   });
   const removeMaintenance = useMutation({
-    mutationFn: (id: string) => api(`/teams/${teamId}/maintenance/${id}`, { method: "DELETE" }),
+    mutationFn: (maintenanceWindowId: string) =>
+      mimoriiApi().client.DELETE("/maintenance-windows/{maintenanceWindowId}", {
+        params: { path: { maintenanceWindowId } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Maintenance deleted");
@@ -146,8 +159,10 @@ export function OperationsPage({ view }: { view: OperationsView }) {
   const canDelete = activeTeam!.role === "owner" || activeTeam!.role === "admin";
   const incidentList = incidents.data?.pages.flatMap(detailedIncidents) ?? [];
   const activeIncidents = incidentList.filter((incident) => incident.status !== "resolved").length;
-  const activeMaintenance =
-    maintenance.data?.filter((window) => window.status === "active").length ?? 0;
+  const maintenanceWindows = maintenance.data?.pages.flatMap((page) => page.items) ?? [];
+  const activeMaintenance = maintenanceWindows.filter(
+    (window) => window.status === "active"
+  ).length;
   const resourceNames = resourceOptionLabels(resources.data ?? []);
   const loggedResourceIds = activeTeam!.logsEnabled
     ? new Set(
@@ -235,7 +250,9 @@ export function OperationsPage({ view }: { view: OperationsView }) {
         ) : (
           <MaintenanceList
             entitled={maintenanceEntitled !== false}
-            windows={maintenance.data ?? []}
+            windows={maintenanceWindows}
+            hasMore={maintenance.hasNextPage}
+            onLoadMore={() => void maintenance.fetchNextPage()}
             resourceNames={resourceNames}
             canManage={canManage}
             canDelete={canDelete}
@@ -289,7 +306,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
         onOpenChange={(open) => {
           if (!open) setDeleteMaintenance(null);
         }}
-        title={`Delete ${deleteMaintenance?.name ?? "maintenance window"}?`}
+        title={`Delete ${deleteMaintenance?.title ?? "maintenance window"}?`}
         confirmLabel="Delete maintenance"
         pending={removeMaintenance.isPending}
         onConfirm={() => {
@@ -306,18 +323,22 @@ function MaintenanceList({
   resourceNames,
   canManage,
   canDelete,
+  hasMore,
+  onLoadMore,
   onEdit,
   onCancel,
   onDelete,
 }: {
   entitled: boolean;
-  windows: MaintenanceWindowSummary[];
+  windows: MaintenanceWindow[];
+  hasMore: boolean;
+  onLoadMore: () => void;
   resourceNames: ReadonlyMap<string, string>;
   canManage: boolean;
   canDelete: boolean;
-  onEdit: (window: MaintenanceWindowSummary) => void;
+  onEdit: (window: MaintenanceWindow) => void;
   onCancel: (id: string) => void;
-  onDelete: (window: MaintenanceWindowSummary) => void;
+  onDelete: (window: MaintenanceWindow) => void;
 }) {
   if (!windows.length) {
     return entitled ? (
@@ -326,7 +347,7 @@ function MaintenanceList({
       <UpgradeState title="Maintenance windows" />
     );
   }
-  const statusOrder: Record<MaintenanceWindowSummary["status"], number> = {
+  const statusOrder: Record<MaintenanceWindow["status"], number> = {
     active: 0,
     scheduled: 1,
     completed: 2,
@@ -347,7 +368,7 @@ function MaintenanceList({
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display font-bold">{window.name}</h3>
+                <h3 className="font-display font-bold">{window.title}</h3>
                 <StatusBadge status={window.status} />
               </div>
               <p className="mt-2 text-sm text-muted">
@@ -385,6 +406,15 @@ function MaintenanceList({
           ) : null}
         </Card>
       ))}
+      {hasMore ? (
+        <Button
+          variant="outline"
+          className="justify-self-center lg:col-span-2"
+          onClick={onLoadMore}
+        >
+          Load more
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -639,7 +669,7 @@ function MaintenanceDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  maintenance: MaintenanceWindowSummary | null;
+  maintenance: MaintenanceWindow | null;
   resources: ResourceSummary[];
   onSaved: () => Promise<void>;
   teamId: string;
@@ -670,21 +700,26 @@ function MaintenanceDialog({
     if (typeof startsAt !== "string" || typeof endsAt !== "string") return;
     setSaving(true);
     try {
-      await api(`/teams/${teamId}/maintenance${maintenance ? `/${maintenance.id}` : ""}`, {
-        method: maintenance ? "PATCH" : "POST",
-        ...jsonBody({
-          name: form.get("name"),
-          startsAt: new Date(startsAt).toISOString(),
-          endsAt: new Date(endsAt).toISOString(),
-          recurrence,
-          recurrenceUntil:
-            recurrence === "none" || typeof recurrenceUntil !== "string" || !recurrenceUntil
-              ? null
-              : new Date(recurrenceUntil).toISOString(),
-          suppressNotifications: form.get("suppressNotifications") === "on",
-          resourceIds,
-        }),
-      });
+      const fields = {
+        title: formText(form, "title"),
+        startsAt: new Date(startsAt).toISOString(),
+        endsAt: new Date(endsAt).toISOString(),
+        recurrence,
+        recurrenceUntil:
+          recurrence === "none" || typeof recurrenceUntil !== "string" || !recurrenceUntil
+            ? null
+            : new Date(recurrenceUntil).toISOString(),
+        suppressNotifications: form.get("suppressNotifications") === "on",
+        resourceIds,
+      };
+      if (maintenance) {
+        await mimoriiApi().client.PATCH("/maintenance-windows/{maintenanceWindowId}", {
+          params: { path: { maintenanceWindowId: maintenance.id } },
+          body: fields,
+        });
+      } else {
+        await mimoriiApi().client.POST("/maintenance-windows", { body: { ...fields, teamId } });
+      }
       await onSaved();
       onOpenChange(false);
       toast.success(maintenance ? "Maintenance saved" : "Maintenance scheduled");
@@ -704,8 +739,8 @@ function MaintenanceDialog({
             <FieldLabel htmlFor="maintenance-name">Name</FieldLabel>
             <Input
               id="maintenance-name"
-              name="name"
-              defaultValue={maintenance?.name}
+              name="title"
+              defaultValue={maintenance?.title}
               required
               maxLength={120}
             />

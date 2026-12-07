@@ -7,6 +7,8 @@ type IncidentPage = operations["search_incidents"]["responses"][200]["content"][
 
 export type Incident = operations["get_incident"]["responses"][200]["content"]["application/json"];
 export type IncidentListItem = IncidentPage["items"][number];
+export type MaintenanceWindow =
+  operations["get_maintenance_window"]["responses"][200]["content"]["application/json"];
 
 const failures: Middleware = {
   async onResponse({ response }) {

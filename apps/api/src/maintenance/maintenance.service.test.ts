@@ -13,6 +13,7 @@ describe("MaintenanceService list", () => {
       suppress_notifications: 1,
       cancelled_at: null,
       created_at: new Date(now - 120_000).toISOString(),
+      updated_at: new Date(now - 120_000).toISOString(),
     };
     const windows = [
       { ...window, id: "maintenance-1", name: "Database maintenance" },
@@ -38,7 +39,7 @@ describe("MaintenanceService list", () => {
       {} as never
     );
 
-    const result = await service.list("user-1", "team-1");
+    const result = await service.list("user-1", "team-1", { limit: 25 });
 
     expect(database.all).toHaveBeenCalledTimes(2);
     expect(database.all).toHaveBeenLastCalledWith(

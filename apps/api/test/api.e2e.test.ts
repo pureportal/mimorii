@@ -1532,10 +1532,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const startsAt = new Date(Date.now() - 60_000).toISOString();
     const endsAt = new Date(Date.now() + 60 * 60_000).toISOString();
     const maintenance = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/maintenance`)
+      .post("/api/v1/maintenance-windows")
       .set("authorization", authorization)
       .send({
-        name: "Database upgrade",
+        teamId,
+        title: "Database upgrade",
         startsAt,
         endsAt,
         recurrence: "none",
@@ -1544,6 +1545,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(201);
     expect(maintenance.body.status).toBe("active");
+    await request(app.getHttpServer())
+      .patch(`/api/v1/maintenance-windows/${maintenance.body.id}`)
+      .set("authorization", authorization)
+      .send({ title: "Database upgrade and vacuum" })
+      .expect(200)
+      .expect(({ body }) => expect(body.title).toBe("Database upgrade and vacuum"));
+    await request(app.getHttpServer())
+      .get(`/api/v1/maintenance-windows?teamId=${teamId}&limit=1`)
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.items).toEqual([expect.objectContaining({ id: maintenance.body.id })]);
+      });
 
     const statusPage = await request(app.getHttpServer())
       .post(`/api/teams/${teamId}/status-pages`)
@@ -1563,6 +1577,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expect(body.state).toBe("maintenance");
         expect(body.components[0]).toMatchObject({ name: "Public API", status: "maintenance" });
       });
+    await request(app.getHttpServer())
+      .post(`/api/v1/maintenance-windows/${maintenance.body.id}/cancel`)
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) => expect(body.status).toBe("cancelled"));
+    await request(app.getHttpServer())
+      .delete(`/api/v1/maintenance-windows/${maintenance.body.id}`)
+      .set("authorization", authorization)
+      .expect(204);
+    await request(app.getHttpServer())
+      .get(`/api/v1/maintenance-windows/${maintenance.body.id}`)
+      .set("authorization", authorization)
+      .expect(404);
 
     await request(app.getHttpServer())
       .post(`/api/teams/${teamId}/objectives`)
