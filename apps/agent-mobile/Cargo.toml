@@ -4,6 +4,8 @@ version = "16.0.0"
 description = "Mimorii Android device status agent"
 edition = "2024"
 links = "tauri-plugin-agent-mobile"
+license-file = "../../LICENSE.md"
+publish = false
 
 [build-dependencies]
 tauri-plugin = { version = "2.6.3", features = ["build"] }

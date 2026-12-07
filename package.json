@@ -3,6 +3,7 @@
   "version": "16.0.0",
   "private": true,
   "description": "Self-hosted uptime, infrastructure analytics, and observability.",
+  "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
     "build": "pnpm -r --workspace-concurrency=1 run build && pnpm run agent-desktop:build && pnpm run agent-mobile:build",
     "build:client": "pnpm --filter @mimorii/client build",

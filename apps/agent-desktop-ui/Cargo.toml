@@ -3,7 +3,8 @@ name = "mimorii-agent-desktop-ui"
 version = "16.0.0"
 description = "Mimorii Agent desktop controls"
 edition = "2024"
-license = "MIT"
+license-file = "../../LICENSE.md"
+publish = false
 
 [target.'cfg(windows)'.dependencies]
 eframe = { version = "0.36.1", default-features = false, features = [

@@ -2,6 +2,7 @@
   "name": "@mimorii/api",
   "version": "16.0.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "files": [
     "dist"
   ],

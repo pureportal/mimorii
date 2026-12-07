@@ -4,6 +4,8 @@ version = "16.0.0"
 description = "Mimorii desktop and mobile client"
 authors = ["Mimorii contributors"]
 edition = "2024"
+license-file = "../../../LICENSE.md"
+publish = false
 
 [lib]
 name = "mimorii_client_lib"

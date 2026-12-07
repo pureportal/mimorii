@@ -234,3 +234,7 @@ For optional email, analytics, retention, and advanced monitoring settings, use 
 ## Help
 
 If something is not working, include the output of `docker compose ps` and the relevant log lines when opening a [GitHub issue](https://github.com/pureportal/mimorii/issues). Do not include secrets or enrollment keys.
+
+## Licence
+
+Mimorii is licensed under the [Fair Core License, Version 1.0, ALv2 Future License](LICENSE.md). Each release becomes available under the Apache License 2.0 two years after it is published. Paid features need a plan from PurePortal.
