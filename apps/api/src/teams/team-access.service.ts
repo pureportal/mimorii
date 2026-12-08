@@ -19,6 +19,7 @@ const OWNED_TABLES = {
   notification_channel: "notification_channels",
   notification_policy: "notification_policies",
   notification_delivery: "notification_deliveries",
+  status_page: "status_pages",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

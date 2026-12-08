@@ -23,6 +23,7 @@ import { ObjectivesRouter } from "../objectives/objectives.router.js";
 import { ResourceAlertsRouter } from "../resource-alerts/resource-alerts.router.js";
 import { ReportsRouter } from "../reports/reports.router.js";
 import { ResourcesRouter } from "../resources/resources.router.js";
+import { StatusPagesRouter } from "../status-pages/status-pages.router.js";
 import { TeamsRouter } from "../teams/teams.router.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
@@ -54,7 +55,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly logs: LogsRouter,
     private readonly logQueries: LogQueriesRouter,
     private readonly notifications: NotificationsRouter,
-    private readonly pushEndpoints: PushEndpointsRouter
+    private readonly pushEndpoints: PushEndpointsRouter,
+    private readonly statusPages: StatusPagesRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -83,6 +85,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         logQueries: this.logQueries.create(),
         notifications: this.notifications.create(),
         pushEndpoints: this.pushEndpoints.create(),
+        statusPages: this.statusPages.create(),
       },
       origin,
       title: TITLE,

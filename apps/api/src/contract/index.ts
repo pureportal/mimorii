@@ -13,6 +13,7 @@ import { pushEndpointsContract } from "./push-endpoints.js";
 import { reportsContract } from "./reports.js";
 import { resourceAlertsContract } from "./resource-alerts.js";
 import { resourcesContract } from "./resources.js";
+import { statusPagesContract } from "./status-pages.js";
 import { teamsContract } from "./teams.js";
 
 export const TITLE = "Mimorii";
@@ -31,6 +32,7 @@ export const contract = {
   reports: reportsContract,
   resourceAlerts: resourceAlertsContract,
   resources: resourcesContract,
+  statusPages: statusPagesContract,
   teams: teamsContract,
 };
 

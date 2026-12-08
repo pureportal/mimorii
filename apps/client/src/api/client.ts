@@ -67,6 +67,12 @@ export type PushCapabilities =
   operations["get_push_capabilities"]["responses"][200]["content"]["application/json"];
 export type PushEndpoint =
   operations["register_push_endpoint"]["responses"][200]["content"]["application/json"];
+export type StatusPage =
+  operations["update_status_page"]["responses"][200]["content"]["application/json"];
+export type StatusPageSubscriber =
+  operations["list_status_page_subscribers"]["responses"][200]["content"]["application/json"]["items"][number];
+export type PublicStatusPage =
+  operations["get_public_status_page"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

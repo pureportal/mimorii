@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { EntitlementRequiredException } from "../billing/billing.service.js";
 import { httpErrors } from "./http-errors.js";
 
-const context: ApiContext = { actor: null, requestId: "request-1" };
+const context: ApiContext = { actor: null, requestId: "request-1", limitOperation: () => null };
 
 function failingWith(error: Error) {
   return os

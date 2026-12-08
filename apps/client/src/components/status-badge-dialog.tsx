@@ -1,8 +1,8 @@
-import type { StatusPageSummary } from "@mimorii/contracts";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { getServerUrl } from "../lib/api";
+import type { StatusPage } from "../api/client";
 import { statusPagePath } from "../lib/status-page-links";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogHeader } from "./ui/dialog";
@@ -13,7 +13,7 @@ export function StatusBadgeDialog({
   page,
   onOpenChange,
 }: {
-  page: StatusPageSummary | null;
+  page: StatusPage | null;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
@@ -26,15 +26,15 @@ export function StatusBadgeDialog({
   );
 }
 
-function BadgeSnippets({ page }: { page: StatusPageSummary }) {
+function BadgeSnippets({ page }: { page: StatusPage }) {
   const badgeUrl = `${getServerUrl()}/public/status-pages/${encodeURIComponent(page.id)}/${encodeURIComponent(page.slug)}/badge.svg`;
   const pageUrl = new URL(statusPagePath(page.id, page.slug), window.location.origin).href;
   const snippets = [
-    { id: "markdown", label: "Markdown", value: `[![${page.name}](${badgeUrl})](${pageUrl})` },
+    { id: "markdown", label: "Markdown", value: `[![${page.title}](${badgeUrl})](${pageUrl})` },
     {
       id: "html",
       label: "HTML",
-      value: `<a href="${pageUrl}"><img src="${badgeUrl}" alt="${page.name.replaceAll('"', "&quot;")}"></a>`,
+      value: `<a href="${pageUrl}"><img src="${badgeUrl}" alt="${page.title.replaceAll('"', "&quot;")}"></a>`,
     },
     { id: "image", label: "Image URL", value: badgeUrl },
   ];
@@ -42,7 +42,7 @@ function BadgeSnippets({ page }: { page: StatusPageSummary }) {
   return (
     <div className="grid gap-5">
       <div className="grid place-items-center rounded-2xl border border-line bg-canvas p-6">
-        <img src={badgeUrl} alt={`${page.name} status`} height={20} />
+        <img src={badgeUrl} alt={`${page.title} status`} height={20} />
       </div>
       {snippets.map((snippet) => (
         <CopyField

@@ -88,10 +88,6 @@ export function jsonBody(value: unknown): Pick<RequestInit, "body"> {
   return { body: JSON.stringify(value) };
 }
 
-export function apiAssetUrl(path: string): string {
-  return `${getServerUrl()}${path.startsWith("/") ? path : `/${path}`}`;
-}
-
 function isInternalTauriUrl(value: string): boolean {
   try {
     return new URL(value).hostname === "tauri.localhost";

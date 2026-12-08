@@ -1,4 +1,3 @@
-import type { PublicStatusPage } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
@@ -17,7 +16,8 @@ import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
-import { ApiError, api, apiAssetUrl, jsonBody } from "../lib/api";
+import type { PublicStatusPage } from "../api/client";
+import { ApiError, api, jsonBody } from "../lib/api";
 import { formatCount, formatDateTimeRange, formatPercent, formatRelative } from "../lib/format";
 import { usePublicTheme } from "../lib/public-theme";
 import { statusPagePath } from "../lib/status-page-links";
@@ -55,7 +55,7 @@ const updateStatusLabels: Record<string, string> = {
 };
 
 export function PublicStatusPageView() {
-  const { id = "", slug = "" } = useParams();
+  const { id = "" } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = usePublicTheme();
@@ -63,10 +63,7 @@ export function PublicStatusPageView() {
   const [visibleIncidentCount, setVisibleIncidentCount] = useState(10);
   const page = useQuery({
     queryKey: ["public-status-page", id],
-    queryFn: () =>
-      api<PublicStatusPage>(
-        `/public/status-pages/${encodeURIComponent(id)}/${encodeURIComponent(slug)}`
-      ),
+    queryFn: () => api<PublicStatusPage>(`/v1/public-status-pages/${encodeURIComponent(id)}`),
     refetchInterval: 60_000,
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
@@ -77,11 +74,13 @@ export function PublicStatusPageView() {
     const unsubscribe = parameters.get("unsubscribe");
     if (!verify && !unsubscribe) return;
     const action = verify
-      ? api(`/public/status-pages/subscriptions/${encodeURIComponent(verify)}/verify`, {
+      ? api("/v1/status-page-subscriptions/verify", {
           method: "POST",
+          ...jsonBody({ token: verify }),
         })
-      : api(`/public/status-pages/subscriptions/${encodeURIComponent(unsubscribe!)}/unsubscribe`, {
+      : api("/v1/status-page-subscriptions/unsubscribe", {
           method: "POST",
+          ...jsonBody({ reference: unsubscribe }),
         });
     void action
       .then(() => toast.success(verify ? "Subscription confirmed" : "Subscription ended"))
@@ -113,15 +112,11 @@ export function PublicStatusPageView() {
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 sm:px-6">
         <header className="flex items-center gap-4 py-6">
           {data?.logoUrl ? (
-            <img
-              src={apiAssetUrl(data.logoUrl)}
-              alt=""
-              className="size-11 shrink-0 rounded-xl object-cover"
-            />
+            <img src={data.logoUrl} alt="" className="size-11 shrink-0 rounded-xl object-cover" />
           ) : null}
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-display text-2xl font-black tracking-tight sm:text-3xl">
-              {data?.name ?? "Status"}
+              {data?.title ?? "Status"}
             </h1>
             {data?.description ? (
               <p className="mt-0.5 text-sm text-muted">{data.description}</p>
@@ -167,10 +162,10 @@ export function PublicStatusPageView() {
                 const form = new FormData(target);
                 setSubscribing(true);
                 try {
-                  await api(
-                    `/public/status-pages/${encodeURIComponent(data.id)}/${encodeURIComponent(data.slug)}/subscribers`,
-                    { method: "POST", ...jsonBody({ email: form.get("email") }) }
-                  );
+                  await api(`/v1/public-status-pages/${encodeURIComponent(data.id)}/subscribers`, {
+                    method: "POST",
+                    ...jsonBody({ email: form.get("email") }),
+                  });
                   target.reset();
                   toast.success("Check your email");
                 } catch (error) {
@@ -276,7 +271,7 @@ function StatusPageContent({
           {data.maintenance.map((window) => (
             <Card key={window.id} className="p-5">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="font-semibold">{window.name}</h3>
+                <h3 className="font-semibold">{window.title}</h3>
                 <StatusBadge status={window.status} />
               </div>
               <p className="mt-2 text-sm text-muted">
@@ -410,16 +405,16 @@ function duplicateComponentNames(
 ): ReadonlyMap<string, string> {
   const totals = new Map<string, number>();
   for (const component of components) {
-    totals.set(component.name, (totals.get(component.name) ?? 0) + 1);
+    totals.set(component.title, (totals.get(component.title) ?? 0) + 1);
   }
 
   const positions = new Map<string, number>();
   return new Map(
     components.map((component) => {
-      const position = (positions.get(component.name) ?? 0) + 1;
-      positions.set(component.name, position);
+      const position = (positions.get(component.title) ?? 0) + 1;
+      positions.set(component.title, position);
       const name =
-        (totals.get(component.name) ?? 0) > 1 ? `${component.name} ${position}` : component.name;
+        (totals.get(component.title) ?? 0) > 1 ? `${component.title} ${position}` : component.title;
       return [component.id, name];
     })
   );

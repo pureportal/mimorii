@@ -1,4 +1,4 @@
-import type { PublicStatusPage } from "@mimorii/contracts";
+import type { PublicStatusPage } from "../contract/status-pages.js";
 
 const badgeStates: Record<PublicStatusPage["state"], { text: string; color: string }> = {
   operational: { text: "operational", color: "#2f9e6e" },

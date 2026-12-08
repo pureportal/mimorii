@@ -1,5 +1,4 @@
-import type { StatusPageSubscriberSummary, StatusPageSummary } from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, ExternalLink, Globe2, Pencil, Plus, Radio, Trash2, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -24,21 +23,19 @@ import { formatCount } from "../lib/format";
 import { slugify } from "../lib/slug";
 import { statusPagePath } from "../lib/status-page-links";
 import { useResources } from "../api/resources";
-import type { Resource } from "../api/client";
+import type { Resource, StatusPage, StatusPageSubscriber } from "../api/client";
+import { statusPagesKey, useStatusPageSubscribers, useStatusPages } from "../api/status-pages";
 
 export function StatusPagesPage() {
   const { activeTeam } = useAuth();
   const teamId = activeTeam!.id;
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selected, setSelected] = useState<StatusPageSummary | null>(null);
-  const [subscribersPage, setSubscribersPage] = useState<StatusPageSummary | null>(null);
-  const [deletePage, setDeletePage] = useState<StatusPageSummary | null>(null);
-  const [badgePage, setBadgePage] = useState<StatusPageSummary | null>(null);
-  const pages = useQuery({
-    queryKey: ["status-pages", teamId],
-    queryFn: () => api<StatusPageSummary[]>(`/teams/${teamId}/status-pages`),
-  });
+  const [selected, setSelected] = useState<StatusPage | null>(null);
+  const [subscribersPage, setSubscribersPage] = useState<StatusPage | null>(null);
+  const [deletePage, setDeletePage] = useState<StatusPage | null>(null);
+  const [badgePage, setBadgePage] = useState<StatusPage | null>(null);
+  const pages = useStatusPages(teamId);
   const resources = useResources(teamId);
   const canCreate = useWithinLimit("statuspages.count", pages.data?.length);
   useCreateIntent(
@@ -49,10 +46,10 @@ export function StatusPagesPage() {
       setDialogOpen(true);
     }
   );
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["status-pages", teamId] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...statusPagesKey, teamId] });
   const toggle = useMutation({
-    mutationFn: (page: StatusPageSummary) =>
-      api(`/teams/${teamId}/status-pages/${page.id}`, {
+    mutationFn: (page: StatusPage) =>
+      api(`/v1/status-pages/${page.id}`, {
         method: "PATCH",
         ...jsonBody({ published: !page.published }),
       }),
@@ -63,7 +60,7 @@ export function StatusPagesPage() {
     onError: (error) => toast.error(error.message),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api(`/teams/${teamId}/status-pages/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => api(`/v1/status-pages/${id}`, { method: "DELETE" }),
     onSuccess: async () => {
       await refresh();
       toast.success("Status page deleted");
@@ -126,7 +123,7 @@ export function StatusPagesPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-lg font-bold">{page.name}</h3>
+                      <h3 className="font-display text-lg font-bold">{page.title}</h3>
                       <StatusBadge status={page.published ? "operational" : "paused"}>
                         {page.published ? "Published" : "Draft"}
                       </StatusBadge>
@@ -208,7 +205,6 @@ export function StatusPagesPage() {
       />
       <SubscribersDialog
         page={subscribersPage}
-        teamId={teamId}
         onOpenChange={(open) => {
           if (!open) setSubscribersPage(null);
         }}
@@ -219,7 +215,7 @@ export function StatusPagesPage() {
         onOpenChange={(open) => {
           if (!open) setDeletePage(null);
         }}
-        title={`Delete ${deletePage?.name ?? "status page"}?`}
+        title={`Delete ${deletePage?.title ?? "status page"}?`}
         confirmLabel="Delete status page"
         pending={remove.isPending}
         onConfirm={() => {
@@ -232,31 +228,22 @@ export function StatusPagesPage() {
 
 function SubscribersDialog({
   page,
-  teamId,
   onOpenChange,
   onChanged,
 }: {
-  page: StatusPageSummary | null;
-  teamId: string;
+  page: StatusPage | null;
   onOpenChange: (open: boolean) => void;
   onChanged: () => Promise<unknown>;
 }) {
-  const [subscriberToRemove, setSubscriberToRemove] = useState<StatusPageSubscriberSummary | null>(
-    null
-  );
+  const [subscriberToRemove, setSubscriberToRemove] = useState<StatusPageSubscriber | null>(null);
   const [removing, setRemoving] = useState(false);
-  const subscribers = useQuery({
-    queryKey: ["status-page-subscribers", teamId, page?.id],
-    queryFn: () =>
-      api<StatusPageSubscriberSummary[]>(`/teams/${teamId}/status-pages/${page!.id}/subscribers`),
-    enabled: Boolean(page),
-  });
+  const subscribers = useStatusPageSubscribers(page?.id);
 
-  async function removeSubscriber(subscriber: StatusPageSubscriberSummary) {
+  async function removeSubscriber(subscriber: StatusPageSubscriber) {
     if (!page) return;
     setRemoving(true);
     try {
-      await api(`/teams/${teamId}/status-pages/${page.id}/subscribers/${subscriber.id}`, {
+      await api(`/v1/status-pages/${page.id}/subscribers/${subscriber.id}`, {
         method: "DELETE",
       });
       await subscribers.refetch();
@@ -332,7 +319,7 @@ function StatusPageDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  page: StatusPageSummary | null;
+  page: StatusPage | null;
   resources: Resource[];
   teamId: string;
   onSaved: () => Promise<unknown>;
@@ -356,10 +343,11 @@ function StatusPageDialog({
     };
     setSaving(true);
     try {
-      await api(`/teams/${teamId}/status-pages${page ? `/${page.id}` : ""}`, {
+      await api(`/v1/status-pages${page ? `/${page.id}` : ""}`, {
         method: page ? "PATCH" : "POST",
         ...jsonBody({
-          name: form.get("name"),
+          ...(page ? {} : { teamId }),
+          title: form.get("name"),
           slug: form.get("slug"),
           resourceIds,
           published: form.get("published") === "on",
@@ -394,7 +382,7 @@ function StatusPageDialog({
             <Input
               id="status-page-name"
               name="name"
-              defaultValue={page?.name}
+              defaultValue={page?.title}
               onChange={(event) => {
                 if (!slugTouched) setSlug(slugify(event.target.value));
               }}

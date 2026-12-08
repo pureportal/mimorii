@@ -1599,10 +1599,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
 
     const statusPage = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/status-pages`)
+      .post("/api/v1/status-pages")
       .set("authorization", authorization)
       .send({
-        name: "Mimorii status",
+        teamId,
+        title: "Mimorii status",
         slug: `mimorii-${Date.now()}`,
         resourceIds: [resource.body.id],
         published: true,
@@ -1610,11 +1611,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(201);
     await request(app.getHttpServer())
-      .get(`/api/public/status-pages/${statusPage.body.id}/${statusPage.body.slug}`)
+      .get(`/api/v1/public-status-pages/${statusPage.body.id}`)
       .expect(200)
       .expect(({ body }) => {
         expect(body.state).toBe("maintenance");
-        expect(body.components[0]).toMatchObject({ name: "Public API", status: "maintenance" });
+        expect(body.components[0]).toMatchObject({ title: "Public API", status: "maintenance" });
       });
     await request(app.getHttpServer())
       .post(`/api/v1/maintenance-windows/${maintenance.body.id}/cancel`)
@@ -1986,19 +1987,21 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const [firstStatusPage, secondStatusPage] = await Promise.all([
       request(app.getHttpServer())
-        .post(`/api/teams/${firstTeam.id}/status-pages`)
+        .post("/api/v1/status-pages")
         .set("authorization", firstAuthorization)
         .send({
-          name: "First status",
+          teamId: firstTeam.id,
+          title: "First status",
           slug: sharedSlug,
           resourceIds: [firstResource.body.id],
           published: true,
         }),
       request(app.getHttpServer())
-        .post(`/api/teams/${secondTeam.id}/status-pages`)
+        .post("/api/v1/status-pages")
         .set("authorization", secondAuthorization)
         .send({
-          name: "Second status",
+          teamId: secondTeam.id,
+          title: "Second status",
           slug: sharedSlug,
           resourceIds: [secondResource.body.id],
           published: true,
@@ -2008,16 +2011,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(firstStatusPage.body.id).not.toBe(secondStatusPage.body.id);
 
     await request(app.getHttpServer())
-      .get(`/api/public/status-pages/${firstStatusPage.body.id}/${sharedSlug}`)
+      .get(`/api/v1/public-status-pages/${firstStatusPage.body.id}`)
       .expect(200)
       .expect(({ body }) =>
-        expect(body).toMatchObject({ id: firstStatusPage.body.id, name: "First status" })
+        expect(body).toMatchObject({ id: firstStatusPage.body.id, title: "First status" })
       );
     await request(app.getHttpServer())
-      .get(`/api/public/status-pages/${secondStatusPage.body.id}/${sharedSlug}`)
+      .get(`/api/v1/public-status-pages/${secondStatusPage.body.id}`)
       .expect(200)
       .expect(({ body }) =>
-        expect(body).toMatchObject({ id: secondStatusPage.body.id, name: "Second status" })
+        expect(body).toMatchObject({ id: secondStatusPage.body.id, title: "Second status" })
       );
 
     await request(app.getHttpServer())
@@ -2033,12 +2036,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
 
     await request(app.getHttpServer())
-      .patch(`/api/teams/${firstTeam.id}/status-pages/${firstStatusPage.body.id}`)
+      .patch(`/api/v1/status-pages/${firstStatusPage.body.id}`)
       .set("authorization", firstAuthorization)
       .send({ slug: "renamed-status" })
       .expect(200);
     await request(app.getHttpServer())
-      .get(`/api/public/status-pages/${firstStatusPage.body.id}/${sharedSlug}`)
+      .get(`/api/v1/public-status-pages/${firstStatusPage.body.id}`)
       .expect(200)
       .expect(({ body }) =>
         expect(body).toMatchObject({ id: firstStatusPage.body.id, slug: "renamed-status" })
@@ -2216,6 +2219,78 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(204);
   });
 
+  it("manages status pages and limits public subscriptions", async () => {
+    const account = await register("status-pages@example.com", "Status operator");
+    const teamId = account.teams[0]!.id;
+    const authorization = `Bearer ${account.accessToken}`;
+    const resource = await request(app.getHttpServer())
+      .post("/api/v1/resources")
+      .set("authorization", authorization)
+      .send({ teamId, title: "Public site", kind: "service" })
+      .expect(201);
+    const created = await request(app.getHttpServer())
+      .post("/api/v1/status-pages")
+      .set("authorization", authorization)
+      .send({
+        teamId,
+        title: "Public site status",
+        slug: "public-site",
+        resourceIds: [resource.body.id],
+        published: true,
+      })
+      .expect(201);
+    expect(created.headers.location).toBe(`/api/v1/status-pages/${created.body.id}`);
+    expect(created.body).toMatchObject({
+      title: "Public site status",
+      publicUrl: expect.stringMatching(new RegExp(`/status/${created.body.id}/public-site$`)),
+      uri: `mimorii://status_page/${created.body.id}`,
+      subscriberCount: 0,
+    });
+    await request(app.getHttpServer())
+      .get("/api/v1/status-pages")
+      .query({ teamId })
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.items).toEqual([expect.objectContaining({ id: created.body.id })]);
+        expect(body.nextCursor).toBeNull();
+      });
+    await request(app.getHttpServer())
+      .get(`/api/v1/status-pages/${created.body.id}/subscribers`)
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) => expect(body).toEqual({ items: [], nextCursor: null }));
+    await request(app.getHttpServer())
+      .get(`/api/public/status-pages/${created.body.id}/public-site/badge.svg`)
+      .expect(200)
+      .expect("content-type", /image\/svg\+xml/);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await request(app.getHttpServer())
+        .post(`/api/v1/public-status-pages/${created.body.id}/subscribers`)
+        .send({ email: `reader-${attempt}@example.com` })
+        .expect(422)
+        .expect(({ body }) => expect(body.detail).toBe("Email subscriptions are unavailable"));
+    }
+    await request(app.getHttpServer())
+      .post(`/api/v1/public-status-pages/${created.body.id}/subscribers`)
+      .send({ email: "reader-6@example.com" })
+      .expect(429)
+      .expect(({ headers }) => expect(Number(headers["retry-after"])).toBeGreaterThan(0));
+    await request(app.getHttpServer())
+      .post("/api/v1/status-page-subscriptions/verify")
+      .send({ token: "mim_status_unknown" })
+      .expect(404);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/status-pages/${created.body.id}`)
+      .set("authorization", authorization)
+      .expect(204);
+    await request(app.getHttpServer())
+      .get(`/api/v1/public-status-pages/${created.body.id}`)
+      .expect(404);
+  });
+
   it("reports push capabilities and guards device registrations", async () => {
     const account = await register("push-devices@example.com", "Push operator");
     const authorization = `Bearer ${account.accessToken}`;
@@ -2279,10 +2354,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(created.body.pingToken).toMatch(/^mim_hb_/);
     const token = created.body.pingToken as string;
     const statusPage = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/status-pages`)
+      .post("/api/v1/status-pages")
       .set("authorization", authorization)
       .send({
-        name: "Import status",
+        teamId,
+        title: "Import status",
         slug: `import-${Date.now()}`,
         resourceIds: [resource.body.id],
         published: true,
@@ -2332,7 +2408,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200)
       .expect(({ body }) => expect(body.status).toBe("down"));
     await request(app.getHttpServer())
-      .get(`/api/public/status-pages/${statusPage.body.id}/${statusPage.body.slug}`)
+      .get(`/api/v1/public-status-pages/${statusPage.body.id}`)
       .expect(200)
       .expect(({ body }) => expect(body.state).toBe("outage"));
 
@@ -2367,7 +2443,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expect(body.averageDurationMs30d).toBe(1_250);
       });
     await request(app.getHttpServer())
-      .get(`/api/public/status-pages/${statusPage.body.id}/${statusPage.body.slug}`)
+      .get(`/api/v1/public-status-pages/${statusPage.body.id}`)
       .expect(200)
       .expect(({ body }) => {
         expect(body.state).toBe("operational");

@@ -11,6 +11,7 @@ import { ObjectivesModule } from "../objectives/objectives.module.js";
 import { ResourceAlertsModule } from "../resource-alerts/resource-alerts.module.js";
 import { ReportsModule } from "../reports/reports.module.js";
 import { ResourcesModule } from "../resources/resources.module.js";
+import { StatusPagesModule } from "../status-pages/status-pages.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
 import { PurePortalService } from "./pureportal.service.js";
 
@@ -28,6 +29,7 @@ import { PurePortalService } from "./pureportal.service.js";
     ResourceAlertsModule,
     ReportsModule,
     ResourcesModule,
+    StatusPagesModule,
     TeamsModule,
   ],
   providers: [PurePortalService],

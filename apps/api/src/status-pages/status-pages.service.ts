@@ -1,25 +1,21 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type {
-  PublicStatusPage,
-  StatusPageComponent,
-  StatusPageSummary,
-  StatusPageSubscriberSummary,
-} from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { MONITOR_OBSERVATIONS_CTE } from "../common/monitor-observations.js";
 import { ResourceHealthService } from "../common/resource-health.service.js";
 import { createSecret, hashSecret, verifySignedReference } from "../common/crypto.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type {
+  PublicStatusPage,
+  StatusPage,
+  StatusPageInput,
+  StatusPageSubscriber,
+} from "../contract/status-pages.js";
 import { DatabaseService } from "../database/database.service.js";
 import { IncidentsService } from "../incidents/incidents.service.js";
 import { MaintenanceService } from "../maintenance/maintenance.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
-import type {
-  CreateStatusPageDto,
-  SubscribeStatusPageDto,
-  UpdateStatusPageDto,
-} from "./status-pages.dto.js";
 import { MailService } from "../common/mail.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
 
@@ -61,17 +57,13 @@ export class StatusPagesService {
     private readonly billing: BillingService
   ) {}
 
-  async list(userId: string, teamId: string): Promise<StatusPageSummary[]> {
+  async list(userId: string, teamId: string): Promise<StatusPage[]> {
     await this.access.require(userId, teamId, "viewer");
     const rows = await this.rows("sp.team_id = ?", teamId);
     return Promise.all(rows.map((row) => this.map(row)));
   }
 
-  async create(
-    userId: string,
-    teamId: string,
-    input: CreateStatusPageDto
-  ): Promise<StatusPageSummary> {
+  async create(userId: string, teamId: string, input: StatusPageInput): Promise<StatusPage> {
     await this.access.require(userId, teamId, "admin");
     const existing = (await this.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM status_pages"
@@ -89,7 +81,7 @@ export class StatusPagesService {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         teamId,
-        input.name.trim(),
+        input.title.trim(),
         input.slug.toLowerCase(),
         input.published ? 1 : 0,
         input.showUptime === false ? 0 : 1,
@@ -117,8 +109,8 @@ export class StatusPagesService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateStatusPageDto
-  ): Promise<StatusPageSummary> {
+    input: Partial<StatusPageInput>
+  ): Promise<StatusPage> {
     await this.access.require(userId, teamId, "admin");
     const current = await this.requireRow(teamId, id);
     await this.requireBranding(input, current);
@@ -130,7 +122,7 @@ export class StatusPagesService {
         `UPDATE status_pages SET name = ?, slug = ?, published = ?, show_uptime = ?,
          description = ?, accent_color = ?, website_url = ?, show_logo = ?, updated_at = ?
          WHERE id = ? AND team_id = ?`,
-        input.name?.trim() ?? current.name,
+        input.title?.trim() ?? current.name,
         input.slug?.toLowerCase() ?? current.slug,
         (input.published ?? Boolean(current.published)) ? 1 : 0,
         (input.showUptime ?? Boolean(current.show_uptime)) ? 1 : 0,
@@ -171,11 +163,7 @@ export class StatusPagesService {
     });
   }
 
-  async subscribers(
-    userId: string,
-    teamId: string,
-    id: string
-  ): Promise<StatusPageSubscriberSummary[]> {
+  async subscribers(userId: string, teamId: string, id: string): Promise<StatusPageSubscriber[]> {
     await this.access.require(userId, teamId, "admin");
     await this.requireRow(teamId, id);
     const subscribers = await this.database.all<{
@@ -192,8 +180,8 @@ export class StatusPagesService {
       id: subscriber.id,
       email: subscriber.email,
       status: subscriber.verified_at ? "verified" : "pending",
-      verifiedAt: subscriber.verified_at,
-      createdAt: subscriber.created_at,
+      verifiedAt: isoTimestampOrNull(subscriber.verified_at),
+      createdAt: isoTimestamp(subscriber.created_at),
     }));
   }
 
@@ -270,7 +258,7 @@ export class StatusPagesService {
     const incidents = await this.incidents.forResources(resourceIds, resolvedSince);
     return {
       id: row.id,
-      name: row.name,
+      title: row.name,
       slug: row.slug,
       state,
       description: row.description,
@@ -278,7 +266,7 @@ export class StatusPagesService {
       websiteUrl: row.website_url,
       logoUrl:
         row.show_logo && row.has_logo
-          ? `/public/status-pages/${row.id}/${encodeURIComponent(row.slug)}/logo`
+          ? `${publicBaseUrl()}/api/public/status-pages/${row.id}/${encodeURIComponent(row.slug)}/logo`
           : null,
       showUptime: Boolean(row.show_uptime),
       subscriptionsEnabled: this.mail.available(),
@@ -288,28 +276,28 @@ export class StatusPagesService {
         title: incident.title,
         impact: incident.impact,
         status: incident.status,
-        startedAt: incident.startedAt,
-        resolvedAt: incident.resolvedAt,
+        startedAt: isoTimestamp(incident.startedAt),
+        resolvedAt: isoTimestampOrNull(incident.resolvedAt),
         resources: incident.resources.map((resource) => resource.name),
         updates: incident.updates.map((update) => ({
           id: update.id,
           status: update.status,
           message: update.message,
-          createdAt: update.createdAt,
+          createdAt: isoTimestamp(update.createdAt),
         })),
       })),
       maintenance: maintenance.map((window) => ({
         id: window.id,
-        name: window.title,
-        startsAt: window.startsAt,
-        endsAt: window.endsAt,
+        title: window.title,
+        startsAt: isoTimestamp(window.startsAt),
+        endsAt: isoTimestamp(window.endsAt),
         recurrence: window.recurrence,
         status: window.status,
-        nextStartsAt: window.nextStartsAt,
-        nextEndsAt: window.nextEndsAt,
+        nextStartsAt: isoTimestampOrNull(window.nextStartsAt),
+        nextEndsAt: isoTimestampOrNull(window.nextEndsAt),
         resources: window.resources.map((resource) => resource.name),
       })),
-      updatedAt: lastCheck ?? row.updated_at,
+      updatedAt: isoTimestamp(lastCheck ?? row.updated_at),
     };
   }
 
@@ -324,7 +312,7 @@ export class StatusPagesService {
     return logo;
   }
 
-  async subscribe(id: string, input: SubscribeStatusPageDto): Promise<{ accepted: true }> {
+  async subscribe(id: string, input: { email: string }): Promise<{ accepted: true }> {
     if (!this.mail.available()) {
       throw new BadRequestException("Email subscriptions are unavailable");
     }
@@ -416,7 +404,7 @@ export class StatusPagesService {
   }
 
   private async requireBranding(
-    input: UpdateStatusPageDto,
+    input: Partial<StatusPageInput>,
     current: StatusPageRow | null
   ): Promise<void> {
     const addsBranding =
@@ -445,7 +433,7 @@ export class StatusPagesService {
     return row;
   }
 
-  private requireSummary(teamId: string, id: string): Promise<StatusPageSummary> {
+  private requireSummary(teamId: string, id: string): Promise<StatusPage> {
     return this.requireRow(teamId, id).then((row) => this.map(row));
   }
 
@@ -484,7 +472,10 @@ export class StatusPagesService {
     return rows.map((row) => row.resource_id);
   }
 
-  private async components(pageId: string, teamId: string): Promise<StatusPageComponent[]> {
+  private async components(
+    pageId: string,
+    teamId: string
+  ): Promise<PublicStatusPage["components"]> {
     const rows = await this.database.all<ComponentRow>(
       `${MONITOR_OBSERVATIONS_CTE} SELECT r.id, r.name,
        AVG(CASE WHEN o.status IS NULL THEN NULL WHEN o.status = 'down' THEN 0.0 ELSE 100.0 END) AS uptime_30d
@@ -502,7 +493,7 @@ export class StatusPagesService {
     return Promise.all(
       rows.map(async (row) => ({
         id: row.id,
-        name: row.name,
+        title: row.name,
         status: statuses.get(row.id) ?? "pending",
         uptime30d: row.uptime_30d,
         dailyUptime: await this.dailyUptime(row.id, 30),
@@ -531,12 +522,16 @@ export class StatusPagesService {
     });
   }
 
-  private async map(row: StatusPageRow): Promise<StatusPageSummary> {
+  private async map(row: StatusPageRow): Promise<StatusPage> {
     return {
       id: row.id,
+      ...entityLinks("status_page", row.id),
+      title: row.name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       teamId: row.team_id,
-      name: row.name,
       slug: row.slug,
+      publicUrl: `${publicBaseUrl()}/status/${row.id}/${encodeURIComponent(row.slug)}`,
       published: Boolean(row.published),
       showUptime: Boolean(row.show_uptime),
       description: row.description,
@@ -544,8 +539,7 @@ export class StatusPagesService {
       websiteUrl: row.website_url,
       showLogo: Boolean(row.show_logo),
       resourceIds: await this.resourceIds(row.id),
-      subscriberCount: row.subscriber_count,
-      createdAt: row.created_at,
+      subscriberCount: Number(row.subscriber_count),
     };
   }
 }

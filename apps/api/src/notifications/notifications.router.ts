@@ -10,6 +10,7 @@ import {
 } from "@pureportal/api";
 import * as z from "zod";
 import { fromSnakeConditionGroup } from "@mimorii/contracts";
+import { titlePage } from "../common/title-page.js";
 import { notificationsContract } from "../contract/notifications.js";
 import { httpErrors } from "../pureportal/http-errors.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
@@ -17,22 +18,7 @@ import { fromApiEvents, toApiChannel, toApiDelivery, toApiPolicy } from "./notif
 import { NotificationPoliciesService } from "./notification-policies.service.js";
 import { NotificationsService } from "./notifications.service.js";
 
-const titleCursor = z.object({ title: z.string(), id: z.string() });
 const deliveryCursor = z.object({ createdAt: z.string(), id: z.string() });
-
-function titlePage<TItem extends { id: string; title: string }>(
-  items: TItem[],
-  limit: number,
-  cursor: string | undefined
-) {
-  const after = decodeCursor(cursor, titleCursor);
-  const key = (item: { id: string; title: string }) =>
-    `${item.title.toLowerCase()}\u0000${item.id}`;
-  const sorted = items
-    .filter((item) => !after || key(item) > key(after))
-    .toSorted((left, right) => key(left).localeCompare(key(right)));
-  return pageOf(sorted.slice(0, limit + 1), limit, (last) => ({ title: last.title, id: last.id }));
-}
 
 @Injectable()
 export class NotificationsRouter {

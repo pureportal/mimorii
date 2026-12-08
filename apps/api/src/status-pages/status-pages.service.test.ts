@@ -57,7 +57,7 @@ describe("StatusPagesService", () => {
     expect(page.id).toBe("page-1");
     expect(page.state).toBe("degraded");
     expect(page.components).toEqual([
-      expect.objectContaining({ name: "Host", status: "critical" }),
+      expect.objectContaining({ title: "Host", status: "critical" }),
     ]);
     expect(health.forResources).toHaveBeenCalledWith("team-1", ["resource-1"]);
   });
@@ -137,7 +137,7 @@ describe("StatusPagesService", () => {
 
       await expect(
         service(database).create("user-1", "team-1", {
-          name: "Second",
+          title: "Second",
           slug: "second",
           resourceIds: ["00000000-0000-4000-8000-000000000001"],
         })
@@ -154,7 +154,7 @@ describe("StatusPagesService", () => {
       };
 
       await service(database)
-        .update("user-1", "team-1", "page-2", { name: "Renamed" })
+        .update("user-1", "team-1", "page-2", { title: "Renamed" })
         .catch(() => undefined);
       expect(database.run).toHaveBeenCalledWith(
         expect.stringContaining("UPDATE status_pages"),

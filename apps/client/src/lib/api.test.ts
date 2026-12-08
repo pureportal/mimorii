@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  api,
-  apiAssetUrl,
-  defaultApiUrl,
-  getServerUrl,
-  normalizeServerUrl,
-  setServerUrl,
-} from "./api";
+import { api, defaultApiUrl, getServerUrl, normalizeServerUrl, setServerUrl } from "./api";
 import { getAuthSession, storeAuthSession } from "./auth-session";
 
 describe("server URL configuration", () => {
@@ -24,9 +17,6 @@ describe("server URL configuration", () => {
   it("preserves an explicit API path", () => {
     expect(setServerUrl("https://monitor.example.com/mimorii/api")).toBe(
       "https://monitor.example.com/mimorii/api"
-    );
-    expect(apiAssetUrl("/teams/team-1/logo")).toBe(
-      "https://monitor.example.com/mimorii/api/teams/team-1/logo"
     );
   });
 
