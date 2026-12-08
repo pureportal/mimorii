@@ -90,10 +90,22 @@ for (const [name, value] of [
 ]) {
   configuredManifest = setApplicationAttribute(configuredManifest, name, value);
 }
-const configuredBuild = build.replace(
-  /classpath\("org\.jetbrains\.kotlin:kotlin-gradle-plugin:[^"]+"\)/,
-  'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")'
-);
+const pureportalRepository = `maven {
+            url = uri("https://maven.pkg.github.com/pureportal/pureportal-kit")
+            credentials {
+                username = System.getenv("GITHUB_ACTOR") ?: providers.gradleProperty("gpr.user").orNull
+                password = System.getenv("GITHUB_TOKEN") ?: providers.gradleProperty("gpr.key").orNull
+            }
+        }`;
+const configuredBuild = build
+  .replace(
+    /classpath\("org\.jetbrains\.kotlin:kotlin-gradle-plugin:[^"]+"\)/,
+    'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")'
+  )
+  .replace(
+    /(allprojects \{\s*repositories \{\s*google\(\)\s*mavenCentral\(\))(?![\s\S]*pureportal-kit)/,
+    `$1\n        ${pureportalRepository}`
+  );
 const configuredAppBuild = appBuild
   .replace(/namespace = "[^"]+"/, `namespace = "${product.applicationId}"`)
   .replace(

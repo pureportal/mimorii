@@ -113,7 +113,7 @@ expectEqual(
 );
 expectArrayEqual(
   androidClientCapability?.permissions,
-  ["push:default"],
+  ["push:default", "pureportal-play-billing:default"],
   "Android client permissions"
 );
 const androidAgentCapability = androidAgentConfig.app?.security?.capabilities?.[0];
@@ -288,7 +288,9 @@ if (
     'mobile-agent = ["dep:tauri-plugin-agent-mobile", "dep:tauri-plugin-barcode-scanner"]'
   ) ||
   !clientCargo.includes('tauri-plugin-barcode-scanner = { version = "2.4", optional = true }') ||
-  !clientCargo.includes('client-app = ["dep:tauri-plugin-push"]') ||
+  !clientCargo.includes(
+    'client-app = ["dep:tauri-plugin-push", "dep:pureportal-billing", "dep:tauri-plugin-pureportal-play-billing"]'
+  ) ||
   !clientCargo.includes('tauri-plugin-push = { path = "plugins/push", optional = true }')
 ) {
   throw new Error("Android Client and Agent native plugins must use separate Cargo features");

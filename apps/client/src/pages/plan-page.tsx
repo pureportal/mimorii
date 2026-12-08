@@ -27,13 +27,13 @@ export function PlanPage() {
     void queryClient.invalidateQueries({ queryKey: billingPlanKey });
   };
   const checkout = useCheckout(source, { onCompleted: refreshPlan });
-  const restore = useRestore(source);
+  const restore = useRestore(source, { onRestored: refreshPlan });
   const offers = useOffers(source);
 
   if (plan.loading && !plan.data) return <LoadingState />;
   if (!plan.data) return <ErrorState retry={() => plan.reload()} />;
 
-  const sells = billingChannel === "web" && session!.user.isGlobalAdmin;
+  const sells = session!.user.isGlobalAdmin;
   const paid = plan.data.plan !== "free";
   const busy = checkout.status === "starting" || checkout.status === "waiting";
   const failure = checkout.error ?? restore.error;

@@ -6,7 +6,7 @@
         {
           "identifier": "android-client",
           "windows": ["main"],
-          "permissions": ["push:default"]
+          "permissions": ["push:default", "pureportal-play-billing:default"]
         }
       ]
     }

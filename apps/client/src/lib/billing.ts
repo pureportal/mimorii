@@ -8,6 +8,7 @@ import type {
 import type { BillingSource } from "@pureportal/billing-react";
 import { useQuery } from "@tanstack/react-query";
 import { api, jsonBody } from "./api";
+import { purchaseOnPlay, restoreOnPlay } from "./play-billing";
 import { applicationRuntime } from "./runtime";
 
 export const billingApp = "mimorii";
@@ -31,6 +32,9 @@ export function createBillingSource(): BillingSource {
         product: { store: "hub" as const },
       })),
     async checkout(offerId) {
+      if (billingChannel === "google-play") {
+        return { kind: "store", status: await purchaseOnPlay(offerId) };
+      }
       const checkout = await api<BillingCheckout>("/billing/checkout", {
         method: "POST",
         ...jsonBody({ offerId }),
@@ -42,6 +46,10 @@ export function createBillingSource(): BillingSource {
         .status;
     },
     async restore() {
+      if (billingChannel === "google-play") {
+        await restoreOnPlay();
+        return { kind: "store" };
+      }
       const { url } = await api<{ url: string }>("/billing/restore", { method: "POST" });
       return { kind: "browser", url };
     },
