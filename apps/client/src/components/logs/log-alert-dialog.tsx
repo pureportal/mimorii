@@ -4,16 +4,13 @@ import {
   logAlertPendingSeconds,
   logAlertWindowSeconds,
   parseLogQuery,
+  snakeCase,
   LogQueryError,
   type IncidentImpact,
-  type LogAlertComparison,
-  type LogAlertPreview,
-  type LogAlertRuleSummary,
 } from "@mimorii/contracts";
 import { FlaskConical, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { api, jsonBody } from "../../lib/api";
 import { formatLogAlertWindow } from "../../lib/log-alert-format";
 import { formatLogTimestamp, logLevelPresentation } from "../../lib/log-display";
 import { resourceOptionLabels } from "../../lib/resource-option-labels";
@@ -22,10 +19,18 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog"
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Input, Select, Textarea } from "../ui/input";
 import { Switch } from "../ui/switch";
-import type { Resource } from "../../api/client";
+import {
+  mimoriiApi,
+  type LogAlert,
+  type LogAlertComparison,
+  type LogAlertPreview,
+  type Resource,
+} from "../../api/client";
+
+const comparisonOptions = logAlertComparisons.map(snakeCase);
 
 const comparisonLabels: Record<LogAlertComparison, string> = {
-  atLeast: "At least",
+  at_least: "At least",
   below: "Fewer than",
 };
 
@@ -44,16 +49,16 @@ export function LogAlertDialog({
   onSaved,
 }: {
   teamId: string;
-  rule: LogAlertRuleSummary | null;
+  rule: LogAlert | null;
   defaultQuery: string;
   resources: Resource[];
   onOpenChange: (open: boolean) => void;
   onSaved: () => Promise<void>;
 }) {
   const resourceLabels = resourceOptionLabels(resources);
-  const [name, setName] = useState(rule?.name ?? "");
+  const [name, setName] = useState(rule?.title ?? "");
   const [query, setQuery] = useState(rule?.query ?? defaultQuery);
-  const [comparison, setComparison] = useState<LogAlertComparison>(rule?.comparison ?? "atLeast");
+  const [comparison, setComparison] = useState<LogAlertComparison>(rule?.comparison ?? "at_least");
   const [threshold, setThreshold] = useState(String(rule?.threshold ?? 1));
   const [windowSeconds, setWindowSeconds] = useState(rule?.windowSeconds ?? 300);
   const [pendingSeconds, setPendingSeconds] = useState(rule?.pendingSeconds ?? 0);
@@ -77,12 +82,10 @@ export function LogAlertDialog({
     setPreviewing(true);
     setError("");
     try {
-      setPreview(
-        await api<LogAlertPreview>(`/teams/${teamId}/logs/alerts/preview`, {
-          method: "POST",
-          ...jsonBody(condition),
-        })
-      );
+      const { data } = await mimoriiApi().client.POST("/log-alerts/preview", {
+        body: { teamId, ...condition },
+      });
+      setPreview(data!);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The preview could not run");
     } finally {
@@ -97,17 +100,21 @@ export function LogAlertDialog({
     setError("");
     const payload = {
       ...condition,
-      name: name.trim(),
+      title: name.trim(),
       impact,
       pendingSeconds,
       resourceId: resourceId || null,
       autoResolve,
     };
     try {
-      await api(rule ? `/teams/${teamId}/logs/alerts/${rule.id}` : `/teams/${teamId}/logs/alerts`, {
-        method: rule ? "PATCH" : "POST",
-        ...jsonBody(payload),
-      });
+      if (rule) {
+        await mimoriiApi().client.PATCH("/log-alerts/{logAlertId}", {
+          params: { path: { logAlertId: rule.id } },
+          body: payload,
+        });
+      } else {
+        await mimoriiApi().client.POST("/log-alerts", { body: { teamId, ...payload } });
+      }
       toast.success(rule ? "Alert rule updated" : "Alert rule added");
       await onSaved();
     } catch (cause) {
@@ -155,11 +162,11 @@ export function LogAlertDialog({
                 aria-label="Comparison"
                 value={comparison}
                 onChange={(event) => {
-                  setComparison(event.target.value as LogAlertComparison);
+                  setComparison(comparisonOptions[event.target.selectedIndex]!);
                   setPreview(null);
                 }}
               >
-                {logAlertComparisons.map((option) => (
+                {comparisonOptions.map((option) => (
                   <option key={option} value={option}>
                     {comparisonLabels[option]}
                   </option>

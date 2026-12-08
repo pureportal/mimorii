@@ -1,4 +1,4 @@
-import type { LogAlertComparison } from "@mimorii/contracts";
+import type { LogAlertComparison } from "../api/client";
 
 export function formatLogAlertWindow(seconds: number): string {
   if (seconds % 3_600 === 0) {
@@ -16,7 +16,7 @@ export function formatLogAlertCondition(
 ): string {
   const count = threshold.toLocaleString();
   const window = formatLogAlertWindow(windowSeconds);
-  return comparison === "atLeast"
+  return comparison === "at_least"
     ? `${count} or more matching lines in ${window}`
     : `Fewer than ${count} matching ${threshold === 1 ? "line" : "lines"} in ${window}`;
 }

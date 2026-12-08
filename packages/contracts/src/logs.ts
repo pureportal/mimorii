@@ -1,5 +1,3 @@
-import type { IncidentImpact } from "./index.js";
-
 export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "unknown"] as const;
 export type LogLevel = (typeof logLevels)[number];
 
@@ -145,38 +143,6 @@ export const logAlertWindowSeconds = [
 export const logAlertPendingSeconds = [0, 60, 120, 300, 600, 900, 1_800, 3_600] as const;
 
 export const logAlertStates = ["normal", "pending", "firing", "paused"] as const;
-export type LogAlertState = (typeof logAlertStates)[number];
-
-export interface LogAlertRuleSummary {
-  id: string;
-  name: string;
-  query: string;
-  windowSeconds: number;
-  comparison: LogAlertComparison;
-  threshold: number;
-  pendingSeconds: number;
-  impact: IncidentImpact;
-  resourceId: string | null;
-  resourceName: string | null;
-  autoResolve: boolean;
-  enabled: boolean;
-  state: LogAlertState;
-  pendingSince: string | null;
-  firingSince: string | null;
-  lastEvaluatedAt: string | null;
-  lastError: string | null;
-  lastMatchCount: number | null;
-  lastMatchedAt: string | null;
-  openIncidentId: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface LogAlertPreview {
-  matchCount: number;
-  conditionMet: boolean;
-  samples: LogEntry[];
-}
 
 export interface GlobalAdminTeamSummary {
   id: string;

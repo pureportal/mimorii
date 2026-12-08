@@ -2,7 +2,6 @@ import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
 import { IncidentsModule } from "../incidents/incidents.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
-import { LogAlertsController } from "./log-alerts.controller.js";
 import { LogAlertsService } from "./log-alerts.service.js";
 import { LogIngestionController } from "./log-ingestion.controller.js";
 import { LogIngestionLimiter } from "./log-ingestion-limiter.js";
@@ -23,12 +22,7 @@ import { LogsQueryService } from "./logs-query.service.js";
 
 @Module({
   imports: [AuthModule, TeamsModule, IncidentsModule],
-  controllers: [
-    LogsController,
-    LogAlertsController,
-    LogSavedSearchesController,
-    LogIngestionController,
-  ],
+  controllers: [LogsController, LogSavedSearchesController, LogIngestionController],
   providers: [
     LogsAccessService,
     LogSearchDatabase,

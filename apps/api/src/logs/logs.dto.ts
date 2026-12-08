@@ -1,31 +1,22 @@
 import {
-  incidentImpacts,
-  logAlertComparisons,
-  logAlertPendingSeconds,
-  logAlertWindowSeconds,
   logQueryDirections,
   logQueryLimits,
   logQueryMaxEntries,
   logSavedSearchLimits,
-  type IncidentImpact,
-  type LogAlertComparison,
   type LogQueryDirection,
 } from "@mimorii/contracts";
-import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
-  IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
   IsString,
-  IsUUID,
   Length,
   Max,
   MaxLength,
   Min,
-  ValidateIf,
 } from "class-validator";
 
 export class LogRangeQueryDto {
@@ -86,61 +77,6 @@ export class LogContextQueryDto {
   @Max(100)
   limit?: number;
 }
-
-export class PreviewLogAlertRuleDto {
-  @ApiProperty({ maxLength: logQueryLimits.queryLength })
-  @IsString()
-  @MaxLength(logQueryLimits.queryLength)
-  query!: string;
-
-  @ApiProperty({ enum: logAlertWindowSeconds })
-  @IsIn(logAlertWindowSeconds)
-  windowSeconds!: number;
-
-  @ApiProperty({ enum: logAlertComparisons })
-  @IsIn(logAlertComparisons)
-  comparison!: LogAlertComparison;
-
-  @ApiProperty({ minimum: 1, maximum: 100_000 })
-  @IsInt()
-  @Min(1)
-  @Max(100_000)
-  threshold!: number;
-}
-
-export class CreateLogAlertRuleDto extends PreviewLogAlertRuleDto {
-  @ApiProperty({ minLength: 1, maxLength: 100 })
-  @IsString()
-  @Length(1, 100)
-  name!: string;
-
-  @ApiProperty({ enum: incidentImpacts })
-  @IsIn(incidentImpacts)
-  impact!: IncidentImpact;
-
-  @ApiPropertyOptional({ enum: logAlertPendingSeconds, default: 0 })
-  @IsOptional()
-  @IsIn(logAlertPendingSeconds)
-  pendingSeconds?: number;
-
-  @ApiPropertyOptional({ format: "uuid", nullable: true })
-  @IsOptional()
-  @ValidateIf((_object, value) => value !== null)
-  @IsUUID()
-  resourceId?: string | null;
-
-  @ApiPropertyOptional({ default: true })
-  @IsOptional()
-  @IsBoolean()
-  autoResolve?: boolean;
-
-  @ApiPropertyOptional({ default: true })
-  @IsOptional()
-  @IsBoolean()
-  enabled?: boolean;
-}
-
-export class UpdateLogAlertRuleDto extends PartialType(CreateLogAlertRuleDto) {}
 
 export class CreateLogSavedSearchDto {
   @ApiProperty({ minLength: 1, maxLength: logSavedSearchLimits.name })

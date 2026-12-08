@@ -12,16 +12,18 @@ import * as z from "zod";
 import { logsContract } from "../contract/logs.js";
 import { httpErrors } from "../pureportal/http-errors.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
+import { LogAlertsService } from "./log-alerts.service.js";
 import { LogSettingsService } from "./log-settings.service.js";
 import { LogSourcesService } from "./log-sources.service.js";
 
-const sourceCursor = z.object({ title: z.string(), id: z.string() });
+const titleCursor = z.object({ title: z.string(), id: z.string() });
 
 @Injectable()
 export class LogsRouter {
   constructor(
     private readonly settings: LogSettingsService,
     private readonly sources: LogSourcesService,
+    private readonly alerts: LogAlertsService,
     private readonly access: TeamAccessService
   ) {}
 
@@ -29,6 +31,8 @@ export class LogsRouter {
     const api = implement(logsContract).$context<ApiContext>().use(guard).use(httpErrors);
     const sourceOwner = (context: ApiContext, logSourceId: string) =>
       this.access.teamOf("log_source", logSourceId, actorOf(context).userId);
+    const alertOwner = (context: ApiContext, logAlertId: string) =>
+      this.access.teamOf("log_alert", logAlertId, actorOf(context).userId);
     return implement(logsContract)
       .$context<ApiContext>()
       .router({
@@ -41,7 +45,7 @@ export class LogsRouter {
         sources: api.sources.handler(async ({ input, context }) => {
           const sources = await this.sources.list(actorOf(context).userId, input.teamId, {
             limit: input.limit + 1,
-            after: decodeCursor(input.cursor, sourceCursor),
+            after: decodeCursor(input.cursor, titleCursor),
           });
           return pageOf(sources, input.limit, (last) => ({ title: last.title, id: last.id }));
         }),
@@ -83,6 +87,39 @@ export class LogsRouter {
             actorOf(context).userId,
             await sourceOwner(context, input.logSourceId),
             input.logSourceId
+          )
+        ),
+        alerts: api.alerts.handler(async ({ input, context }) => {
+          const alerts = await this.alerts.list(actorOf(context).userId, input.teamId, {
+            limit: input.limit + 1,
+            after: decodeCursor(input.cursor, titleCursor),
+          });
+          return pageOf(alerts, input.limit, (last) => ({ title: last.title, id: last.id }));
+        }),
+        previewAlert: api.previewAlert.handler(async ({ input, context }) => {
+          const { teamId, ...condition } = input;
+          return this.alerts.preview(actorOf(context).userId, teamId, condition);
+        }),
+        createAlert: api.createAlert.handler(async ({ input, context }) => {
+          const { teamId, ...rule } = input;
+          const created = await this.alerts.create(actorOf(context).userId, teamId, rule);
+          setLocation(context, `/api/v1/log-alerts/${created.id}`);
+          return created;
+        }),
+        updateAlert: api.updateAlert.handler(async ({ input, context }) => {
+          const { logAlertId, ...changes } = input;
+          return this.alerts.update(
+            actorOf(context).userId,
+            await alertOwner(context, logAlertId),
+            logAlertId,
+            changes
+          );
+        }),
+        removeAlert: api.removeAlert.handler(async ({ input, context }) =>
+          this.alerts.remove(
+            actorOf(context).userId,
+            await alertOwner(context, input.logAlertId),
+            input.logAlertId
           )
         ),
       });

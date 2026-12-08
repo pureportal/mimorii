@@ -1,7 +1,17 @@
-import { logIngestionLimits, logRetentionDayOptions } from "@mimorii/contracts";
+import {
+  incidentImpacts,
+  logAlertComparisons,
+  logAlertPendingSeconds,
+  logAlertStates,
+  logAlertWindowSeconds,
+  logIngestionLimits,
+  logLevels,
+  logQueryLimits,
+  logRetentionDayOptions,
+} from "@mimorii/contracts";
 import { cursorQuery, entity, id, operation, page, timestamp, title } from "@pureportal/api";
 import * as z from "zod";
-import { teamId, teamQuery } from "./shared.js";
+import { name, snakeEnum, teamId, teamQuery, UNTRUSTED } from "./shared.js";
 
 const TAG = "Logs";
 const AREA = "logs";
@@ -51,9 +61,101 @@ export const logSourceWithToken = z.object({
 
 const logSourceSettings = { title: title.max(100), labels: labels.optional() };
 
+const logAlertId = id.describe("Log alert ID. Find log alerts with list_log_alerts.");
+const logQuery = z
+  .string()
+  .min(1)
+  .max(logQueryLimits.queryLength)
+  .describe('Log query, for example {service="api"} |= "timeout".');
+const comparison = snakeEnum(logAlertComparisons).describe(
+  "at_least fires when the window has at least threshold matches; below fires when it has fewer."
+);
+
+function secondsChoice(choices: readonly number[], description: string) {
+  return z
+    .number()
+    .int()
+    .refine((value) => choices.includes(value), `Choose one of ${choices.join(", ")}`)
+    .describe(`${description} One of ${choices.join(", ")}.`);
+}
+
+export const logEntry = z.object({
+  id: z.string(),
+  streamId: z.string(),
+  timestamp,
+  receivedAt: timestamp,
+  level: z.enum(logLevels),
+  message: z.string().describe(UNTRUSTED),
+  labels: z.record(z.string(), z.string()),
+  attributes: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+});
+
+export const logAlert = entity({
+  teamId,
+  query: z.string(),
+  windowSeconds: z.number().int(),
+  comparison,
+  threshold: z.number().int(),
+  pendingSeconds: z.number().int(),
+  impact: z.enum(incidentImpacts),
+  resourceId: id.nullable(),
+  resourceName: name.nullable(),
+  autoResolve: z.boolean(),
+  enabled: z.boolean(),
+  state: z.enum(logAlertStates),
+  pendingSince: timestamp.nullable(),
+  firingSince: timestamp.nullable(),
+  lastEvaluatedAt: timestamp.nullable(),
+  lastError: z.string().nullable(),
+  lastMatchCount: z.number().int().nullable(),
+  lastMatchedAt: timestamp.nullable(),
+  openIncidentId: id.nullable(),
+});
+
+export const logAlertPreview = z.object({
+  matchCount: z.number().int().min(0),
+  conditionMet: z.boolean(),
+  samples: z.array(logEntry),
+});
+
+const logAlertCondition = {
+  query: logQuery,
+  windowSeconds: secondsChoice(logAlertWindowSeconds, "Length of the window that is counted."),
+  comparison,
+  threshold: z.number().int().min(1).max(100_000),
+};
+
+const logAlertSettings = {
+  title: title.max(100),
+  impact: z.enum(incidentImpacts).describe("Impact of the incident the alert opens."),
+  pendingSeconds: secondsChoice(
+    logAlertPendingSeconds,
+    "How long the condition must hold before the alert fires."
+  ),
+  resourceId: id.nullable().describe("Resource the incident is attached to."),
+  autoResolve: z.boolean().describe("Resolve the incident when the condition clears."),
+  enabled: z.boolean(),
+};
+
 export type LogSource = z.infer<typeof logSource>;
 export type LogSettings = z.infer<typeof logSettings>;
 export type LogSourceChanges = { title?: string; labels?: Record<string, string> };
+export type LogAlert = z.infer<typeof logAlert>;
+export type LogAlertPreview = z.infer<typeof logAlertPreview>;
+export type LogAlertCondition = {
+  query: string;
+  windowSeconds: number;
+  comparison: LogAlert["comparison"];
+  threshold: number;
+};
+export type LogAlertRule = LogAlertCondition & {
+  title: string;
+  impact: LogAlert["impact"];
+  pendingSeconds?: number;
+  resourceId?: string | null;
+  autoResolve?: boolean;
+  enabled?: boolean;
+};
 
 export const logsContract = {
   settings: operation({
@@ -166,4 +268,93 @@ export const logsContract = {
   })
     .input(z.object({ logSourceId }))
     .output(logSourceWithToken),
+  alerts: operation({
+    method: "GET",
+    path: "/log-alerts",
+    operationId: "list_log_alerts",
+    summary: "List log alerts",
+    description:
+      "Lists a team's log alerts with their state (normal, pending, firing, paused), last match count and open incident.",
+    tag: TAG,
+    area: AREA,
+    synonyms: ["log alert rules", "log monitors"],
+  })
+    .input(z.object({ ...teamQuery, ...cursorQuery }))
+    .output(page(logAlert)),
+  previewAlert: operation({
+    method: "POST",
+    path: "/log-alerts/preview",
+    operationId: "preview_log_alert",
+    summary: "Preview a log alert",
+    description:
+      "Counts the matches of a log alert condition over its window right now and returns up to five recent sample entries, without saving anything.",
+    tag: TAG,
+    area: AREA,
+    scope: "mcp:read",
+  })
+    .input(z.object({ teamId, ...logAlertCondition }))
+    .output(logAlertPreview),
+  createAlert: operation({
+    method: "POST",
+    path: "/log-alerts",
+    operationId: "create_log_alert",
+    summary: "Create a log alert",
+    description:
+      "Creates a log alert that opens an incident when its condition holds. Needs Mimorii Plus.",
+    tag: TAG,
+    area: AREA,
+    successStatus: 201,
+  })
+    .input(
+      z.object({
+        teamId,
+        ...logAlertCondition,
+        ...logAlertSettings,
+        pendingSeconds: logAlertSettings.pendingSeconds.optional(),
+        resourceId: logAlertSettings.resourceId.optional(),
+        autoResolve: logAlertSettings.autoResolve.optional(),
+        enabled: logAlertSettings.enabled.optional(),
+      })
+    )
+    .output(logAlert),
+  updateAlert: operation({
+    method: "PATCH",
+    path: "/log-alerts/{logAlertId}",
+    operationId: "update_log_alert",
+    summary: "Update a log alert",
+    description:
+      "Changes a log alert. Changing the condition or pausing it resolves the incident it opened.",
+    tag: TAG,
+    area: AREA,
+  })
+    .input(
+      z.object({
+        logAlertId,
+        query: logAlertCondition.query.optional(),
+        windowSeconds: logAlertCondition.windowSeconds.optional(),
+        comparison: logAlertCondition.comparison.optional(),
+        threshold: logAlertCondition.threshold.optional(),
+        title: logAlertSettings.title.optional(),
+        impact: logAlertSettings.impact.optional(),
+        pendingSeconds: logAlertSettings.pendingSeconds.optional(),
+        resourceId: logAlertSettings.resourceId.optional(),
+        autoResolve: logAlertSettings.autoResolve.optional(),
+        enabled: logAlertSettings.enabled.optional(),
+      })
+    )
+    .output(logAlert),
+  removeAlert: operation({
+    method: "DELETE",
+    path: "/log-alerts/{logAlertId}",
+    operationId: "delete_log_alert",
+    summary: "Delete a log alert",
+    description: "Deletes a log alert and resolves the incident it opened.",
+    tag: TAG,
+    area: AREA,
+    successStatus: 204,
+    confirm: true,
+    destructive: true,
+  })
+    .input(z.object({ logAlertId }))
+    .output(z.void()),
 };

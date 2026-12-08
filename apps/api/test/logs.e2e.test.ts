@@ -378,47 +378,53 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(Number(limited.headers["retry-after"])).toBeGreaterThan(0);
 
     await request(server)
-      .post(`/api/teams/${teamId}/logs/alerts`)
+      .post("/api/v1/log-alerts")
       .set("authorization", ownerAuthorization)
       .send({
-        name: "Broken",
+        teamId,
+        title: "Broken",
         query: '|~ "[a-"',
         windowSeconds: 300,
-        comparison: "atLeast",
+        comparison: "at_least",
         threshold: 1,
         impact: "major",
       })
-      .expect(400);
+      .expect(422);
     const preview = await request(server)
-      .post(`/api/teams/${teamId}/logs/alerts/preview`)
+      .post("/api/v1/log-alerts/preview")
       .set("authorization", ownerAuthorization)
       .send({
+        teamId,
         query: '|= "Error 404 - Failed to load"',
         windowSeconds: 300,
-        comparison: "atLeast",
+        comparison: "at_least",
         threshold: 1,
       })
       .expect(200);
     expect(preview.body).toMatchObject({ matchCount: 1, conditionMet: true });
     const rule = await request(server)
-      .post(`/api/teams/${teamId}/logs/alerts`)
+      .post("/api/v1/log-alerts")
       .set("authorization", ownerAuthorization)
       .send({
-        name: "Failed loads",
+        teamId,
+        title: "Failed loads",
         query: '|= "Error 404 - Failed to load"',
         windowSeconds: 300,
-        comparison: "atLeast",
+        comparison: "at_least",
         threshold: 1,
         impact: "critical",
       })
       .expect(201);
     await app.get(LogAlertsService).evaluate(teamId);
     const rules = await request(server)
-      .get(`/api/teams/${teamId}/logs/alerts`)
+      .get(`/api/v1/log-alerts?teamId=${teamId}`)
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(rules.body[0]).toMatchObject({
+    expect(rule.headers.location).toBe(`/api/v1/log-alerts/${rule.body.id}`);
+    expect(rules.body.items[0]).toMatchObject({
       id: rule.body.id,
+      title: "Failed loads",
+      comparison: "at_least",
       state: "firing",
       lastMatchCount: 1,
       openIncidentId: expect.any(String),
@@ -467,7 +473,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(deletionAt - Date.now()).toBeGreaterThan(13.9 * 86_400_000);
     expect(deletionAt - Date.now()).toBeLessThanOrEqual(14 * 86_400_000);
     await request(server)
-      .get(`/api/teams/${teamId}/logs/alerts`)
+      .get(`/api/v1/log-alerts?teamId=${teamId}`)
       .set("authorization", ownerAuthorization)
       .expect(403);
     await request(server)

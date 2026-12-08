@@ -36,3 +36,21 @@ export function useLogSettings(teamId: string, { enabled = true }: { enabled?: b
     enabled,
   });
 }
+
+export const logAlertsKey = ["get", "/log-alerts"] as const;
+
+export function useLogAlerts(teamId: string, { refetchInterval }: { refetchInterval: number }) {
+  return useQuery({
+    queryKey: [...logAlertsKey, teamId],
+    queryFn: () =>
+      collectPages(
+        async (cursor) =>
+          (
+            await mimoriiApi().client.GET("/log-alerts", {
+              params: { query: { teamId, limit: 100, cursor } },
+            })
+          ).data
+      ),
+    refetchInterval,
+  });
+}

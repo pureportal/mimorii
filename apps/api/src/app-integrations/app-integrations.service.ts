@@ -71,10 +71,11 @@ export class AppIntegrationsService {
             labels: { ...definition.logSource.labels },
           })
         : null;
-      for (const alert of definition.logAlerts) {
+      for (const { name: title, ...alert } of definition.logAlerts) {
         await this.logAlerts.createRule(userId, teamId, {
           ...alert,
-          comparison: "atLeast",
+          title,
+          comparison: "at_least",
           resourceId: resource.id,
         });
       }

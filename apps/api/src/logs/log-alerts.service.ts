@@ -1,9 +1,10 @@
 import {
+  fromSnakeCase,
+  logAlertComparisons,
   parseLogQuery,
+  snakeCase,
   type IncidentImpact,
   type LogAlertComparison,
-  type LogAlertPreview,
-  type LogAlertRuleSummary,
   type LogEntry,
   type LogQuery,
 } from "@mimorii/contracts";
@@ -18,15 +19,17 @@ import { Interval } from "@nestjs/schedule";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type {
+  LogAlert,
+  LogAlertCondition,
+  LogAlertPreview,
+  LogAlertRule,
+} from "../contract/logs.js";
 import { DatabaseService } from "../database/database.service.js";
 import { IncidentsService } from "../incidents/incidents.service.js";
 import { parseLogQueryInput } from "./log-query-sql.js";
 import { LogSearchService, type LogSearchWindow } from "./log-search.service.js";
-import type {
-  CreateLogAlertRuleDto,
-  PreviewLogAlertRuleDto,
-  UpdateLogAlertRuleDto,
-} from "./logs.dto.js";
 import { LogsAccessService } from "./logs-access.service.js";
 
 interface LogAlertRuleRow {
@@ -91,11 +94,19 @@ export class LogAlertsService implements OnModuleDestroy {
     this.scheduleTimer = null;
   }
 
-  async list(userId: string, teamId: string): Promise<LogAlertRuleSummary[]> {
+  async list(
+    userId: string,
+    teamId: string,
+    { limit, after }: { limit: number; after?: { title: string; id: string } | null }
+  ): Promise<LogAlert[]> {
     await this.access.require(userId, teamId, "viewer");
     const rows = await this.database.all<LogAlertRuleSummaryRow>(
-      `${summarySelect} WHERE lar.team_id = ? ORDER BY LOWER(lar.name), lar.created_at`,
-      teamId
+      `${summarySelect} WHERE lar.team_id = ?
+       ${after ? "AND (LOWER(lar.name), lar.id) > (LOWER(?), ?)" : ""}
+       ORDER BY LOWER(lar.name), lar.id LIMIT ?`,
+      teamId,
+      ...(after ? [after.title, after.id] : []),
+      limit
     );
     return rows.map(mapRule);
   }
@@ -103,13 +114,21 @@ export class LogAlertsService implements OnModuleDestroy {
   async preview(
     userId: string,
     teamId: string,
-    input: PreviewLogAlertRuleDto
+    input: LogAlertCondition
   ): Promise<LogAlertPreview> {
     await this.access.require(userId, teamId, "viewer");
     const query = parseLogQueryInput(input.query);
     await this.search.validate(query);
     const window = alertWindow(input.windowSeconds, new Date());
-    const measurement = await this.measure(teamId, query, input, window);
+    const measurement = await this.measure(
+      teamId,
+      query,
+      {
+        comparison: fromSnakeCase(logAlertComparisons, input.comparison),
+        threshold: input.threshold,
+      },
+      window
+    );
     const samples = measurement.matchCount
       ? await this.search.entries(teamId, query, window, { limit: 5, direction: "backward" })
       : [];
@@ -120,21 +139,13 @@ export class LogAlertsService implements OnModuleDestroy {
     };
   }
 
-  async create(
-    userId: string,
-    teamId: string,
-    input: CreateLogAlertRuleDto
-  ): Promise<LogAlertRuleSummary> {
+  async create(userId: string, teamId: string, input: LogAlertRule): Promise<LogAlert> {
     await this.access.require(userId, teamId, "member");
     await this.billing.require("logs.pattern_alerts");
     return this.createRule(userId, teamId, input);
   }
 
-  async createRule(
-    userId: string,
-    teamId: string,
-    input: CreateLogAlertRuleDto
-  ): Promise<LogAlertRuleSummary> {
+  async createRule(userId: string, teamId: string, input: LogAlertRule): Promise<LogAlert> {
     await this.access.require(userId, teamId, "member");
     const count = (await this.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM log_alert_rules WHERE team_id = ?",
@@ -153,10 +164,10 @@ export class LogAlertsService implements OnModuleDestroy {
       id,
       teamId,
       resourceId,
-      input.name.trim(),
+      input.title.trim(),
       query,
       input.windowSeconds,
-      input.comparison,
+      fromSnakeCase(logAlertComparisons, input.comparison),
       input.threshold,
       input.pendingSeconds ?? 0,
       input.impact,
@@ -181,8 +192,8 @@ export class LogAlertsService implements OnModuleDestroy {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateLogAlertRuleDto
-  ): Promise<LogAlertRuleSummary> {
+    input: Partial<LogAlertRule>
+  ): Promise<LogAlert> {
     await this.access.require(userId, teamId, "member");
     const current = await this.requireSummary(teamId, id);
     const query =
@@ -192,7 +203,7 @@ export class LogAlertsService implements OnModuleDestroy {
         ? current.resourceId
         : await this.validatedResource(teamId, input.resourceId);
     const next = {
-      name: input.name?.trim() ?? current.name,
+      name: input.title?.trim() ?? current.title,
       query,
       windowSeconds: input.windowSeconds ?? current.windowSeconds,
       comparison: input.comparison ?? current.comparison,
@@ -232,7 +243,7 @@ export class LogAlertsService implements OnModuleDestroy {
         next.name,
         next.query,
         next.windowSeconds,
-        next.comparison,
+        fromSnakeCase(logAlertComparisons, next.comparison),
         next.threshold,
         next.pendingSeconds,
         next.impact,
@@ -443,7 +454,7 @@ export class LogAlertsService implements OnModuleDestroy {
     return resourceId;
   }
 
-  private async requireSummary(teamId: string, id: string): Promise<LogAlertRuleSummary> {
+  private async requireSummary(teamId: string, id: string): Promise<LogAlert> {
     const row = await this.database.get<LogAlertRuleSummaryRow>(
       `${summarySelect} WHERE lar.team_id = ? AND lar.id = ?`,
       teamId,
@@ -483,13 +494,17 @@ function formatWindow(seconds: number): string {
   return minutes === 1 ? "minute" : `${minutes} minutes`;
 }
 
-function mapRule(row: LogAlertRuleSummaryRow): LogAlertRuleSummary {
+function mapRule(row: LogAlertRuleSummaryRow): LogAlert {
   return {
     id: row.id,
-    name: row.name,
+    ...entityLinks("log_alert", row.id),
+    title: row.name,
+    createdAt: isoTimestamp(row.created_at),
+    updatedAt: isoTimestamp(row.updated_at),
+    teamId: row.team_id,
     query: row.query,
     windowSeconds: row.window_seconds,
-    comparison: row.comparison,
+    comparison: snakeCase(row.comparison),
     threshold: row.threshold,
     pendingSeconds: row.pending_seconds,
     impact: row.impact,
@@ -504,20 +519,14 @@ function mapRule(row: LogAlertRuleSummaryRow): LogAlertRuleSummary {
         : row.pending_since
           ? "pending"
           : "normal",
-    pendingSince: optionalIso(row.pending_since),
-    firingSince: optionalIso(row.firing_since),
+    pendingSince: isoTimestampOrNull(row.pending_since),
+    firingSince: isoTimestampOrNull(row.firing_since),
     lastError: row.last_error,
-    lastEvaluatedAt: optionalIso(row.last_evaluated_at),
+    lastEvaluatedAt: isoTimestampOrNull(row.last_evaluated_at),
     lastMatchCount: row.last_match_count,
-    lastMatchedAt: optionalIso(row.last_matched_at),
+    lastMatchedAt: isoTimestampOrNull(row.last_matched_at),
     openIncidentId: row.open_incident_id,
-    createdAt: new Date(row.created_at).toISOString(),
-    updatedAt: new Date(row.updated_at).toISOString(),
   };
-}
-
-function optionalIso(value: string | null): string | null {
-  return value ? new Date(value).toISOString() : null;
 }
 
 function errorMessage(error: unknown): string {

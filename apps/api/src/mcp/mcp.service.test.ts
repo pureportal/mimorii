@@ -143,7 +143,7 @@ describe("Mimorii MCP handler", () => {
       name: "Failed loads",
       query: '|= "Error 404"',
       windowSeconds: 300,
-      comparison: "atLeast",
+      comparison: "at_least",
       threshold: 1,
     };
     const denied = await send(
@@ -164,10 +164,10 @@ describe("Mimorii MCP handler", () => {
       "create_log_alert_rule"
     );
     expect(create).toHaveBeenCalledWith("user-1", teamId, {
-      name: "Failed loads",
+      title: "Failed loads",
       query: '|= "Error 404"',
       windowSeconds: 300,
-      comparison: "atLeast",
+      comparison: "at_least",
       threshold: 1,
       impact: "major",
       pendingSeconds: 0,

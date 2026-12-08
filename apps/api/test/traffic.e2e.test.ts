@@ -1,16 +1,12 @@
 import type { INestApplication } from "@nestjs/common";
-import type {
-  CreatedApp,
-  LogAlertRuleSummary,
-  TrafficHeatmap,
-  TrafficReport,
-} from "@mimorii/contracts";
+import type { CreatedApp, TrafficHeatmap, TrafficReport } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
+import type { LogAlert } from "../src/contract/logs.js";
 import type { Incident } from "../src/incidents/incidents.service.js";
 import { LogAlertsService } from "../src/logs/log-alerts.service.js";
 import { registerAccount, signIn } from "./fixtures/two-factor.js";
@@ -147,12 +143,10 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       ])
     );
     const rules = await request(server)
-      .get(`/api/teams/${teamId}/logs/alerts`)
+      .get(`/api/v1/log-alerts?teamId=${teamId}`)
       .set("authorization", authorization)
       .expect(200);
-    expect(
-      (rules.body as LogAlertRuleSummary[]).map((rule) => [rule.name, rule.autoResolve])
-    ).toEqual([
+    expect((rules.body.items as LogAlert[]).map((rule) => [rule.title, rule.autoResolve])).toEqual([
       ["Desktop app disconnected", false],
       ["Errors", true],
     ]);

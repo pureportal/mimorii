@@ -1,5 +1,4 @@
-import type { LogAlertRuleSummary } from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Pause, Pencil, Play, Plus, ScrollText, Siren, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -11,13 +10,14 @@ import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
-import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { useEntitlement } from "../lib/billing";
 import { cn } from "../lib/cn";
 import { formatCount, formatRelative } from "../lib/format";
 import { formatLogAlertCondition, formatLogAlertWindow } from "../lib/log-alert-format";
+import { mimoriiApi, type LogAlert } from "../api/client";
+import { logAlertsKey, useLogAlerts } from "../api/logs";
 import { useResources } from "../api/resources";
 
 const stateBadges = {
@@ -37,18 +37,13 @@ export function LogAlertsPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const highlightedRuleId = searchParams.get("ruleId");
-  const [editor, setEditor] = useState<{ rule: LogAlertRuleSummary | null; query: string } | null>(
-    () =>
-      canEdit && searchParams.get("new") === "1"
-        ? { rule: null, query: searchParams.get("query") ?? "" }
-        : null
+  const [editor, setEditor] = useState<{ rule: LogAlert | null; query: string } | null>(() =>
+    canEdit && searchParams.get("new") === "1"
+      ? { rule: null, query: searchParams.get("query") ?? "" }
+      : null
   );
-  const [deleteRule, setDeleteRule] = useState<LogAlertRuleSummary | null>(null);
-  const rules = useQuery({
-    queryKey: ["logs", teamId, "alerts"],
-    queryFn: () => api<LogAlertRuleSummary[]>(`/teams/${teamId}/logs/alerts`),
-    refetchInterval: 15_000,
-  });
+  const [deleteRule, setDeleteRule] = useState<LogAlert | null>(null);
+  const rules = useLogAlerts(teamId, { refetchInterval: 15_000 });
   const resources = useResources(teamId, { enabled: canEdit });
 
   useEffect(() => {
@@ -59,19 +54,21 @@ export function LogAlertsPage() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["logs", teamId, "alerts"] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...logAlertsKey, teamId] });
   const toggle = useMutation({
-    mutationFn: (rule: LogAlertRuleSummary) =>
-      api(`/teams/${teamId}/logs/alerts/${rule.id}`, {
-        method: "PATCH",
-        ...jsonBody({ enabled: !rule.enabled }),
+    mutationFn: (rule: LogAlert) =>
+      mimoriiApi().client.PATCH("/log-alerts/{logAlertId}", {
+        params: { path: { logAlertId: rule.id } },
+        body: { enabled: !rule.enabled },
       }),
     onSuccess: () => refresh(),
     onError: (error) => toast.error(error.message),
   });
   const remove = useMutation({
-    mutationFn: (rule: LogAlertRuleSummary) =>
-      api(`/teams/${teamId}/logs/alerts/${rule.id}`, { method: "DELETE" }),
+    mutationFn: (rule: LogAlert) =>
+      mimoriiApi().client.DELETE("/log-alerts/{logAlertId}", {
+        params: { path: { logAlertId: rule.id } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Alert rule deleted");
@@ -125,7 +122,7 @@ export function LogAlertsPage() {
                   <CardHeader className="pb-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="min-w-0 font-display text-lg font-bold">{rule.name}</h3>
+                        <h3 className="min-w-0 font-display text-lg font-bold">{rule.title}</h3>
                         <StatusBadge status={badge.status}>{badge.label}</StatusBadge>
                         <StatusBadge status={rule.impact} />
                       </div>
@@ -218,7 +215,7 @@ export function LogAlertsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`Delete ${rule.name}`}
+                        aria-label={`Delete ${rule.title}`}
                         onClick={() => setDeleteRule(rule)}
                       >
                         <Trash2 />
@@ -257,7 +254,7 @@ export function LogAlertsPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteRule(null);
         }}
-        title={`Delete ${deleteRule?.name ?? "alert rule"}?`}
+        title={`Delete ${deleteRule?.title ?? "alert rule"}?`}
         description={deleteRule?.openIncidentId ? "Its open incident is resolved." : undefined}
         confirmLabel="Delete rule"
         pending={remove.isPending}

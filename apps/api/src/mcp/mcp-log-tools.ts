@@ -9,6 +9,7 @@ import {
 } from "@mimorii/contracts";
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
+import { snakeEnum } from "../contract/shared.js";
 import type { IncidentLogsService } from "../logs/incident-logs.service.js";
 import type { LogAlertsService } from "../logs/log-alerts.service.js";
 import type { LogInsightsService } from "../logs/log-insights.service.js";
@@ -229,17 +230,17 @@ export function registerMcpLogTools(
       annotations: readOnlyAnnotations,
     },
     ({ teamId }) =>
-      executeTool(async () => ({ rules: await services.logAlerts.list(userId, teamId) }))
+      executeTool(async () => ({
+        rules: await services.logAlerts.list(userId, teamId, { limit: 200 }),
+      }))
   );
 
   const condition = {
     query: z.string().min(1).max(logQueryLimits.queryLength).describe(querySyntax),
     windowSeconds: z.literal(logAlertWindowSeconds).describe("Time window in seconds"),
-    comparison: z
-      .enum(logAlertComparisons)
-      .describe(
-        "atLeast fires when matches reach the threshold; below fires when they drop under it"
-      ),
+    comparison: snakeEnum(logAlertComparisons).describe(
+      "at_least fires when matches reach the threshold; below fires when they drop under it"
+    ),
     threshold: z.number().int().min(1).max(100_000),
   };
 
@@ -281,8 +282,10 @@ export function registerMcpLogTools(
         .strict(),
       annotations: notifyingMutationAnnotations,
     },
-    ({ teamId, ...input }) =>
-      executeMutation(scopes, () => services.logAlerts.create(userId, teamId, input))
+    ({ teamId, name, ...input }) =>
+      executeMutation(scopes, () =>
+        services.logAlerts.create(userId, teamId, { ...input, title: name })
+      )
   );
 }
 

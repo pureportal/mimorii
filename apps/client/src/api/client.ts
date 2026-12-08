@@ -47,6 +47,11 @@ export type LogSource =
   operations["update_log_source"]["responses"][200]["content"]["application/json"];
 export type LogSourceWithToken =
   operations["create_log_source"]["responses"][201]["content"]["application/json"];
+export type LogAlert =
+  operations["update_log_alert"]["responses"][200]["content"]["application/json"];
+export type LogAlertComparison = LogAlert["comparison"];
+export type LogAlertPreview =
+  operations["preview_log_alert"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 
