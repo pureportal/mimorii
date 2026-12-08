@@ -544,7 +544,7 @@ function CreateTeamDialog({
       setName("");
       setLogo(null);
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 402) setUpgrade(true);
+      if (cause instanceof ApiError && cause.status === 403) setUpgrade(true);
       else setError(teamMutationFailureMessage(cause, "Team could not be created. Try again."));
     } finally {
       setBusy(false);
