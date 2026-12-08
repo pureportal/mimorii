@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { LogAlertDialog } from "../components/logs/log-alert-dialog";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
+import { UpgradeButton, UpgradeState } from "../components/upgrade";
 import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
@@ -13,6 +14,7 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
+import { useEntitlement } from "../lib/billing";
 import { cn } from "../lib/cn";
 import { formatCount, formatRelative } from "../lib/format";
 import { formatLogAlertCondition, formatLogAlertWindow } from "../lib/log-alert-format";
@@ -30,6 +32,7 @@ export function LogAlertsPage() {
   const teamId = team.id;
   const canEdit = team.role !== "viewer";
   const canDelete = team.role === "owner" || team.role === "admin";
+  const entitled = useEntitlement("logs.pattern_alerts");
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const highlightedRuleId = searchParams.get("ruleId");
@@ -93,9 +96,13 @@ export function LogAlertsPage() {
           {firing ? <span className="text-danger"> · {firing} firing</span> : null}
         </p>
         {canEdit ? (
-          <Button variant="coral" onClick={() => setEditor({ rule: null, query: "" })}>
-            <Plus /> Add rule
-          </Button>
+          entitled === false ? (
+            <UpgradeButton />
+          ) : (
+            <Button variant="coral" onClick={() => setEditor({ rule: null, query: "" })}>
+              <Plus /> Add rule
+            </Button>
+          )
         ) : null}
       </div>
 
@@ -226,11 +233,13 @@ export function LogAlertsPage() {
             );
           })}
         </div>
+      ) : entitled === false ? (
+        <UpgradeState title="Log alert rules" />
       ) : (
         <EmptyState title="No alert rules" illustration="empty" />
       )}
 
-      {editor ? (
+      {editor && (editor.rule || entitled === true) ? (
         <LogAlertDialog
           key={editor.rule?.id ?? "new"}
           teamId={teamId}

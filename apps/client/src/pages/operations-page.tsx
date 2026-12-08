@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { IncidentList } from "../components/incident-list";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
+import { UpgradeButton, UpgradeState } from "../components/upgrade";
 import { ResourcePicker } from "../components/resource-picker";
 import { SectionTabs } from "../components/section-tabs";
 import { StatusBadge } from "../components/ui/badge";
@@ -26,6 +27,7 @@ import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { useAuth } from "../lib/auth";
+import { useEntitlement } from "../lib/billing";
 import { formatCount, formatDateTimeRange } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { ExportMenu } from "../components/export-menu";
@@ -38,6 +40,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
   const queryClient = useQueryClient();
   const [incidentOpen, setIncidentOpen] = useState(false);
   const [maintenanceOpen, setMaintenanceOpen] = useState(false);
+  const maintenanceEntitled = useEntitlement("maintenance.windows");
   const [selectedIncident, setSelectedIncident] = useState<IncidentSummary | null>(null);
   const [editingIncident, setEditingIncident] = useState<IncidentSummary | null>(null);
   const [editingMaintenance, setEditingMaintenance] = useState<MaintenanceWindowSummary | null>(
@@ -154,7 +157,9 @@ export function OperationsPage({ view }: { view: OperationsView }) {
             />
           ) : null}
           {canManage ? (
-            resources.data?.length ? (
+            view === "maintenance" && maintenanceEntitled === false ? (
+              <UpgradeButton />
+            ) : resources.data?.length ? (
               <Button
                 variant="coral"
                 onClick={() => {
@@ -206,6 +211,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
           />
         ) : (
           <MaintenanceList
+            entitled={maintenanceEntitled !== false}
             windows={maintenance.data ?? []}
             resourceNames={resourceNames}
             canManage={canManage}
@@ -267,6 +273,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
 }
 
 function MaintenanceList({
+  entitled,
   windows,
   resourceNames,
   canManage,
@@ -275,6 +282,7 @@ function MaintenanceList({
   onCancel,
   onDelete,
 }: {
+  entitled: boolean;
   windows: MaintenanceWindowSummary[];
   resourceNames: ReadonlyMap<string, string>;
   canManage: boolean;
@@ -283,7 +291,13 @@ function MaintenanceList({
   onCancel: (id: string) => void;
   onDelete: (window: MaintenanceWindowSummary) => void;
 }) {
-  if (!windows.length) return <EmptyState title="No maintenance windows" illustration="empty" />;
+  if (!windows.length) {
+    return entitled ? (
+      <EmptyState title="No maintenance windows" illustration="empty" />
+    ) : (
+      <UpgradeState title="Maintenance windows" />
+    );
+  }
   const statusOrder: Record<MaintenanceWindowSummary["status"], number> = {
     active: 0,
     scheduled: 1,

@@ -23,6 +23,7 @@ import {
   Settings,
   ShieldCheck,
   Siren,
+  Sparkles,
   Target,
   Users,
   type LucideIcon,
@@ -74,6 +75,7 @@ const navigationIcons: Record<NavigationItemId, LucideIcon> = {
   "status-pages": Globe2,
   team: Users,
   "audit-log": ClipboardList,
+  plan: Sparkles,
   platform: ShieldCheck,
 };
 

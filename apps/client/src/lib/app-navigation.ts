@@ -30,6 +30,7 @@ export const appPaths = {
   team: relativeAppPath(appRoutes.team),
   auditLog: relativeAppPath(appRoutes.auditLog),
   account: relativeAppPath(appRoutes.account),
+  plan: relativeAppPath(appRoutes.plan),
   platform: relativeAppPath(appRoutes.platform),
   platformUsers: relativeAppPath(appRoutes.platformUsers),
   platformTeams: relativeAppPath(appRoutes.platformTeams),
@@ -54,6 +55,7 @@ export type NavigationItemId =
   | "status-pages"
   | "team"
   | "audit-log"
+  | "plan"
   | "platform";
 
 export interface NavigationSubitem {
@@ -161,6 +163,7 @@ export const navigationGroups: readonly NavigationGroup[] = [
         exact: true,
         teamAdmin: true,
       },
+      { id: "plan", label: "Plan", to: appRoutes.plan, exact: true },
     ],
   },
   {

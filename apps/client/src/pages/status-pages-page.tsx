@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
+import { UpgradeButton } from "../components/upgrade";
 import { ResourcePicker } from "../components/resource-picker";
 import { StatusBadgeDialog } from "../components/status-badge-dialog";
 import { StatusBadge } from "../components/ui/badge";
@@ -22,6 +23,7 @@ import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { useAuth } from "../lib/auth";
+import { useEntitlement, useWithinLimit } from "../lib/billing";
 import { formatCount } from "../lib/format";
 import { slugify } from "../lib/slug";
 import { statusPagePath } from "../lib/status-page-links";
@@ -43,10 +45,11 @@ export function StatusPagesPage() {
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
   });
+  const canCreate = useWithinLimit("statuspages.count", pages.data?.length);
   useCreateIntent(
     resources.isSuccess && (activeTeam!.role === "owner" || activeTeam!.role === "admin"),
     () => {
-      if (!resources.data?.length) return;
+      if (!resources.data?.length || canCreate === false) return;
       setSelected(null);
       setDialogOpen(true);
     }
@@ -95,7 +98,9 @@ export function StatusPagesPage() {
       >
         <p className="text-sm text-muted">{formatCount(pages.data?.length ?? 0, "page")}</p>
         {canManage ? (
-          resources.data?.length ? (
+          canCreate === false ? (
+            <UpgradeButton />
+          ) : resources.data?.length ? (
             <Button
               variant="coral"
               onClick={() => {
@@ -339,6 +344,9 @@ function StatusPageDialog({
 }) {
   const [resourceIds, setResourceIds] = useState(page?.resourceIds ?? []);
   const [accentColor, setAccentColor] = useState(page?.accentColor ?? null);
+  const branding =
+    useEntitlement("statuspages.unlimited") !== false ||
+    Boolean(page?.accentColor || page?.websiteUrl || page?.showLogo);
   const [slug, setSlug] = useState(page?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(page));
   const [saving, setSaving] = useState(false);
@@ -361,10 +369,14 @@ function StatusPageDialog({
           resourceIds,
           published: form.get("published") === "on",
           showUptime: form.get("showUptime") === "on",
-          showLogo: form.get("showLogo") === "on",
           description: text("description"),
-          websiteUrl: text("websiteUrl").trim() || null,
-          accentColor,
+          ...(branding
+            ? {
+                showLogo: form.get("showLogo") === "on",
+                websiteUrl: text("websiteUrl").trim() || null,
+                accentColor,
+              }
+            : {}),
         }),
       });
       await onSaved();
@@ -422,41 +434,50 @@ function StatusPageDialog({
               className="min-h-16"
             />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <Field>
-              <FieldLabel htmlFor="status-page-website">Website</FieldLabel>
-              <Input
-                id="status-page-website"
-                name="websiteUrl"
-                type="url"
-                placeholder="https://"
-                defaultValue={page?.websiteUrl ?? ""}
-                maxLength={500}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="status-page-accent">Accent</FieldLabel>
-              <div className="flex h-11 items-center gap-2">
-                <input
-                  id="status-page-accent"
-                  type="color"
-                  value={accentColor ?? "#a892ff"}
-                  onChange={(event) => setAccentColor(event.target.value.toLowerCase())}
-                  className="h-10 w-14 cursor-pointer rounded-lg border border-line bg-surface p-1"
+          {branding ? (
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <Field>
+                <FieldLabel htmlFor="status-page-website">Website</FieldLabel>
+                <Input
+                  id="status-page-website"
+                  name="websiteUrl"
+                  type="url"
+                  placeholder="https://"
+                  defaultValue={page?.websiteUrl ?? ""}
+                  maxLength={500}
                 />
-                {accentColor ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setAccentColor(null)}
-                  >
-                    Reset
-                  </Button>
-                ) : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="status-page-accent">Accent</FieldLabel>
+                <div className="flex h-11 items-center gap-2">
+                  <input
+                    id="status-page-accent"
+                    type="color"
+                    value={accentColor ?? "#a892ff"}
+                    onChange={(event) => setAccentColor(event.target.value.toLowerCase())}
+                    className="h-10 w-14 cursor-pointer rounded-lg border border-line bg-surface p-1"
+                  />
+                  {accentColor ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setAccentColor(null)}
+                    >
+                      Reset
+                    </Button>
+                  ) : null}
+                </div>
+              </Field>
+            </div>
+          ) : (
+            <Field>
+              <FieldLabel>Branding</FieldLabel>
+              <div>
+                <UpgradeButton size="sm" />
               </div>
             </Field>
-          </div>
+          )}
           <Field>
             <FieldLabel>Components</FieldLabel>
             <ResourcePicker resources={resources} value={resourceIds} onChange={setResourceIds} />
@@ -480,15 +501,17 @@ function StatusPageDialog({
               />
               Show uptime
             </label>
-            <label className="flex items-center gap-3 text-sm font-medium">
-              <input
-                name="showLogo"
-                type="checkbox"
-                defaultChecked={page?.showLogo ?? true}
-                className="size-4 accent-violet-strong"
-              />
-              Show team logo
-            </label>
+            {branding ? (
+              <label className="flex items-center gap-3 text-sm font-medium">
+                <input
+                  name="showLogo"
+                  type="checkbox"
+                  defaultChecked={page?.showLogo ?? true}
+                  className="size-4 accent-violet-strong"
+                />
+                Show team logo
+              </label>
+            ) : null}
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

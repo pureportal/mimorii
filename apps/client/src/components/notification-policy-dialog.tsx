@@ -14,6 +14,8 @@ import { Plus, Route, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { api, jsonBody } from "../lib/api";
+import { useEntitlement } from "../lib/billing";
+import { UpgradeButton } from "./upgrade";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
 import { Field, FieldLabel } from "./ui/field";
@@ -58,6 +60,7 @@ export function NotificationPolicyDialog({
   onSaved: () => Promise<void>;
 }) {
   const [events, setEvents] = useState<NotificationEvent[]>(policy?.events ?? defaultEvents);
+  const routingEntitled = useEntitlement("routing.advanced");
   const [condition, setCondition] = useState<NotificationConditionGroup>(
     policy?.condition ?? emptyGroup()
   );
@@ -145,7 +148,11 @@ export function NotificationPolicyDialog({
           >
             <summary className="text-sm font-semibold">Advanced conditions</summary>
             <div className="mt-3">
-              <ConditionGroupEditor group={condition} onChange={setCondition} depth={0} />
+              {routingEntitled === false && !policy?.condition.conditions.length ? (
+                <UpgradeButton size="sm" />
+              ) : (
+                <ConditionGroupEditor group={condition} onChange={setCondition} depth={0} />
+              )}
             </div>
           </details>
           <Field>

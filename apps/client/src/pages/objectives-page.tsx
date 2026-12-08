@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
+import { UpgradeButton, UpgradeState } from "../components/upgrade";
 import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
@@ -19,6 +20,7 @@ import { Input, Select } from "../components/ui/input";
 import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
+import { useEntitlement } from "../lib/billing";
 import { isHealthCheckType } from "../lib/check-health";
 import { formatCount, formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
@@ -30,6 +32,7 @@ export function ObjectivesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selected, setSelected] = useState<ServiceLevelObjectiveSummary | null>(null);
   const [deleteObjective, setDeleteObjective] = useState<ServiceLevelObjectiveSummary | null>(null);
+  const entitled = useEntitlement("slo");
   const objectives = useQuery({
     queryKey: ["objectives", teamId],
     queryFn: () => api<ServiceLevelObjectiveSummary[]>(`/teams/${teamId}/objectives`),
@@ -76,7 +79,9 @@ export function ObjectivesPage() {
       >
         <p className="text-sm text-muted">{formatCount(objectives.data?.length ?? 0, "goal")}</p>
         {canManage ? (
-          resources.data?.length ? (
+          entitled === false ? (
+            <UpgradeButton />
+          ) : resources.data?.length ? (
             <Button
               variant="coral"
               onClick={() => {
@@ -190,6 +195,8 @@ export function ObjectivesPage() {
             );
           })}
         </div>
+      ) : entitled === false ? (
+        <UpgradeState title="Service goals" />
       ) : (
         <EmptyState title="No service goals" illustration="empty" />
       )}

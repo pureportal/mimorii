@@ -16,6 +16,9 @@ const ProtectedLayout = lazy(() =>
 const AgentsPage = lazy(() =>
   import("./pages/agents-page").then((module) => ({ default: module.AgentsPage }))
 );
+const PlanPage = lazy(() =>
+  import("./pages/plan-page").then((module) => ({ default: module.PlanPage }))
+);
 const AuthPage = lazy(() =>
   import("./pages/auth-page").then((module) => ({ default: module.AuthPage }))
 );
@@ -173,6 +176,7 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
           <Route path={appPaths.auditLog} element={<AuditPage />} />
           <Route path={appPaths.team} element={<TeamPage />} />
           <Route path={appPaths.account} element={<SettingsPage />} />
+          <Route path={appPaths.plan} element={<PlanPage />} />
           <Route element={<GlobalAdminRoute />}>
             <Route path={appPaths.platform} element={<GlobalAdminPage section="overview" />} />
             <Route path={appPaths.platformUsers} element={<GlobalAdminPage section="users" />} />

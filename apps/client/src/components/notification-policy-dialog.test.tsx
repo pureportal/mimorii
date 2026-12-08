@@ -1,7 +1,9 @@
 import type { NotificationChannelSummary, NotificationPolicySummary } from "@mimorii/contracts";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../lib/api";
+import { useEntitlement } from "../lib/billing";
 import { NotificationPolicyDialog } from "./notification-policy-dialog";
 
 vi.mock("../lib/api", () => ({
@@ -9,7 +11,10 @@ vi.mock("../lib/api", () => ({
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
 }));
 
+vi.mock("../lib/billing", () => ({ useEntitlement: vi.fn() }));
+
 const apiMock = vi.mocked(api);
+const entitlementMock = vi.mocked(useEntitlement);
 
 const channel: NotificationChannelSummary = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -25,7 +30,10 @@ const channel: NotificationChannelSummary = {
 };
 
 describe("NotificationPolicyDialog", () => {
-  beforeEach(() => apiMock.mockReset().mockResolvedValue(undefined));
+  beforeEach(() => {
+    apiMock.mockReset().mockResolvedValue(undefined);
+    entitlementMock.mockReset().mockReturnValue(true);
+  });
   afterEach(cleanup);
 
   it("starts a new rule with every event and All selected", () => {
@@ -75,17 +83,37 @@ describe("NotificationPolicyDialog", () => {
     });
     expect(JSON.parse(request.body as string)).not.toHaveProperty("channelIds");
   });
+
+  it("shows Upgrade in place of advanced conditions without Plus", () => {
+    entitlementMock.mockReturnValue(false);
+    renderDialog(null);
+
+    expect(screen.getByRole("link", { name: "Upgrade" })).toHaveAttribute(
+      "href",
+      "/app/settings/plan"
+    );
+    expect(screen.queryByRole("button", { name: "Condition" })).not.toBeInTheDocument();
+  });
+
+  it("shows the condition editor with Plus", () => {
+    renderDialog(null);
+
+    expect(screen.getByRole("button", { name: "Condition" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Upgrade" })).not.toBeInTheDocument();
+  });
 });
 
 function renderDialog(policy: NotificationPolicySummary | null) {
   return render(
-    <NotificationPolicyDialog
-      open
-      onOpenChange={vi.fn()}
-      policy={policy}
-      channels={[channel]}
-      teamId="team-1"
-      onSaved={vi.fn(async () => undefined)}
-    />
+    <MemoryRouter>
+      <NotificationPolicyDialog
+        open
+        onOpenChange={vi.fn()}
+        policy={policy}
+        channels={[channel]}
+        teamId="team-1"
+        onSaved={vi.fn(async () => undefined)}
+      />
+    </MemoryRouter>
   );
 }

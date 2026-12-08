@@ -5,11 +5,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ExportMenu } from "../components/export-menu";
 import { ErrorState, LoadingState } from "../components/page-state";
+import { UpgradeState } from "../components/upgrade";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useBillingPlan } from "../lib/billing";
 import { formatCount, formatRelative } from "../lib/format";
 
 const PAGE_SIZE = 20;
@@ -20,6 +22,14 @@ const subjectLinks: Partial<Record<string, (id: string) => string>> = {
 };
 
 export function AuditPage() {
+  const plan = useBillingPlan();
+  if (plan.isError) return <ErrorState retry={() => void plan.refetch()} />;
+  if (!plan.data) return <LoadingState />;
+  if (!plan.data.entitlements.includes("teams.multiple")) return <UpgradeState title="Audit log" />;
+  return <AuditEvents />;
+}
+
+function AuditEvents() {
   const { activeTeam } = useAuth();
   const teamId = activeTeam!.id;
   const [search, setSearch] = useState("");

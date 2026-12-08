@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
 import { TeamLogoField } from "../components/team-logo-field";
+import { UpgradeButton } from "../components/upgrade";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
@@ -13,6 +14,7 @@ import { Field, FieldError, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
 import { ApiError, api, jsonBody } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useEntitlement } from "../lib/billing";
 import { formatCount, formatInitials } from "../lib/format";
 
 interface Member {
@@ -56,6 +58,7 @@ export function TeamPage() {
 
 function TeamDetailsPage() {
   const { session, activeTeam, refreshIdentity } = useAuth();
+  const multipleTeams = useEntitlement("teams.multiple");
   const teamId = activeTeam!.id;
   const queryClient = useQueryClient();
   const canManage = activeTeam!.role === "owner" || activeTeam!.role === "admin";
@@ -152,9 +155,13 @@ function TeamDetailsPage() {
               <Pencil /> Edit team
             </Button>
           ) : null}
-          <Button variant="outline" onClick={() => setTeamOpen(true)}>
-            <Plus /> New team
-          </Button>
+          {multipleTeams === false ? (
+            <UpgradeButton />
+          ) : (
+            <Button variant="outline" onClick={() => setTeamOpen(true)}>
+              <Plus /> New team
+            </Button>
+          )}
           {canManage ? (
             <Button variant="coral" onClick={() => setInviteOpen(true)}>
               <UserPlus /> Invite
@@ -518,9 +525,11 @@ function CreateTeamDialog({
   const [logoReady, setLogoReady] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [upgrade, setUpgrade] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    setUpgrade(false);
     setName("");
     setLogo(null);
     setLogoError("");
@@ -541,7 +550,8 @@ function CreateTeamDialog({
       setName("");
       setLogo(null);
     } catch (cause) {
-      setError(teamMutationFailureMessage(cause, "Team could not be created. Try again."));
+      if (cause instanceof ApiError && cause.status === 402) setUpgrade(true);
+      else setError(teamMutationFailureMessage(cause, "Team could not be created. Try again."));
     } finally {
       setBusy(false);
     }
@@ -577,9 +587,13 @@ function CreateTeamDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={busy || !logoReady}>
-              {busy ? "Creating…" : "Create team"}
-            </Button>
+            {upgrade ? (
+              <UpgradeButton />
+            ) : (
+              <Button type="submit" variant="coral" disabled={busy || !logoReady}>
+                {busy ? "Creating…" : "Create team"}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

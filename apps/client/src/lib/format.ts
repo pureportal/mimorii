@@ -74,3 +74,7 @@ export function formatInterval(seconds: number): string {
   const days = Number((seconds / 86_400).toFixed(1));
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
+
+export function planName(plan: string): string {
+  return plan.charAt(0).toUpperCase() + plan.slice(1);
+}
