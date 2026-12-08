@@ -1,4 +1,3 @@
-import type { GlobalAdminTeamSummary, GlobalAdminTeamsPage } from "@mimorii/contracts";
 import { logDeletionGraceDays } from "@mimorii/contracts";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Search } from "lucide-react";
@@ -10,6 +9,7 @@ import { Card, CardContent, CardHeader } from "../ui/card";
 import { ConfirmationDialog } from "../ui/confirmation-dialog";
 import { Input, Select } from "../ui/input";
 import { Switch } from "../ui/switch";
+import type { PlatformTeam, PlatformTeamsPage } from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { formatCount, formatRelative } from "../../lib/format";
@@ -23,44 +23,40 @@ export function AdminTeams() {
   const [search, setSearch] = useState("");
   const [logs, setLogs] = useState("all");
   const [pendingTeamId, setPendingTeamId] = useState<string | null>(null);
-  const [disableTeam, setDisableTeam] = useState<GlobalAdminTeamSummary | null>(null);
+  const [disableTeam, setDisableTeam] = useState<PlatformTeam | null>(null);
   const teams = useInfiniteQuery({
     queryKey: ["global-admin", "teams", search, logs],
-    initialPageParam: 0,
+    initialPageParam: "",
     queryFn: ({ pageParam }) => {
-      const query = new URLSearchParams({
-        limit: String(PAGE_SIZE),
-        offset: String(pageParam),
-        logs,
-      });
+      const query = new URLSearchParams({ limit: String(PAGE_SIZE), logs });
+      if (pageParam) query.set("cursor", pageParam);
       if (search) query.set("search", search);
-      return api<GlobalAdminTeamsPage>(`/admin/teams?${query}`);
+      return api<PlatformTeamsPage>(`/v1/platform-teams?${query}`);
     },
-    getNextPageParam: (page) =>
-      page.offset + page.limit < page.total ? page.offset + page.limit : undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
   if (teams.isLoading) return <LoadingState />;
   if (teams.isError) return <ErrorState retry={() => void teams.refetch()} />;
 
-  const rows = teams.data?.pages.flatMap((page) => page.teams) ?? [];
-  const total = teams.data?.pages[0]?.total ?? 0;
+  const rows = teams.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = teams.data?.pages[0]?.totalCount ?? 0;
 
   function submitSearch(event: FormEvent) {
     event.preventDefault();
     setSearch(draftSearch.trim());
   }
 
-  async function setTeamLogs(team: GlobalAdminTeamSummary, enabled: boolean) {
+  async function setTeamLogs(team: PlatformTeam, enabled: boolean) {
     setPendingTeamId(team.id);
     try {
-      await api<GlobalAdminTeamSummary>(`/admin/teams/${team.id}/logs`, {
+      await api<PlatformTeam>(`/v1/platform-teams/${team.id}`, {
         method: "PATCH",
-        ...jsonBody({ enabled }),
+        ...jsonBody({ logsEnabled: enabled }),
       });
       await queryClient.invalidateQueries({ queryKey: ["global-admin", "teams"] });
       if (session?.teams.some((membership) => membership.id === team.id)) await refreshIdentity();
-      toast.success(enabled ? `Logs enabled for ${team.name}` : `Logs disabled for ${team.name}`);
+      toast.success(enabled ? `Logs enabled for ${team.title}` : `Logs disabled for ${team.title}`);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Logs could not be changed");
     } finally {
@@ -116,7 +112,7 @@ export function AdminTeams() {
                 className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_8rem_10rem_auto] sm:items-center"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">{team.name}</p>
+                  <p className="truncate font-semibold">{team.title}</p>
                   <p className="mt-0.5 truncate text-xs text-muted">
                     {[team.ownerName, formatCount(team.memberCount, "member")]
                       .filter(Boolean)
@@ -144,7 +140,7 @@ export function AdminTeams() {
                   <Switch
                     checked={team.logsEnabled}
                     disabled={pendingTeamId === team.id}
-                    aria-label={`Logs for ${team.name}`}
+                    aria-label={`Logs for ${team.title}`}
                     onCheckedChange={(enabled) => {
                       if (enabled) void setTeamLogs(team, true);
                       else setDisableTeam(team);
@@ -174,7 +170,7 @@ export function AdminTeams() {
         onOpenChange={(open) => {
           if (!open) setDisableTeam(null);
         }}
-        title={`Disable logs for ${disableTeam?.name ?? "this team"}?`}
+        title={`Disable logs for ${disableTeam?.title ?? "this team"}?`}
         description={`Stored logs are deleted on ${deletionDate} unless logs are enabled again before then.`}
         confirmLabel="Disable logs"
         pending={Boolean(disableTeam && pendingTeamId === disableTeam.id)}

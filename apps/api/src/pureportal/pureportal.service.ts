@@ -11,6 +11,7 @@ import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { databaseConnection } from "../mikro-orm.config.js";
 import { AccountRouter } from "../auth/account.router.js";
+import { AdminRouter } from "../admin/admin.router.js";
 import { AgentsRouter } from "../agents/agents.router.js";
 import { AppsRouter } from "../app-integrations/apps.router.js";
 import { ChecksRouter } from "../checks/checks.router.js";
@@ -64,7 +65,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly dashboards: DashboardsRouter,
     private readonly traffic: TrafficRouter,
     private readonly apps: AppsRouter,
-    private readonly account: AccountRouter
+    private readonly account: AccountRouter,
+    private readonly admin: AdminRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -98,6 +100,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         traffic: this.traffic.create(),
         apps: this.apps.create(),
         account: this.account.create(),
+        admin: this.admin.create(),
       },
       origin,
       title: TITLE,

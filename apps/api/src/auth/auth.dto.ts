@@ -11,7 +11,6 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
-  IsBoolean,
   IsIn,
   IsOptional,
   IsString,
@@ -53,10 +52,4 @@ export class CreateApiTokenDto {
   @IsOptional()
   @IsIn([30, 90, 365])
   expiresInDays?: 30 | 90 | 365 | null;
-}
-
-export class AdminPasswordResetDto {
-  @ApiProperty()
-  @IsBoolean()
-  sendEmail!: boolean;
 }

@@ -3100,13 +3100,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(signedInAdministrator.user.isGlobalAdmin).toBe(true);
     const adminAuthorization = `Bearer ${signedInAdministrator.accessToken}`;
 
-    await request(app.getHttpServer()).get("/api/admin/statistics").expect(401);
+    await request(app.getHttpServer()).get("/api/v1/platform-statistics").expect(401);
     await request(app.getHttpServer())
-      .get("/api/admin/statistics")
+      .get("/api/v1/platform-statistics")
       .set("authorization", `Bearer ${ordinary.accessToken}`)
       .expect(403);
     await request(app.getHttpServer())
-      .patch(`/api/admin/users/${administrator.user.id}/access`)
+      .patch(`/api/v1/platform-users/${administrator.user.id}`)
       .set("authorization", `Bearer ${ordinary.accessToken}`)
       .send({
         isGlobalAdmin: false,
@@ -3138,12 +3138,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(201);
     await request(app.getHttpServer())
-      .get("/api/admin/statistics")
+      .get("/api/v1/platform-statistics")
       .set("authorization", `Bearer ${personalToken.body.token}`)
-      .expect(403);
+      .expect(401);
 
     await request(app.getHttpServer())
-      .get("/api/admin/statistics")
+      .get("/api/v1/platform-statistics")
       .set("authorization", adminAuthorization)
       .expect(200)
       .expect(({ body }) => {
@@ -3153,22 +3153,22 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
 
     await request(app.getHttpServer())
-      .get(`/api/admin/users?search=${encodeURIComponent(ordinaryEmail)}`)
+      .get(`/api/v1/platform-users?search=${encodeURIComponent(ordinaryEmail)}`)
       .set("authorization", adminAuthorization)
       .expect(200)
       .expect(({ body }) => {
-        expect(body.total).toBe(1);
-        expect(body.users[0]).toMatchObject({
+        expect(body.totalCount).toBe(1);
+        expect(body.items[0]).toMatchObject({
           id: ordinary.user.id,
           email: ordinaryEmail,
           disabledAt: null,
           isGlobalAdmin: false,
         });
-        expect(body.users[0]).not.toHaveProperty("passwordHash");
+        expect(body.items[0]).not.toHaveProperty("passwordHash");
       });
 
     await request(app.getHttpServer())
-      .patch(`/api/admin/users/${ordinary.user.id}/access`)
+      .patch(`/api/v1/platform-users/${ordinary.user.id}`)
       .set("authorization", adminAuthorization)
       .send({
         isGlobalAdmin: false,
@@ -3193,7 +3193,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(401);
 
     await request(app.getHttpServer())
-      .patch(`/api/admin/users/${ordinary.user.id}/access`)
+      .patch(`/api/v1/platform-users/${ordinary.user.id}`)
       .set("authorization", adminAuthorization)
       .send({
         isGlobalAdmin: true,
@@ -3203,7 +3203,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(200);
     await request(app.getHttpServer())
-      .patch(`/api/admin/users/${ordinary.user.id}/access`)
+      .patch(`/api/v1/platform-users/${ordinary.user.id}`)
       .set("authorization", adminAuthorization)
       .send({
         isGlobalAdmin: false,
@@ -3214,7 +3214,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(409);
     const ordinaryLogin = await signIn(app, ordinaryEmail, "SecurePassword123");
     await request(app.getHttpServer())
-      .patch(`/api/admin/users/${ordinary.user.id}/access`)
+      .patch(`/api/v1/platform-users/${ordinary.user.id}`)
       .set("authorization", adminAuthorization)
       .send({
         isGlobalAdmin: false,
@@ -3224,15 +3224,15 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(200);
     await request(app.getHttpServer())
-      .post(`/api/admin/users/${ordinary.user.id}/revoke-sessions`)
+      .post(`/api/v1/platform-users/${ordinary.user.id}/revoke-sessions`)
       .set("authorization", adminAuthorization)
-      .expect(204);
+      .expect(200);
     await request(app.getHttpServer())
       .get("/api/v1/me")
       .set("authorization", `Bearer ${ordinaryLogin.accessToken}`)
       .expect(401);
     await request(app.getHttpServer())
-      .patch(`/api/admin/users/${administrator.user.id}/access`)
+      .patch(`/api/v1/platform-users/${administrator.user.id}`)
       .set("authorization", adminAuthorization)
       .send({
         isGlobalAdmin: false,
@@ -3243,11 +3243,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(403);
 
     const originalSettings = await request(app.getHttpServer())
-      .get("/api/admin/settings")
+      .get("/api/v1/platform-settings")
       .set("authorization", adminAuthorization)
       .expect(200);
     const changedSettings = await request(app.getHttpServer())
-      .patch("/api/admin/settings")
+      .patch("/api/v1/platform-settings")
       .set("authorization", adminAuthorization)
       .send({
         registrationEnabled: false,
@@ -3256,7 +3256,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200);
     try {
       await request(app.getHttpServer())
-        .patch("/api/admin/settings")
+        .patch("/api/v1/platform-settings")
         .set("authorization", adminAuthorization)
         .send({
           registrationEnabled: true,
@@ -3274,11 +3274,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         })
         .expect(403);
       await request(app.getHttpServer())
-        .get("/api/admin/audit")
+        .get("/api/v1/platform-audit-events")
         .set("authorization", adminAuthorization)
         .expect(200)
         .expect(({ body }) =>
-          expect(body).toEqual(
+          expect(body.items).toEqual(
             expect.arrayContaining([
               expect.objectContaining({ action: "platform.settings_updated" }),
               expect.objectContaining({ action: "global_admin.user_access_updated" }),
@@ -3287,7 +3287,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         );
     } finally {
       await request(app.getHttpServer())
-        .patch("/api/admin/settings")
+        .patch("/api/v1/platform-settings")
         .set("authorization", adminAuthorization)
         .send({
           registrationEnabled: originalSettings.body.registrationEnabled,

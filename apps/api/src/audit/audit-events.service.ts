@@ -15,6 +15,12 @@ interface AuditRow {
   actor_name: string | null;
 }
 
+interface AuditPageOptions {
+  limit: number;
+  after?: { createdAt: string; id: string } | null;
+  action?: string;
+}
+
 @Injectable()
 export class AuditEventsService {
   constructor(
@@ -23,15 +29,21 @@ export class AuditEventsService {
     private readonly billing: BillingService
   ) {}
 
-  async list(
-    userId: string,
-    teamId: string,
-    options: { limit: number; after?: { createdAt: string; id: string } | null; action?: string }
-  ): Promise<AuditEvent[]> {
+  async list(userId: string, teamId: string, options: AuditPageOptions): Promise<AuditEvent[]> {
     await this.access.require(userId, teamId, "admin");
     await this.billing.require("teams.multiple");
-    const clauses = ["a.team_id = ?"];
-    const parameters: Array<string | number> = [teamId];
+    return this.query(["a.team_id = ?"], [teamId], options);
+  }
+
+  platform(options: AuditPageOptions): Promise<AuditEvent[]> {
+    return this.query(["a.team_id IS NULL"], [], options);
+  }
+
+  private async query(
+    clauses: string[],
+    parameters: Array<string | number>,
+    options: AuditPageOptions
+  ): Promise<AuditEvent[]> {
     if (options.after) {
       clauses.push("(a.created_at, a.id) < (?, ?)");
       parameters.push(options.after.createdAt, options.after.id);

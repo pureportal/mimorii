@@ -1,5 +1,6 @@
-import type { GlobalAdminTeamSummary, GlobalAdminTeamsPage } from "@mimorii/contracts";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type { PlatformTeam, PlatformTeamLogFilter } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
 import { LogSettingsService } from "../logs/log-settings.service.js";
 
@@ -13,9 +14,6 @@ interface AdminTeamRow {
   last_log_at: string | null;
   created_at: string;
 }
-
-const logFilters = ["all", "enabled", "disabled"] as const;
-type LogFilter = (typeof logFilters)[number];
 
 const teamSelect = `SELECT t.id, t.name, t.created_at,
   (SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id) AS member_count,
@@ -33,17 +31,13 @@ export class AdminTeamsService {
   ) {}
 
   async list(options: {
-    search?: string;
-    logs?: string;
-    limit?: string;
-    offset?: string;
-  }): Promise<GlobalAdminTeamsPage> {
-    const limit = boundedNumber(options.limit, 20, 1, 100, "Limit");
-    const offset = boundedNumber(options.offset, 0, 0, 1_000_000, "Offset");
-    const logs = (options.logs ?? "all") as LogFilter;
-    if (!logFilters.includes(logs)) throw new BadRequestException("Log filter is invalid");
-    const search = options.search?.trim().toLowerCase() ?? "";
-    if (search.length > 100) throw new BadRequestException("Search is too long");
+    search: string | undefined;
+    logs: PlatformTeamLogFilter;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: PlatformTeam[]; total: number }> {
+    const { logs, limit, offset } = options;
+    const search = options.search?.toLowerCase() ?? "";
     const clauses = ["TRUE"];
     const parameters: unknown[] = [];
     if (search) {
@@ -63,14 +57,10 @@ export class AdminTeamsService {
       limit,
       offset
     );
-    return { teams: rows.map(mapTeam), total, limit, offset };
+    return { items: rows.map(mapTeam), total };
   }
 
-  async setLogs(
-    actorId: string,
-    teamId: string,
-    enabled: boolean
-  ): Promise<GlobalAdminTeamSummary> {
+  async setLogs(actorId: string, teamId: string, enabled: boolean): Promise<PlatformTeam> {
     await this.logSettings.setEnabled(actorId, teamId, enabled);
     const row = await this.database.get<AdminTeamRow>(`${teamSelect} WHERE t.id = ?`, teamId);
     if (!row) throw new NotFoundException("Team not found");
@@ -78,30 +68,15 @@ export class AdminTeamsService {
   }
 }
 
-function boundedNumber(
-  value: string | undefined,
-  fallback: number,
-  minimum: number,
-  maximum: number,
-  label: string
-): number {
-  if (value === undefined) return fallback;
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < minimum || parsed > maximum) {
-    throw new BadRequestException(`${label} is invalid`);
-  }
-  return parsed;
-}
-
-function mapTeam(row: AdminTeamRow): GlobalAdminTeamSummary {
+function mapTeam(row: AdminTeamRow): PlatformTeam {
   return {
     id: row.id,
-    name: row.name,
+    title: row.name,
     memberCount: row.member_count,
     ownerName: row.owner_name,
     logsEnabled: row.logs_enabled,
-    logsDeletionScheduledAt: row.purge_after ? new Date(row.purge_after).toISOString() : null,
-    lastLogAt: row.last_log_at ? new Date(row.last_log_at).toISOString() : null,
-    createdAt: new Date(row.created_at).toISOString(),
+    logsDeletionScheduledAt: isoTimestampOrNull(row.purge_after),
+    lastLogAt: isoTimestampOrNull(row.last_log_at),
+    createdAt: isoTimestamp(row.created_at),
   };
 }

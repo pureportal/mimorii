@@ -1,9 +1,9 @@
-import type { GlobalAuditEventSummary } from "@mimorii/contracts";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ClipboardList } from "lucide-react";
 import { ErrorState, LoadingState } from "../page-state";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader } from "../ui/card";
+import type { PlatformAuditEventsPage } from "../../api/client";
 import { api } from "../../lib/api";
 import { formatRelative } from "../../lib/format";
 
@@ -14,17 +14,14 @@ export function AdminAudit() {
     queryKey: ["global-admin", "audit"],
     initialPageParam: "",
     queryFn: ({ pageParam }) =>
-      api<GlobalAuditEventSummary[]>(
-        `/admin/audit?limit=${PAGE_SIZE}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""}`
+      api<PlatformAuditEventsPage>(
+        `/v1/platform-audit-events?limit=${PAGE_SIZE}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ""}`
       ),
-    getNextPageParam: (page) => {
-      const last = page.at(-1);
-      return page.length === PAGE_SIZE && last ? `${last.createdAt}|${last.id}` : undefined;
-    },
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   if (events.isLoading) return <LoadingState />;
   if (events.isError) return <ErrorState retry={() => void events.refetch()} />;
-  const rows = events.data?.pages.flat() ?? [];
+  const rows = events.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <Card>

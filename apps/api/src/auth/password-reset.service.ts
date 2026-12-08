@@ -1,4 +1,3 @@
-import type { AdminPasswordReset } from "@mimorii/contracts";
 import {
   BadRequestException,
   ForbiddenException,
@@ -13,6 +12,7 @@ import { AuditService } from "../common/audit.service.js";
 import { createSecret, hashPassword, hashSecret } from "../common/crypto.js";
 import { MailService } from "../common/mail.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
+import type { IssuedPasswordReset } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TwoFactorService, unwrapVerification, type Verification } from "./two-factor.service.js";
 
@@ -137,7 +137,7 @@ export class PasswordResetService {
     actorId: string,
     userId: string,
     sendEmail: boolean
-  ): Promise<AdminPasswordReset> {
+  ): Promise<IssuedPasswordReset> {
     if (actorId === userId) {
       throw new ForbiddenException("Change your own password in account settings");
     }

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AdminModule } from "../admin/admin.module.js";
 import { AppIntegrationsModule } from "../app-integrations/app-integrations.module.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { AgentsModule } from "../agents/agents.module.js";
@@ -20,6 +21,7 @@ import { PurePortalService } from "./pureportal.service.js";
 
 @Module({
   imports: [
+    AdminModule,
     AppIntegrationsModule,
     AuthModule,
     AgentsModule,

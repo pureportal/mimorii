@@ -144,24 +144,6 @@ export const logAlertPendingSeconds = [0, 60, 120, 300, 600, 900, 1_800, 3_600] 
 
 export const logAlertStates = ["normal", "pending", "firing", "paused"] as const;
 
-export interface GlobalAdminTeamSummary {
-  id: string;
-  name: string;
-  memberCount: number;
-  ownerName: string | null;
-  logsEnabled: boolean;
-  logsDeletionScheduledAt: string | null;
-  lastLogAt: string | null;
-  createdAt: string;
-}
-
-export interface GlobalAdminTeamsPage {
-  teams: GlobalAdminTeamSummary[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
 export const logSavedSearchLimits = { name: 80, perTeam: 100 } as const;
 
 export interface LogSavedSearch {

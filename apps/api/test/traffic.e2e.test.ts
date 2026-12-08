@@ -63,9 +63,9 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     const authorization = `Bearer ${owner.accessToken}`;
     const teamId = owner.teams[0]!.id;
     await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", `Bearer ${admin.accessToken}`)
-      .send({ enabled: true })
+      .send({ logsEnabled: true })
       .expect(200);
 
     const machdoch = await request(server)

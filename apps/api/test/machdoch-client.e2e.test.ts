@@ -124,9 +124,9 @@ describe.skipIf(!databaseConfigured)("Machdoch MCP client", () => {
     await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
     const adminSession = await signIn(app, administratorEmail, "SecurePassword123");
     await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", `Bearer ${adminSession.accessToken}`)
-      .send({ enabled: true })
+      .send({ logsEnabled: true })
       .expect(200);
     const target = await request(server)
       .post("/api/v1/resources")

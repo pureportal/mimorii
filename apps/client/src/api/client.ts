@@ -110,6 +110,20 @@ export type TwoFactorReplacement =
   operations["start_two_factor_replacement"]["responses"][200]["content"]["application/json"];
 export type PasswordResetInspection =
   operations["inspect_password_reset"]["responses"][200]["content"]["application/json"];
+export type PlatformStatistics =
+  operations["get_platform_statistics"]["responses"][200]["content"]["application/json"];
+export type PlatformUsersPage =
+  operations["list_platform_users"]["responses"][200]["content"]["application/json"];
+export type PlatformUser = PlatformUsersPage["items"][number];
+export type PlatformTeamsPage =
+  operations["list_platform_teams"]["responses"][200]["content"]["application/json"];
+export type PlatformTeam = PlatformTeamsPage["items"][number];
+export type PlatformSettings =
+  operations["get_platform_settings"]["responses"][200]["content"]["application/json"];
+export type PlatformAuditEventsPage =
+  operations["list_platform_audit_events"]["responses"][200]["content"]["application/json"];
+export type IssuedPasswordReset =
+  operations["issue_password_reset"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

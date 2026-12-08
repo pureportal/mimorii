@@ -1,5 +1,5 @@
-import type { GlobalAdminStatistics } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
+import type { PlatformStatistics } from "../api/client";
 import { AdminAudit } from "../components/admin/admin-audit";
 import { AdminSettings } from "../components/admin/admin-settings";
 import { AdminTeams } from "../components/admin/admin-teams";
@@ -23,7 +23,7 @@ const sections = [
 export function GlobalAdminPage({ section }: { section: PlatformSection }) {
   const statistics = useQuery({
     queryKey: ["global-admin", "statistics"],
-    queryFn: () => api<GlobalAdminStatistics>("/admin/statistics"),
+    queryFn: () => api<PlatformStatistics>("/v1/platform-statistics"),
     enabled: section === "overview",
   });
 
@@ -50,7 +50,7 @@ export function GlobalAdminPage({ section }: { section: PlatformSection }) {
   );
 }
 
-function PlatformOverview({ statistics }: { statistics: GlobalAdminStatistics }) {
+function PlatformOverview({ statistics }: { statistics: PlatformStatistics }) {
   const registrations30d = statistics.registrations.reduce((total, item) => total + item.count, 0);
   const cards = [
     {

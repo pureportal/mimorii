@@ -1,16 +1,16 @@
 import { Module } from "@nestjs/common";
+import { AuditModule } from "../audit/audit.module.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { LogsModule } from "../logs/logs.module.js";
 import { PlatformSettingsModule } from "../platform-settings/platform-settings.module.js";
-import { AdminController } from "./admin.controller.js";
+import { AdminRouter } from "./admin.router.js";
 import { AdminTeamsService } from "./admin-teams.service.js";
 import { AdminUsersService } from "./admin-users.service.js";
 import { AdminService } from "./admin.service.js";
-import { GlobalAdminGuard } from "./global-admin.guard.js";
 
 @Module({
-  imports: [AuthModule, LogsModule, PlatformSettingsModule],
-  controllers: [AdminController],
-  providers: [AdminService, AdminUsersService, AdminTeamsService, GlobalAdminGuard],
+  imports: [AuditModule, AuthModule, LogsModule, PlatformSettingsModule],
+  providers: [AdminService, AdminUsersService, AdminTeamsService, AdminRouter],
+  exports: [AdminRouter],
 })
 export class AdminModule {}

@@ -5,11 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { GlobalAdminUserSummary, GlobalAdminUsersPage } from "@mimorii/contracts";
 import { AuditService } from "../common/audit.service.js";
-import type { AuthenticatedUser } from "../common/rows.js";
+import { isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type { PlatformUser, PlatformUserStatus } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
-import type { UpdateGlobalUserAccessDto } from "./admin.dto.js";
 
 interface AdminUserRow {
   id: string;
@@ -31,7 +30,21 @@ interface AccessRow {
   disabled_at: string | null;
 }
 
-const userStatuses = new Set(["all", "enabled", "disabled", "administrators"]);
+interface AccessChange {
+  isGlobalAdmin: boolean;
+  disabled: boolean;
+  expectedIsGlobalAdmin: boolean;
+  expectedDisabled: boolean;
+}
+
+const userSelect = `SELECT u.id, u.email, u.name, u.is_global_admin, u.disabled_at,
+  u.last_signed_in_at, u.created_at, u.updated_at,
+  (SELECT tf.enabled_at FROM user_two_factor tf WHERE tf.user_id = u.id) AS two_factor_enabled_at,
+  COUNT(DISTINCT tm.team_id) AS team_count,
+  COUNT(DISTINCT at.id) AS api_token_count
+  FROM users u
+  LEFT JOIN team_members tm ON tm.user_id = u.id
+  LEFT JOIN api_tokens at ON at.user_id = u.id`;
 
 @Injectable()
 export class AdminUsersService {
@@ -40,18 +53,21 @@ export class AdminUsersService {
     private readonly audit: AuditService
   ) {}
 
+  async isGlobalAdmin(userId: string): Promise<boolean> {
+    const row = await this.database.get<{ is_global_admin: boolean }>(
+      "SELECT is_global_admin FROM users WHERE id = ? AND disabled_at IS NULL",
+      userId
+    );
+    return row?.is_global_admin === true;
+  }
+
   async list(options: {
-    search?: string;
-    status?: string;
-    limit?: string;
-    offset?: string;
-  }): Promise<GlobalAdminUsersPage> {
-    const search = options.search?.trim() ?? "";
-    if (search.length > 100) throw new BadRequestException("Search is too long");
-    const status = options.status ?? "all";
-    if (!userStatuses.has(status)) throw new BadRequestException("Account status is invalid");
-    const limit = this.boundedInteger(options.limit, 50, 1, 100, "Limit");
-    const offset = this.boundedInteger(options.offset, 0, 0, 1_000_000, "Offset");
+    search: string | undefined;
+    status: PlatformUserStatus;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: PlatformUser[]; total: number }> {
+    const { search, status, limit, offset } = options;
     const clauses: string[] = [];
     const parameters: Array<string | number> = [];
     if (search) {
@@ -67,16 +83,7 @@ export class AdminUsersService {
       ...parameters
     ))!.count;
     const rows = await this.database.all<AdminUserRow>(
-      `SELECT u.id, u.email, u.name, u.is_global_admin, u.disabled_at,
-       u.last_signed_in_at, u.created_at, u.updated_at,
-       (SELECT tf.enabled_at FROM user_two_factor tf WHERE tf.user_id = u.id)
-         AS two_factor_enabled_at,
-       COUNT(DISTINCT tm.team_id) AS team_count,
-       COUNT(DISTINCT at.id) AS api_token_count
-       FROM users u
-       LEFT JOIN team_members tm ON tm.user_id = u.id
-       LEFT JOIN api_tokens at ON at.user_id = u.id
-       ${where}
+      `${userSelect} ${where}
        GROUP BY u.id
        ORDER BY LOWER(u.name), LOWER(u.email), u.id
        LIMIT ? OFFSET ?`,
@@ -84,14 +91,14 @@ export class AdminUsersService {
       limit,
       offset
     );
-    return { users: rows.map((row) => this.map(row)), total, limit, offset };
+    return { items: rows.map((row) => this.map(row)), total };
   }
 
   async updateAccess(
-    actor: AuthenticatedUser,
+    actorId: string,
     targetId: string,
-    input: UpdateGlobalUserAccessDto
-  ): Promise<GlobalAdminUserSummary> {
+    input: AccessChange
+  ): Promise<PlatformUser> {
     await this.database.transaction(async () => {
       await this.database.get(
         "SELECT pg_advisory_xact_lock(hashtext(?))",
@@ -112,7 +119,7 @@ export class AdminUsersService {
       if (target.is_global_admin === input.isGlobalAdmin && disabled === input.disabled) {
         throw new BadRequestException("Account access is unchanged");
       }
-      if (target.id === actor.id && (!input.isGlobalAdmin || input.disabled)) {
+      if (target.id === actorId && (!input.isGlobalAdmin || input.disabled)) {
         throw new ForbiddenException("You cannot remove your own administrator access");
       }
       if (
@@ -137,7 +144,7 @@ export class AdminUsersService {
         await this.database.run("DELETE FROM api_tokens WHERE user_id = ?", target.id);
       }
       await this.audit.record({
-        userId: actor.id,
+        userId: actorId,
         action: "global_admin.user_access_updated",
         subjectType: "user",
         subjectId: targetId,
@@ -199,18 +206,9 @@ export class AdminUsersService {
     });
   }
 
-  private async get(id: string): Promise<GlobalAdminUserSummary> {
+  private async get(id: string): Promise<PlatformUser> {
     const row = await this.database.get<AdminUserRow>(
-      `SELECT u.id, u.email, u.name, u.is_global_admin, u.disabled_at,
-       u.last_signed_in_at, u.created_at, u.updated_at,
-       (SELECT tf.enabled_at FROM user_two_factor tf WHERE tf.user_id = u.id)
-         AS two_factor_enabled_at,
-       COUNT(DISTINCT tm.team_id) AS team_count,
-       COUNT(DISTINCT at.id) AS api_token_count
-       FROM users u
-       LEFT JOIN team_members tm ON tm.user_id = u.id
-       LEFT JOIN api_tokens at ON at.user_id = u.id
-       WHERE u.id = ? GROUP BY u.id`,
+      `${userSelect} WHERE u.id = ? GROUP BY u.id`,
       id
     );
     if (!row) throw new NotFoundException("User not found");
@@ -224,34 +222,19 @@ export class AdminUsersService {
     ))!.count;
   }
 
-  private boundedInteger(
-    value: string | undefined,
-    fallback: number,
-    minimum: number,
-    maximum: number,
-    label: string
-  ): number {
-    if (value === undefined) return fallback;
-    const parsed = Number(value);
-    if (!Number.isInteger(parsed) || parsed < minimum || parsed > maximum) {
-      throw new BadRequestException(`${label} is invalid`);
-    }
-    return parsed;
-  }
-
-  private map(row: AdminUserRow): GlobalAdminUserSummary {
+  private map(row: AdminUserRow): PlatformUser {
     return {
       id: row.id,
       email: row.email,
       name: row.name,
       isGlobalAdmin: row.is_global_admin,
-      disabledAt: row.disabled_at,
-      lastSignedInAt: row.last_signed_in_at,
-      twoFactorEnabledAt: row.two_factor_enabled_at,
+      disabledAt: isoTimestampOrNull(row.disabled_at),
+      lastSignedInAt: isoTimestampOrNull(row.last_signed_in_at),
+      twoFactorEnabledAt: isoTimestampOrNull(row.two_factor_enabled_at),
       teamCount: row.team_count,
       apiTokenCount: row.api_token_count,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
     };
   }
 }

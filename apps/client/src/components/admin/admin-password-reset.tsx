@@ -1,7 +1,7 @@
-import type { AdminPasswordReset } from "@mimorii/contracts";
 import { Copy, Link2, Mail } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { IssuedPasswordReset } from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import { Button } from "../ui/button";
@@ -9,7 +9,7 @@ import { FieldError } from "../ui/field";
 import { Input } from "../ui/input";
 
 export function AdminPasswordResetSection({ userId }: { userId: string }) {
-  const [issued, setIssued] = useState<AdminPasswordReset | null>(null);
+  const [issued, setIssued] = useState<IssuedPasswordReset | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -17,7 +17,7 @@ export function AdminPasswordResetSection({ userId }: { userId: string }) {
     setBusy(true);
     setError("");
     try {
-      const result = await api<AdminPasswordReset>(`/admin/users/${userId}/password-reset`, {
+      const result = await api<IssuedPasswordReset>(`/v1/platform-users/${userId}/password-reset`, {
         method: "POST",
         ...jsonBody({ sendEmail }),
       });

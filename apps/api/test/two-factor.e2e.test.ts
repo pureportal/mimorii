@@ -313,26 +313,26 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
       .expect(200);
 
     await request(app.getHttpServer())
-      .get(`/api/admin/users?search=${encodeURIComponent(targetEmail)}`)
+      .get(`/api/v1/platform-users?search=${encodeURIComponent(targetEmail)}`)
       .set("authorization", adminAuthorization)
       .expect(200)
-      .expect(({ body }) => expect(body.users[0].twoFactorEnabledAt).toEqual(expect.any(String)));
+      .expect(({ body }) => expect(body.items[0].twoFactorEnabledAt).toEqual(expect.any(String)));
     await request(app.getHttpServer())
-      .delete(`/api/admin/users/${adminSession.user.id}/two-factor`)
+      .delete(`/api/v1/platform-users/${adminSession.user.id}/two-factor`)
       .set("authorization", adminAuthorization)
       .expect(403);
     await request(app.getHttpServer())
-      .delete(`/api/admin/users/${target.user.id}/two-factor`)
+      .delete(`/api/v1/platform-users/${target.user.id}/two-factor`)
       .set("authorization", `Bearer ${target.accessToken}`)
       .expect(403);
     await request(app.getHttpServer())
-      .delete(`/api/admin/users/${target.user.id}/two-factor`)
+      .delete(`/api/v1/platform-users/${target.user.id}/two-factor`)
       .set("authorization", adminAuthorization)
       .expect(204);
     await request(app.getHttpServer())
-      .delete(`/api/admin/users/${target.user.id}/two-factor`)
+      .delete(`/api/v1/platform-users/${target.user.id}/two-factor`)
       .set("authorization", adminAuthorization)
-      .expect(400);
+      .expect(422);
 
     await request(app.getHttpServer())
       .get("/api/v1/me")

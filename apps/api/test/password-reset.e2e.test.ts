@@ -67,18 +67,18 @@ describe.skipIf(!databaseConfigured)("Password reset", () => {
       .expect(503);
     expect(unavailable.body.detail).toContain("Ask an administrator");
     await request(server)
-      .post(`/api/admin/users/${administrator.user.id}/password-reset`)
+      .post(`/api/v1/platform-users/${administrator.user.id}/password-reset`)
       .set("authorization", admin)
       .send({ sendEmail: false })
       .expect(403);
     await request(server)
-      .post(`/api/admin/users/${account.user.id}/password-reset`)
+      .post(`/api/v1/platform-users/${account.user.id}/password-reset`)
       .set("authorization", admin)
       .send({ sendEmail: true })
       .expect(503);
 
     const issued = await request(server)
-      .post(`/api/admin/users/${account.user.id}/password-reset`)
+      .post(`/api/v1/platform-users/${account.user.id}/password-reset`)
       .set("authorization", admin)
       .send({ sendEmail: false })
       .expect(200);

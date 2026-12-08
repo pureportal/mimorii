@@ -67,22 +67,22 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .send({ teamId, title: "Web" })
       .expect(403);
     await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", ownerAuthorization)
-      .send({ enabled: true })
+      .send({ logsEnabled: true })
       .expect(403);
 
     const listed = await request(server)
-      .get(`/api/admin/teams?search=${teamId}`)
+      .get(`/api/v1/platform-teams?search=${teamId}`)
       .set("authorization", admin)
       .expect(200);
-    expect(listed.body.teams).toEqual([
+    expect(listed.body.items).toEqual([
       expect.objectContaining({ id: teamId, logsEnabled: false, memberCount: 1 }),
     ]);
     const enabled = await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", admin)
-      .send({ enabled: true })
+      .send({ logsEnabled: true })
       .expect(200);
     expect(enabled.body).toMatchObject({ logsEnabled: true, logsDeletionScheduledAt: null });
     const identity = await request(server)
@@ -460,14 +460,14 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     ))!.count;
     expect(stored).toBe(13);
     await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", admin)
-      .send({ enabled: false })
+      .send({ logsEnabled: false })
       .expect(200);
     await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", admin)
-      .send({ enabled: true })
+      .send({ logsEnabled: true })
       .expect(200);
     const kept = await request(server)
       .get("/api/v1/log-entries")
@@ -477,9 +477,9 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(kept.body.items).toHaveLength(stored);
 
     const turnedOff = await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", admin)
-      .send({ enabled: false })
+      .send({ logsEnabled: false })
       .expect(200);
     const deletionAt = new Date(turnedOff.body.logsDeletionScheduledAt).getTime();
     expect(deletionAt - Date.now()).toBeGreaterThan(13.9 * 86_400_000);
@@ -515,10 +515,10 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     );
     expect(afterDeadline).toEqual({ entries: 0, streams: 0 });
     const purged = await request(server)
-      .get(`/api/admin/teams?search=${teamId}`)
+      .get(`/api/v1/platform-teams?search=${teamId}`)
       .set("authorization", admin)
       .expect(200);
-    expect(purged.body.teams[0]).toMatchObject({
+    expect(purged.body.items[0]).toMatchObject({
       logsEnabled: false,
       logsDeletionScheduledAt: null,
       lastLogAt: null,
@@ -537,9 +537,9 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const teamId = owner.teams[0]!.id;
     const authorization = `Bearer ${owner.accessToken}`;
     await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", `Bearer ${adminSession.accessToken}`)
-      .send({ enabled: true })
+      .send({ logsEnabled: true })
       .expect(200);
 
     const settings = await request(server)
@@ -636,9 +636,9 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const teamId = owner.teams[0]!.id;
     const authorization = `Bearer ${owner.accessToken}`;
     await request(server)
-      .patch(`/api/admin/teams/${teamId}/logs`)
+      .patch(`/api/v1/platform-teams/${teamId}`)
       .set("authorization", `Bearer ${adminSession.accessToken}`)
-      .send({ enabled: true })
+      .send({ logsEnabled: true })
       .expect(200);
     const source = await request(server)
       .post("/api/v1/log-sources")

@@ -1,4 +1,3 @@
-import type { GlobalAdminUsersPage, GlobalAdminUserSummary } from "@mimorii/contracts";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Search, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -11,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader } from "../ui/dialog";
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Input, Select } from "../ui/input";
 import { AdminPasswordResetSection } from "./admin-password-reset";
+import type { PlatformUser, PlatformUsersPage } from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { formatCount, formatRelative } from "../../lib/format";
@@ -23,26 +23,22 @@ export function AdminUsers() {
   const [draftSearch, setDraftSearch] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
-  const [selected, setSelected] = useState<GlobalAdminUserSummary | null>(null);
-  const [revokeUser, setRevokeUser] = useState<GlobalAdminUserSummary | null>(null);
+  const [selected, setSelected] = useState<PlatformUser | null>(null);
+  const [revokeUser, setRevokeUser] = useState<PlatformUser | null>(null);
   const [revoking, setRevoking] = useState(false);
   const users = useInfiniteQuery({
     queryKey: ["global-admin", "users", search, status],
-    initialPageParam: 0,
+    initialPageParam: "",
     queryFn: ({ pageParam }) => {
-      const query = new URLSearchParams({
-        limit: String(PAGE_SIZE),
-        offset: String(pageParam),
-        status,
-      });
+      const query = new URLSearchParams({ limit: String(PAGE_SIZE), status });
+      if (pageParam) query.set("cursor", pageParam);
       if (search) query.set("search", search);
-      return api<GlobalAdminUsersPage>(`/admin/users?${query}`);
+      return api<PlatformUsersPage>(`/v1/platform-users?${query}`);
     },
-    getNextPageParam: (page) =>
-      page.offset + page.limit < page.total ? page.offset + page.limit : undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
-  const rows = users.data?.pages.flatMap((page) => page.users) ?? [];
-  const total = users.data?.pages[0]?.total ?? 0;
+  const rows = users.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = users.data?.pages[0]?.totalCount ?? 0;
 
   if (users.isLoading) return <LoadingState />;
   if (users.isError) return <ErrorState retry={() => void users.refetch()} />;
@@ -52,10 +48,10 @@ export function AdminUsers() {
     setSearch(draftSearch.trim());
   }
 
-  async function revokeSessions(user: GlobalAdminUserSummary) {
+  async function revokeSessions(user: PlatformUser) {
     setRevoking(true);
     try {
-      await api(`/admin/users/${user.id}/revoke-sessions`, { method: "POST" });
+      await api(`/v1/platform-users/${user.id}/revoke-sessions`, { method: "POST" });
       await queryClient.invalidateQueries({ queryKey: ["global-admin", "users"] });
       toast.success("Sessions revoked");
     } catch (error) {
@@ -264,7 +260,7 @@ export function AdminUsers() {
   );
 }
 
-function TwoFactorState({ user }: { user: GlobalAdminUserSummary }) {
+function TwoFactorState({ user }: { user: PlatformUser }) {
   return user.twoFactorEnabledAt ? (
     <span className="text-success-strong">Enabled</span>
   ) : (
@@ -279,7 +275,7 @@ function AccessDialog({
   onOpenChange,
   onSaved,
 }: {
-  user: GlobalAdminUserSummary;
+  user: PlatformUser;
   self: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -296,7 +292,7 @@ function AccessDialog({
     setBusy(true);
     setError("");
     try {
-      await api(`/admin/users/${user.id}/two-factor`, { method: "DELETE" });
+      await api(`/v1/platform-users/${user.id}/two-factor`, { method: "DELETE" });
       await onSaved();
       toast.success("Two-factor authentication reset");
     } catch (cause) {
@@ -313,7 +309,7 @@ function AccessDialog({
     setBusy(true);
     setError("");
     try {
-      await api(`/admin/users/${user.id}/access`, {
+      await api(`/v1/platform-users/${user.id}`, {
         method: "PATCH",
         ...jsonBody({
           isGlobalAdmin,

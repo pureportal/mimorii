@@ -1,4 +1,3 @@
-import type { PlatformSettings } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -6,12 +5,13 @@ import { ErrorState, LoadingState } from "../page-state";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader } from "../ui/card";
 import { FieldError } from "../ui/field";
+import type { PlatformSettings } from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 
 export function AdminSettings() {
   const settings = useQuery({
     queryKey: ["global-admin", "settings"],
-    queryFn: () => api<PlatformSettings>("/admin/settings"),
+    queryFn: () => api<PlatformSettings>("/v1/platform-settings"),
   });
   if (settings.isLoading) return <LoadingState />;
   if (settings.isError) return <ErrorState retry={() => void settings.refetch()} />;
@@ -29,7 +29,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
     setBusy(true);
     setError("");
     try {
-      const updated = await api<PlatformSettings>("/admin/settings", {
+      const updated = await api<PlatformSettings>("/v1/platform-settings", {
         method: "PATCH",
         ...jsonBody({
           registrationEnabled,

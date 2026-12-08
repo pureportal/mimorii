@@ -4,7 +4,6 @@ export * from "./dashboard-items.js";
 export * from "./log-query.js";
 export * from "./logs.js";
 export * from "./notification-conditions.js";
-export * from "./password-reset.js";
 export * from "./snake-case.js";
 export * from "./traffic.js";
 export * from "./webhooks.js";
@@ -233,48 +232,6 @@ export type NotificationEndpointPlatform = (typeof notificationEndpointPlatforms
 export const imageAssetMimeTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 export const imageAssetMaxBytes = 5 * 1024 * 1024;
 export const imageAssetMaxDimension = 4096;
-
-export interface GlobalAdminUserSummary {
-  id: string;
-  email: string;
-  name: string;
-  isGlobalAdmin: boolean;
-  disabledAt: string | null;
-  lastSignedInAt: string | null;
-  twoFactorEnabledAt: string | null;
-  teamCount: number;
-  apiTokenCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface GlobalAdminUsersPage {
-  users: GlobalAdminUserSummary[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-export interface GlobalAdminStatistics {
-  totalUsers: number;
-  enabledUsers: number;
-  disabledUsers: number;
-  globalAdministrators: number;
-  signedInUsers30d: number;
-  teams: number;
-  resources: number;
-  checks: number;
-  openIncidents: number;
-  registrations: Array<{ date: string; count: number }>;
-}
-
-export interface PlatformSettings {
-  registrationEnabled: boolean;
-  revision: number;
-  updatedAt: string;
-}
-
-export type GlobalAuditEventSummary = AuditEventSummary;
 
 export interface HttpCheckTarget {
   url: string;
@@ -690,16 +647,6 @@ export interface AnalyticsReport {
     availabilityPercent: number | null;
     averageLatencyMs: number | null;
   }>;
-}
-
-export interface AuditEventSummary {
-  id: string;
-  action: string;
-  subjectType: string;
-  subjectId: string | null;
-  metadata: Record<string, unknown>;
-  actorName: string | null;
-  createdAt: string;
 }
 
 export interface AgentEnrollment {

@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from "@nestjs/common";
-import type { PlatformSettings } from "@mimorii/contracts";
 import { AuditService } from "../common/audit.service.js";
+import { isoTimestamp } from "../common/entity-links.js";
+import type { PlatformSettings } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
 
 interface PlatformSettingsRow {
@@ -67,7 +68,7 @@ export class PlatformSettingsService {
     return {
       registrationEnabled: row.registration_enabled,
       revision: row.revision,
-      updatedAt: row.updated_at,
+      updatedAt: isoTimestamp(row.updated_at),
     };
   }
 }
