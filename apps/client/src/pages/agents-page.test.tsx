@@ -1,64 +1,48 @@
-import type { AgentSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { createAgentEnrollmentCode, parseAgentEnrollmentCode } from "../lib/agent-enrollment";
 import { AgentsPage } from "./agents-page";
+import { agentsPath, testAgent } from "../test/agents";
 import { page } from "../test/checks";
 import { resourcesPath, testResource } from "../test/resources";
 
-const { apiMock, v1Mock, useAuthMock, writeTextMock } = vi.hoisted(() => ({
-  apiMock: vi.fn(),
+const { v1Mock, useAuthMock, writeTextMock } = vi.hoisted(() => ({
   v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
   writeTextMock: vi.fn(),
 }));
 
 vi.mock("../lib/api", async () => ({
-  api: apiMock,
-  jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
   ...(await import("../test/v1-api")).v1Api(v1Mock),
   getServerUrl: () => "https://monitor.example",
 }));
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
-const warehouseRelay: AgentSummary = {
-  id: "agent-1",
-  resourceId: "agent-1",
-  resourceName: "Warehouse relay",
-  teamId: "team-1",
-  kind: "desktop",
-  collectionIntervalSeconds: 30,
-  status: "online",
-  platform: "Linux",
-  version: "0.1.0",
-  lastSeenAt: "2026-08-13T08:00:00.000Z",
-  capabilities: [],
-  deviceStatus: null,
-  createdAt: "2026-08-13T07:00:00.000Z",
-};
+const warehouseRelay = testAgent("agent-1", "Warehouse relay");
 
-const fieldPhone: AgentSummary = {
-  id: "22222222-2222-4222-8222-222222222222",
-  resourceId: "22222222-2222-4222-8222-222222222222",
-  resourceName: "Field phone",
-  teamId: "team-1",
+const fieldPhone = testAgent("22222222-2222-4222-8222-222222222222", "Field phone", {
   kind: "mobile",
   collectionIntervalSeconds: 900,
   status: "offline",
   platform: "Android 16",
   version: "1.0.0",
-  lastSeenAt: "2026-08-13T08:00:00.000Z",
-  capabilities: ["device-status"],
-  deviceStatus: null,
-  createdAt: "2026-08-13T07:00:00.000Z",
-};
+  capabilities: ["device_status"],
+});
+
+function created(agent: typeof warehouseRelay, enrollmentKey: string) {
+  return { agent, enrollmentKey };
+}
+
+function createRequest() {
+  return v1Mock.mock.calls.find(([method, path]) => method === "POST" && path === "/agents")?.[2];
+}
 
 describe("AgentsPage confirmations", () => {
   beforeEach(() => {
-    apiMock.mockReset();
+    v1Mock.mockReset();
     useAuthMock.mockReset();
     writeTextMock.mockReset();
     Object.defineProperty(navigator, "clipboard", {
@@ -87,17 +71,11 @@ describe("AgentsPage confirmations", () => {
   afterEach(cleanup);
 
   it("identifies a connected agent that only runs checks", async () => {
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/agents") {
-        return Promise.resolve([
-          {
-            ...warehouseRelay,
-            platform: null,
-            capabilities: ["http", "tcp", "dns"],
-          },
-        ]);
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === agentsPath) {
+        return page([{ ...warehouseRelay, platform: null, capabilities: ["http", "tcp", "dns"] }]);
       }
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -107,11 +85,10 @@ describe("AgentsPage confirmations", () => {
 
   it("confirms relay key rotation and locks the action while it runs", async () => {
     const rotation = deferred<{ enrollmentKey: string }>();
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/agents") return Promise.resolve([warehouseRelay]);
-      if (path.endsWith("/snapshots?limit=100")) return Promise.resolve([]);
-      if (path.endsWith("/rotate-key")) return rotation.promise;
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === agentsPath) return page([warehouseRelay]);
+      if (method === "POST" && path === "/agents/agent-1/rotate-key") return rotation.promise;
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -126,10 +103,7 @@ describe("AgentsPage confirmations", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(apiMock).not.toHaveBeenCalledWith(
-      "/teams/team-1/agents/agent-1/rotate-key",
-      expect.anything()
-    );
+    expect(v1Mock).not.toHaveBeenCalledWith("POST", "/agents/agent-1/rotate-key", undefined);
 
     fireEvent.click(rotate);
     fireEvent.click(screen.getByRole("button", { name: "Rotate key" }));
@@ -147,18 +121,17 @@ describe("AgentsPage confirmations", () => {
 
   it("renames an agent and saves its collection interval", async () => {
     let currentAgent = warehouseRelay;
-    apiMock.mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/teams/team-1/agents") return Promise.resolve([currentAgent]);
-      if (path.endsWith("/snapshots?limit=100")) return Promise.resolve([]);
-      if (path === "/teams/team-1/agents/agent-1" && options?.method === "PATCH") {
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === agentsPath) return page([currentAgent]);
+      if (method === "PATCH" && path === "/agents/agent-1") {
         currentAgent = {
           ...warehouseRelay,
-          resourceName: "Production relay",
+          title: "Production relay",
           collectionIntervalSeconds: 45,
         };
-        return Promise.resolve(currentAgent);
+        return currentAgent;
       }
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -172,23 +145,21 @@ describe("AgentsPage confirmations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
-      expect(apiMock).toHaveBeenCalledWith("/teams/team-1/agents/agent-1", {
-        method: "PATCH",
-        body: JSON.stringify({ name: "Production relay", collectionIntervalSeconds: 45 }),
+      expect(v1Mock).toHaveBeenCalledWith("PATCH", "/agents/agent-1", {
+        title: "Production relay",
+        collectionIntervalSeconds: 45,
       })
     );
     expect(await screen.findByText("Production relay")).toBeVisible();
   });
 
   it("copies a complete enrollment code when rotating an Android key", async () => {
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/agents") return Promise.resolve([fieldPhone]);
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === agentsPath) return page([fieldPhone]);
       if (path.endsWith("/rotate-key")) {
-        return Promise.resolve({
-          enrollmentKey: "mim_agent_reconnected_mobile_agent_key_123456",
-        });
+        return { enrollmentKey: "mim_agent_reconnected_mobile_agent_key_123456" };
       }
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -205,12 +176,10 @@ describe("AgentsPage confirmations", () => {
 
   it("shows the Android enrollment code as both a QR code and copyable text", async () => {
     const enrollmentKey = `mim_agent_${"c".repeat(32)}`;
-    apiMock.mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/teams/team-1/agents" && options?.method === "POST") {
-        return Promise.resolve({ ...fieldPhone, enrollmentKey });
-      }
-      if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "POST" && path === "/agents") return created(fieldPhone, enrollmentKey);
+      if (path === agentsPath || path === resourcesPath) return page([]);
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -235,12 +204,10 @@ describe("AgentsPage confirmations", () => {
 
   it("copies the desktop enrollment command, server URL, and key separately", async () => {
     const enrollmentKey = `mim_agent_${"d".repeat(32)}`;
-    apiMock.mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/teams/team-1/agents" && options?.method === "POST") {
-        return Promise.resolve({ ...warehouseRelay, enrollmentKey });
-      }
-      if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "POST" && path === "/agents") return created(warehouseRelay, enrollmentKey);
+      if (path === agentsPath || path === resourcesPath) return page([]);
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -265,14 +232,11 @@ describe("AgentsPage confirmations", () => {
 
   it("attaches a replacement agent to an unassigned host resource", async () => {
     const enrollmentKey = `mim_agent_${"e".repeat(32)}`;
-    apiMock.mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/teams/team-1/agents" && options?.method === "POST") {
-        return Promise.resolve({ ...warehouseRelay, resourceName: "Homeserver", enrollmentKey });
-      }
-      if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
     v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "POST" && path === "/agents") {
+        return created({ ...warehouseRelay, title: "Homeserver" }, enrollmentKey);
+      }
+      if (path === agentsPath) return page([]);
       if (path === resourcesPath) {
         return page([
           testResource("11111111-1111-4111-8111-111111111111", "Homeserver", {
@@ -294,28 +258,22 @@ describe("AgentsPage confirmations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create agent" }));
 
     await screen.findByText("Connect agent");
-    const request = apiMock.mock.calls.find(
-      ([path, options]) => path === "/teams/team-1/agents" && options?.method === "POST"
-    );
-    expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({
+    expect(createRequest()).toMatchObject({
+      teamId: "team-1",
       resourceId: "11111111-1111-4111-8111-111111111111",
       kind: "desktop",
       platform: "linux",
     });
-    expect(JSON.parse(String(request?.[1]?.body))).not.toHaveProperty("name");
+    expect(createRequest()).not.toHaveProperty("title");
   });
 
   it("submits the selected desktop platform", async () => {
-    apiMock.mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/teams/team-1/agents" && options?.method === "POST") {
-        return Promise.resolve({
-          ...warehouseRelay,
-          platform: "windows",
-          enrollmentKey: `mim_agent_${"d".repeat(32)}`,
-        });
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (method === "POST" && path === "/agents") {
+        return created({ ...warehouseRelay, platform: "windows" }, `mim_agent_${"d".repeat(32)}`);
       }
-      if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+      if (path === agentsPath || path === resourcesPath) return page([]);
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();
@@ -328,11 +286,8 @@ describe("AgentsPage confirmations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create agent" }));
 
     await screen.findByText("Connect agent");
-    const request = apiMock.mock.calls.find(
-      ([path, options]) => path === "/teams/team-1/agents" && options?.method === "POST"
-    );
-    expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({
-      name: "Windows server",
+    expect(createRequest()).toMatchObject({
+      title: "Windows server",
       kind: "desktop",
       platform: "windows",
     });

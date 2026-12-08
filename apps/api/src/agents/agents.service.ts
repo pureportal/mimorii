@@ -9,9 +9,9 @@ import {
   agentCapabilitiesByKind,
   mobileAgentCollectionInterval,
   hostMaintenanceDefaults,
+  snakeCase,
   type AgentHeartbeatResponse,
   type AgentPollResponse,
-  type AgentSummary,
   type AgentTask,
   type CheckType,
   type AgentCapability,
@@ -30,16 +30,12 @@ import { AuditService } from "../common/audit.service.js";
 import { reconcileAgentRelationships } from "../common/agent-relationships.js";
 import { resolveAgentStatus } from "../common/agent-status.js";
 import { createSecret, decryptConfiguration, hashSecret } from "../common/crypto.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type { Agent, AgentChanges, AgentSettings, HostSnapshotItem } from "../contract/agents.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import type { AuthenticatedAgent } from "./agent-auth.js";
-import type {
-  AgentHeartbeatDto,
-  AgentTaskResultDto,
-  CreateAgentDto,
-  HostSnapshotDto,
-  UpdateAgentDto,
-} from "./agents.dto.js";
+import type { AgentHeartbeatDto, AgentTaskResultDto, HostSnapshotDto } from "./agents.dto.js";
 import { ResultsService } from "../checks/results.service.js";
 import { TechnologiesService } from "../technologies/technologies.service.js";
 import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
@@ -58,6 +54,24 @@ interface AgentRow {
   last_seen_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+interface SnapshotRow {
+  id: string;
+  snapshot_json: string;
+  observed_at: string;
+}
+
+interface AgentListOptions {
+  kind?: AgentKind;
+  limit: number;
+  after?: { title: string; id: string } | null;
+}
+
+interface SnapshotListOptions {
+  limit: number;
+  after?: { observedAt: string; id: string } | null;
 }
 
 interface TaskRow {
@@ -118,13 +132,24 @@ export class AgentsService {
     private readonly images: ResourceImagesService
   ) {}
 
-  async list(userId: string, teamId: string): Promise<AgentSummary[]> {
+  async list(userId: string, teamId: string, options: AgentListOptions): Promise<Agent[]> {
     await this.access.require(userId, teamId, "viewer");
+    const clauses = ["a.team_id = ?", "a.revoked_at IS NULL"];
+    const parameters: Array<string | number> = [teamId];
+    if (options.kind) {
+      clauses.push("a.kind = ?");
+      parameters.push(options.kind);
+    }
+    if (options.after) {
+      clauses.push("(LOWER(r.name), a.id) > (LOWER(?), ?)");
+      parameters.push(options.after.title, options.after.id);
+    }
     const rows = await this.database.all<AgentRow>(
       `SELECT a.*, r.name AS resource_name FROM agents a
        JOIN resources r ON r.id = a.resource_id
-       WHERE a.team_id = ? AND a.revoked_at IS NULL ORDER BY LOWER(r.name)`,
-      teamId
+       WHERE ${clauses.join(" AND ")} ORDER BY LOWER(r.name), a.id LIMIT ?`,
+      ...parameters,
+      options.limit
     );
     const mobileStatuses = await this.mobileDeviceStatuses.latestByAgentIds(
       rows.filter((row) => row.kind === "mobile").map((row) => row.id)
@@ -132,7 +157,17 @@ export class AgentsService {
     return rows.map((row) => this.map(row, mobileStatuses.get(row.id) ?? null));
   }
 
-  async create(userId: string, teamId: string, input: CreateAgentDto) {
+  async get(userId: string, teamId: string, id: string): Promise<Agent> {
+    await this.access.require(userId, teamId, "viewer");
+    const row = await this.requireRow(teamId, id);
+    return this.map(row, row.kind === "mobile" ? await this.mobileDeviceStatuses.latest(id) : null);
+  }
+
+  async create(
+    userId: string,
+    teamId: string,
+    input: AgentSettings
+  ): Promise<{ agent: Agent; enrollmentKey: string }> {
     await this.access.require(userId, teamId, "admin");
     if (input.kind === "desktop" && !input.platform) {
       throw new BadRequestException("Desktop agent platform is required");
@@ -140,7 +175,7 @@ export class AgentsService {
     if (input.kind === "mobile" && input.platform) {
       throw new BadRequestException("Mobile agents do not use a desktop platform");
     }
-    if (!input.resourceId && !input.name?.trim()) {
+    if (!input.resourceId && !input.title?.trim()) {
       throw new BadRequestException("Agent name is required");
     }
     const id = randomUUID();
@@ -177,7 +212,7 @@ export class AgentsService {
            VALUES (?, ?, ?, ?, NULL, '[]', ?, ?)`,
           resourceId,
           teamId,
-          input.name!.trim(),
+          input.title!.trim(),
           input.kind === "mobile" ? "device" : "host",
           now,
           now
@@ -272,13 +307,13 @@ export class AgentsService {
         ...(input.resourceId ? { replacement: true } : {}),
       },
     });
-    return { ...this.map(await this.requireRow(teamId, id), null), enrollmentKey };
+    return { agent: this.map(await this.requireRow(teamId, id), null), enrollmentKey };
   }
 
-  async update(userId: string, teamId: string, id: string, input: UpdateAgentDto) {
+  async update(userId: string, teamId: string, id: string, input: AgentChanges): Promise<Agent> {
     await this.access.require(userId, teamId, "admin");
     const agent = await this.requireRow(teamId, id);
-    const name = typeof input.name === "string" ? input.name.trim() : agent.resource_name;
+    const name = typeof input.title === "string" ? input.title.trim() : agent.resource_name;
     const collectionIntervalSeconds =
       typeof input.collectionIntervalSeconds === "number"
         ? this.collectionInterval(agent.kind, input.collectionIntervalSeconds)
@@ -361,7 +396,12 @@ export class AgentsService {
     });
   }
 
-  async snapshots(userId: string, teamId: string, id: string, limit = 200) {
+  async snapshots(
+    userId: string,
+    teamId: string,
+    id: string,
+    options: SnapshotListOptions
+  ): Promise<HostSnapshotItem[]> {
     await this.access.require(userId, teamId, "viewer");
     const agent = await this.requireRow(teamId, id);
     if (agent.kind !== "desktop") {
@@ -369,22 +409,28 @@ export class AgentsService {
     }
     const capabilities = JSON.parse(agent.capabilities_json) as AgentCapability[];
     if (!capabilities.includes("host")) return [];
-    const rows = await this.database.all<{ snapshot_json: string }>(
-      `SELECT snapshot_json FROM host_snapshots WHERE agent_id = ?
-       ORDER BY observed_at DESC LIMIT ?`,
+    const after = options.after ? [options.after.observedAt, options.after.id] : [];
+    const rows = await this.database.all<SnapshotRow>(
+      `SELECT id, snapshot_json, observed_at FROM host_snapshots WHERE agent_id = ?
+       ${options.after ? "AND (observed_at, id) < (?::timestamptz, ?)" : ""}
+       ORDER BY observed_at DESC, id DESC LIMIT ?`,
       id,
-      Math.min(Math.max(limit, 1), 1_000)
+      ...after,
+      options.limit
     );
-    return rows.map((row) => JSON.parse(row.snapshot_json) as HostSnapshot);
-  }
-
-  async deviceStatus(userId: string, teamId: string, id: string) {
-    await this.access.require(userId, teamId, "viewer");
-    const agent = await this.requireRow(teamId, id);
-    if (agent.kind !== "mobile") {
-      throw new BadRequestException("Desktop agents do not submit mobile device status");
-    }
-    return this.mobileDeviceStatuses.latest(id);
+    return rows.map((row) => {
+      const {
+        snapshotId: _snapshotId,
+        observedAt: _observedAt,
+        ...snapshot
+      } = JSON.parse(row.snapshot_json) as HostSnapshot;
+      return {
+        ...snapshot,
+        id: row.id,
+        observedAt: isoTimestamp(row.observed_at),
+        uptimeSeconds: Math.floor(snapshot.uptimeSeconds),
+      };
+    });
   }
 
   async poll(agent: AuthenticatedAgent, limit = 25): Promise<AgentPollResponse> {
@@ -683,14 +729,16 @@ export class AgentsService {
     return row;
   }
 
-  private map(row: AgentRow, deviceStatus: MobileDeviceStatus | null): AgentSummary {
+  private map(row: AgentRow, deviceStatus: MobileDeviceStatus | null): Agent {
     return {
       id: row.id,
-      resourceId: row.resource_id,
-      resourceName: row.resource_name,
+      ...entityLinks("agent", row.id),
+      title: row.resource_name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       teamId: row.team_id,
+      resourceId: row.resource_id,
       kind: row.kind,
-      collectionIntervalSeconds: row.collection_interval_seconds,
       status: resolveAgentStatus({
         kind: row.kind,
         collectionIntervalSeconds: row.collection_interval_seconds,
@@ -698,10 +746,10 @@ export class AgentsService {
       }),
       platform: row.platform,
       version: row.version,
-      lastSeenAt: row.last_seen_at,
-      capabilities: JSON.parse(row.capabilities_json) as AgentCapability[],
-      deviceStatus,
-      createdAt: row.created_at,
+      lastSeenAt: isoTimestampOrNull(row.last_seen_at),
+      collectionIntervalSeconds: row.collection_interval_seconds,
+      capabilities: (JSON.parse(row.capabilities_json) as AgentCapability[]).map(snakeCase),
+      deviceStatus: deviceStatus && apiDeviceStatus(deviceStatus),
     };
   }
 
@@ -768,4 +816,15 @@ export class AgentsService {
       criticalPercent: 95,
     };
   }
+}
+
+function apiDeviceStatus({ schemaVersion: _schemaVersion, ...status }: MobileDeviceStatus) {
+  return {
+    ...status,
+    observedAt: isoTimestamp(status.observedAt),
+    battery: {
+      ...status.battery,
+      health: status.battery.health === null ? null : snakeCase(status.battery.health),
+    },
+  };
 }

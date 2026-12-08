@@ -1,5 +1,5 @@
-import type { AgentSummary, MonitorStatus } from "@mimorii/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { MonitorStatus } from "@mimorii/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -13,13 +13,13 @@ import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input, Select } from "../components/ui/input";
-import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
 import { formatRelative } from "../lib/format";
 import { monitorStatusAccents, monitorStatusPriority } from "../lib/monitor-status";
 import { resourceTypeLabel } from "../lib/resource-option-labels";
+import { useAgents } from "../api/agents";
 import { useResources, resourcesKey } from "../api/resources";
 import type { Resource } from "../api/client";
 
@@ -33,10 +33,7 @@ export function ResourcesPage() {
   const [sort, setSort] = useState<ResourceSort>("attention");
   const queryClient = useQueryClient();
   const resources = useResources(teamId, { refetchInterval: 30_000 });
-  const agents = useQuery({
-    queryKey: ["agents", teamId],
-    queryFn: () => api<AgentSummary[]>(`/teams/${teamId}/agents`),
-  });
+  const agents = useAgents(teamId);
   const open = searchParams.get("new") === "1";
   const searched = useMemo(() => {
     const query = search.trim().toLowerCase();

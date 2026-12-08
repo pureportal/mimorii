@@ -1,9 +1,9 @@
-import type { AgentSummary, CheckType } from "@mimorii/contracts";
+import type { CheckType } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { AppWindow, Boxes, Globe2, LoaderCircle, Waypoints } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { mimoriiApi, type CheckConfig, type WebsiteDiscovery } from "../api/client";
+import { mimoriiApi, type Agent, type CheckConfig, type WebsiteDiscovery } from "../api/client";
 import { cn } from "../lib/cn";
 import { formatInterval } from "../lib/format";
 import { AppSetupForm } from "./app-setup-form";
@@ -35,7 +35,7 @@ export function AddResourceDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   teamId: string;
-  agents: AgentSummary[];
+  agents: Agent[];
   onCreated: () => Promise<void>;
 }) {
   const [mode, setMode] = useState<SetupMode>("website");
@@ -298,7 +298,7 @@ export function AddResourceDialog({
                     <option value="">Mimorii</option>
                     {agents.map((agent) => (
                       <option key={agent.id} value={agent.id}>
-                        {agent.resourceName}
+                        {agent.title}
                       </option>
                     ))}
                   </Select>

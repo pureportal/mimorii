@@ -1,4 +1,3 @@
-import type { AgentSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -14,13 +13,13 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResourcesPage } from "./resources-page";
 import type { Resource, WebsiteDiscovery } from "../api/client";
+import { agentsPath, testAgent } from "../test/agents";
 import { page } from "../test/checks";
 import { resourcesPath, testResource } from "../test/resources";
 
 type FaviconRefresh = { status: "updated" | "queued"; imageUpdatedAt: string | null };
 
 const {
-  apiMock,
   v1Mock,
   apiBlobMock,
   createResourceMock,
@@ -30,7 +29,6 @@ const {
   successMock,
   errorMock,
 } = vi.hoisted(() => ({
-  apiMock: vi.fn(),
   v1Mock: vi.fn(),
   apiBlobMock: vi.fn(),
   createResourceMock: vi.fn(),
@@ -42,9 +40,7 @@ const {
 }));
 
 vi.mock("../lib/api", async () => ({
-  api: apiMock,
   apiBlob: apiBlobMock,
-  jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
   ...(await import("../test/v1-api")).v1Api(v1Mock),
 }));
 
@@ -56,21 +52,13 @@ vi.mock("sonner", () => ({ toast: { success: successMock, error: errorMock } }))
 
 const website = testResource("resource-1", "New website", { status: "pending", checksTotal: 1 });
 
-const agent: AgentSummary = {
-  id: "agent-1",
+const agent = testAgent("agent-1", "Internal agent", {
   resourceId: "agent-resource-1",
-  resourceName: "Internal agent",
-  teamId: "team-1",
-  kind: "desktop",
-  collectionIntervalSeconds: 30,
-  status: "online",
   platform: "linux",
   version: "11.9.0",
   lastSeenAt: website.createdAt,
   capabilities: ["http"],
-  deviceStatus: null,
-  createdAt: website.createdAt,
-};
+});
 
 const discovery: WebsiteDiscovery = {
   url: "https://website.test/status",
@@ -129,15 +117,12 @@ beforeEach(() => {
     static override revokeObjectURL = vi.fn();
   }
   vi.stubGlobal("URL", MockURL);
-  apiMock.mockImplementation(async (path: string) => {
-    if (path === "/teams/team-1/agents") return [agent];
-    throw new Error(`Unexpected API request: ${path}`);
-  });
   v1Mock.mockImplementation(async (method: string, path: string) => {
     if (method === "POST" && path === "/checks") {
       await createCheckMock();
       return { id: "check-1" };
     }
+    if (method === "GET" && path === agentsPath) return page([agent]);
     if (method === "GET" && path === resourcesPath) {
       return page(savedResource ? [{ ...savedResource }] : []);
     }

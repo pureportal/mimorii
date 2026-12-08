@@ -1,4 +1,4 @@
-import type { MobileDeviceStatus } from "@mimorii/contracts";
+import type { MobileDeviceStatus } from "../api/client";
 import { formatBytes } from "../lib/format";
 
 export function MobileDeviceStatusSummary({ status }: { status: MobileDeviceStatus }) {

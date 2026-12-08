@@ -1,13 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import {
-  agentCollectionInterval,
-  agentCapabilities,
-  agentKinds,
-  desktopAgentPlatforms,
-  imageAssetMaxBytes,
-  type AgentKind,
-  type DesktopAgentPlatform,
-} from "@mimorii/contracts";
+import { agentCapabilities, imageAssetMaxBytes } from "@mimorii/contracts";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -23,65 +15,11 @@ import {
   IsString,
   IsUUID,
   Length,
-  Matches,
   Max,
   Min,
   ValidateNested,
   ValidateIf,
 } from "class-validator";
-
-export class CreateAgentDto {
-  @ApiPropertyOptional({ minLength: 1, maxLength: 100 })
-  @ValidateIf((input: CreateAgentDto) => !input.resourceId)
-  @IsString()
-  @Length(1, 100)
-  @Matches(/\S/)
-  name?: string;
-
-  @ApiPropertyOptional({ format: "uuid" })
-  @IsOptional()
-  @IsUUID()
-  resourceId?: string;
-
-  @ApiProperty({ enum: agentKinds })
-  @IsIn(agentKinds)
-  kind!: AgentKind;
-
-  @ApiPropertyOptional({ enum: desktopAgentPlatforms })
-  @IsOptional()
-  @IsIn(desktopAgentPlatforms)
-  platform?: DesktopAgentPlatform;
-
-  @ApiPropertyOptional({
-    minimum: agentCollectionInterval.minimumSeconds,
-    maximum: agentCollectionInterval.maximumSeconds,
-    description: "Defaults to 30 seconds for desktop agents and 900 seconds for mobile agents.",
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(agentCollectionInterval.minimumSeconds)
-  @Max(agentCollectionInterval.maximumSeconds)
-  collectionIntervalSeconds?: number;
-}
-
-export class UpdateAgentDto {
-  @ApiPropertyOptional({ minLength: 1, maxLength: 100 })
-  @IsOptional()
-  @IsString()
-  @Length(1, 100)
-  @Matches(/\S/)
-  name?: string;
-
-  @ApiPropertyOptional({
-    minimum: agentCollectionInterval.minimumSeconds,
-    maximum: agentCollectionInterval.maximumSeconds,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(agentCollectionInterval.minimumSeconds)
-  @Max(agentCollectionInterval.maximumSeconds)
-  collectionIntervalSeconds?: number;
-}
 
 export class DiskSnapshotDto {
   @ApiProperty()

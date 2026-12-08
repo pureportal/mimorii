@@ -1,5 +1,6 @@
 import { generateOpenApiDocument } from "@pureportal/api";
 import { applicationVersion } from "../version.js";
+import { agentsContract } from "./agents.js";
 import { checksContract } from "./checks.js";
 import { heartbeatsContract } from "./heartbeats.js";
 import { incidentsContract } from "./incidents.js";
@@ -11,6 +12,7 @@ import { resourcesContract } from "./resources.js";
 export const TITLE = "Mimorii";
 
 export const contract = {
+  agents: agentsContract,
   checks: checksContract,
   heartbeats: heartbeatsContract,
   incidents: incidentsContract,

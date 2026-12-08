@@ -11,6 +11,7 @@ const OWNED_TABLES = {
   objective: "service_level_objectives",
   check: "checks",
   heartbeat: "heartbeat_monitors",
+  agent: "agents",
   resource: "resources",
   resource_alert: "resource_alert_rules",
 } as const;

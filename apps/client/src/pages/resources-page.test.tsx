@@ -3,18 +3,16 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { ResourcesPage } from "./resources-page";
+import { agentsPath } from "../test/agents";
 import { page } from "../test/checks";
 import { resourcesPath, testResource } from "../test/resources";
 
-const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
-  apiMock: vi.fn(),
+const { v1Mock, useAuthMock } = vi.hoisted(() => ({
   v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
 }));
 
 vi.mock("../lib/api", async () => ({
-  api: apiMock,
-  jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
   ...(await import("../test/v1-api")).v1Api(v1Mock),
 }));
 
@@ -22,12 +20,7 @@ vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
 describe("ResourcesPage add dialog", () => {
   beforeEach(() => {
-    apiMock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
     showResources([]);
   });
 
@@ -117,6 +110,7 @@ function renderPage(initialEntry = "/?new=1") {
 function showResources(resources: ReturnType<typeof testResource>[]) {
   v1Mock.mockImplementation((method: string, path: string) => {
     if (path === resourcesPath) return page(resources);
+    if (path === agentsPath) return page([]);
     throw new Error(`Unexpected API request: ${method} ${path}`);
   });
 }

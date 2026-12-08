@@ -833,22 +833,6 @@ export interface AuditEventSummary {
   createdAt: string;
 }
 
-export interface AgentSummary {
-  id: string;
-  resourceId: string;
-  resourceName: string;
-  teamId: string;
-  kind: AgentKind;
-  collectionIntervalSeconds: number;
-  status: AgentStatus;
-  platform: string | null;
-  version: string | null;
-  lastSeenAt: string | null;
-  capabilities: AgentCapability[];
-  deviceStatus: MobileDeviceStatus | null;
-  createdAt: string;
-}
-
 export interface AgentEnrollment {
   agentId: string;
   resourceId: string;

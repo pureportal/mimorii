@@ -2,10 +2,9 @@ import {
   agentCollectionInterval,
   mobileAgentCollectionInterval,
   type DesktopAgentPlatform,
-  type AgentSummary,
   type AgentKind,
 } from "@mimorii/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Copy, KeyRound, Pencil, Plus, Smartphone, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -20,7 +19,9 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
-import { api, getServerUrl, jsonBody } from "../lib/api";
+import { agentsKey, useAgents } from "../api/agents";
+import { mimoriiApi, type Agent } from "../api/client";
+import { getServerUrl } from "../lib/api";
 import { createAgentEnrollmentCode } from "../lib/agent-enrollment";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
@@ -29,23 +30,24 @@ import { formatRelative } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { useResources, resourcesKey } from "../api/resources";
 
-interface CreatedAgent extends AgentSummary {
+interface CreatedAgent {
+  kind: AgentKind;
   enrollmentKey: string;
 }
 
 interface AgentConfirmation {
   action: "rotate" | "revoke";
-  agent: AgentSummary;
+  agent: Agent;
 }
 
-const agentStatusLabels: Record<AgentSummary["status"], string> = {
+const agentStatusLabels: Record<Agent["status"], string> = {
   online: "Online",
   stale: "Reporting late",
   offline: "Offline",
   never: "Not connected",
 };
 
-function agentPlatform(agent: AgentSummary): string {
+function agentPlatform(agent: Agent): string {
   if (agent.deviceStatus) return agent.deviceStatus.device.model;
   if (agent.platform) return agent.platform;
   const runsNetworkChecks = agent.capabilities.some((capability) =>
@@ -60,27 +62,25 @@ export function AgentsPage() {
   const teamId = activeTeam!.id;
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
-  const [editingAgent, setEditingAgent] = useState<AgentSummary | null>(null);
+  const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [confirmation, setConfirmation] = useState<AgentConfirmation | null>(null);
   const [actionPending, setActionPending] = useState(false);
   useCreateIntent(true, () => setCreateOpen(true));
-  const agents = useQuery({
-    queryKey: ["agents", teamId],
-    queryFn: () => api<AgentSummary[]>(`/teams/${teamId}/agents`),
-    refetchInterval: 30_000,
-  });
+  const agents = useAgents(teamId, { refetchInterval: 30_000 });
   const refresh = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["agents", teamId] }),
+      queryClient.invalidateQueries({ queryKey: agentsKey }),
       queryClient.invalidateQueries({ queryKey: resourcesKey }),
     ]);
 
   if (agents.isLoading) return <LoadingState />;
   if (agents.isError) return <ErrorState retry={() => void agents.refetch()} />;
-  async function revoke(agent: AgentSummary) {
+  async function revoke(agent: Agent) {
     setActionPending(true);
     try {
-      await api(`/teams/${teamId}/agents/${agent.id}`, { method: "DELETE" });
+      await mimoriiApi().client.DELETE("/agents/{agentId}", {
+        params: { path: { agentId: agent.id } },
+      });
       await refresh();
       toast.success("Agent revoked");
     } catch (error) {
@@ -91,20 +91,17 @@ export function AgentsPage() {
     }
   }
 
-  async function rotate(agent: AgentSummary) {
+  async function rotate(agent: Agent) {
     setActionPending(true);
     try {
-      const result = await api<{ enrollmentKey: string }>(
-        `/teams/${teamId}/agents/${agent.id}/rotate-key`,
-        { method: "POST" }
-      );
+      const { data } = await mimoriiApi().client.POST("/agents/{agentId}/rotate-key", {
+        params: { path: { agentId: agent.id } },
+      });
+      const enrollmentKey = data?.enrollmentKey ?? "";
       const enrollment =
         agent.kind === "mobile"
-          ? createAgentEnrollmentCode({
-              serverUrl: getServerUrl(),
-              enrollmentKey: result.enrollmentKey,
-            })
-          : result.enrollmentKey;
+          ? createAgentEnrollmentCode({ serverUrl: getServerUrl(), enrollmentKey })
+          : enrollmentKey;
       try {
         await navigator.clipboard.writeText(enrollment);
         toast.success(agent.kind === "mobile" ? "New enrollment code copied" : "New key copied");
@@ -141,7 +138,7 @@ export function AgentsPage() {
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display font-bold">{agent.resourceName}</p>
+                    <p className="truncate font-display font-bold">{agent.title}</p>
                     <p className="mt-1 truncate text-xs text-muted">
                       {agentPlatform(agent)} ·{" "}
                       {agent.lastSeenAt
@@ -203,7 +200,6 @@ export function AgentsPage() {
       {editingAgent ? (
         <EditAgentDialog
           agent={editingAgent}
-          teamId={teamId}
           onOpenChange={(open) => {
             if (!open) setEditingAgent(null);
           }}
@@ -217,8 +213,8 @@ export function AgentsPage() {
         }}
         title={
           confirmation?.action === "rotate"
-            ? `Rotate ${confirmation.agent.resourceName}'s key?`
-            : `Revoke ${confirmation?.agent.resourceName ?? "agent"}?`
+            ? `Rotate ${confirmation.agent.title}'s key?`
+            : `Revoke ${confirmation?.agent.title ?? "agent"}?`
         }
         description={
           confirmation?.action === "rotate"
@@ -239,16 +235,14 @@ export function AgentsPage() {
 
 function EditAgentDialog({
   agent,
-  teamId,
   onOpenChange,
   onSaved,
 }: {
-  agent: AgentSummary;
-  teamId: string;
+  agent: Agent;
   onOpenChange: (open: boolean) => void;
   onSaved: () => Promise<unknown>;
 }) {
-  const [name, setName] = useState(agent.resourceName);
+  const [name, setName] = useState(agent.title);
   const [interval, setInterval] = useState(String(agent.collectionIntervalSeconds));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -259,9 +253,9 @@ function EditAgentDialog({
     setBusy(true);
     setError("");
     try {
-      await api(`/teams/${teamId}/agents/${agent.id}`, {
-        method: "PATCH",
-        ...jsonBody({ name, collectionIntervalSeconds: Number(interval) }),
+      await mimoriiApi().client.PATCH("/agents/{agentId}", {
+        params: { path: { agentId: agent.id } },
+        body: { title: name, collectionIntervalSeconds: Number(interval) },
       });
       await onSaved();
       toast.success("Agent saved");
@@ -364,16 +358,16 @@ function CreateAgentDialog({
     setBusy(true);
     setError("");
     try {
-      const agent = await api<CreatedAgent>(`/teams/${teamId}/agents`, {
-        method: "POST",
-        ...jsonBody({
-          ...(resourceId ? { resourceId } : { name }),
+      const { data } = await mimoriiApi().client.POST("/agents", {
+        body: {
+          teamId,
+          ...(resourceId ? { resourceId } : { title: name }),
           kind,
           ...(kind === "desktop" ? { platform } : {}),
           collectionIntervalSeconds: Number(interval),
-        }),
+        },
       });
-      setCreated(agent);
+      if (data) setCreated({ kind: data.agent.kind, enrollmentKey: data.enrollmentKey });
       await onCreated();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Agent could not be created");

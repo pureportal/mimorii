@@ -7,7 +7,7 @@ import { ResourceAlertsModule } from "../resource-alerts/resource-alerts.module.
 import { ResourcesModule } from "../resources/resources.module.js";
 import { AgentTransportController } from "./agent-transport.controller.js";
 import { AgentGuard } from "./agent.guard.js";
-import { AgentsController } from "./agents.controller.js";
+import { AgentsRouter } from "./agents.router.js";
 import { AgentsService } from "./agents.service.js";
 import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
 
@@ -20,8 +20,8 @@ import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
     TeamsModule,
     TechnologiesModule,
   ],
-  controllers: [AgentsController, AgentTransportController],
-  providers: [AgentsService, AgentGuard, MobileDeviceStatusService],
-  exports: [AgentsService],
+  controllers: [AgentTransportController],
+  providers: [AgentsService, AgentsRouter, AgentGuard, MobileDeviceStatusService],
+  exports: [AgentsService, AgentsRouter],
 })
 export class AgentsModule {}

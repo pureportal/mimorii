@@ -4,7 +4,6 @@ import {
   resourceAlertMetrics,
   resourceAlertOperators,
   snakeCase,
-  type AgentSummary,
   type TrafficSiteSummary,
 } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,12 +60,14 @@ import { resourceTypeLabel } from "../lib/resource-option-labels";
 import {
   collectPages,
   mimoriiApi,
+  type Agent,
   type Check,
   type Resource,
   type ResourceAlert,
 } from "../api/client";
 import { useCheckHistory, useChecks } from "../api/checks";
 import { heartbeatsKey, useHeartbeats } from "../api/heartbeats";
+import { useAgents } from "../api/agents";
 import { resourcesKey } from "../api/resources";
 
 type AlertMetric = ResourceAlert["metric"];
@@ -101,10 +102,7 @@ export function ResourceDetailPage() {
   });
   const checks = useChecks(teamId, { resourceId: id, refetchInterval: 30_000 });
   const heartbeats = useHeartbeats(teamId, { resourceId: id, refetchInterval: 30_000 });
-  const agents = useQuery({
-    queryKey: ["agents", teamId],
-    queryFn: () => api<AgentSummary[]>(`/teams/${teamId}/agents`),
-  });
+  const agents = useAgents(teamId);
   const activeCheckId =
     selectedCheckId ??
     (checks.data?.find((check) => !isValidityCheckType(check.type)) ?? checks.data?.[0])?.id ??
@@ -532,9 +530,9 @@ function percentage(used: number, total: number): string {
   return (total ? (used / total) * 100 : 0).toFixed(1);
 }
 
-function checkExecutionLabel(execution: Check["execution"], agents: AgentSummary[]): string {
+function checkExecutionLabel(execution: Check["execution"], agents: Agent[]): string {
   if (execution.kind === "direct") return "Direct";
-  return agents.find((agent) => agent.id === execution.agentId)?.resourceName ?? "Agent";
+  return agents.find((agent) => agent.id === execution.agentId)?.title ?? "Agent";
 }
 
 function HostMetric({

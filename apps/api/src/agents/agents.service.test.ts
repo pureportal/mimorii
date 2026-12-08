@@ -87,6 +87,7 @@ describe("AgentsService", () => {
             last_seen_at: null,
             revoked_at: null,
             created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
           })),
           transaction: async <T>(action: () => Promise<T>) => action(),
         } as unknown as DatabaseService,
@@ -99,7 +100,7 @@ describe("AgentsService", () => {
       );
 
       await service.create("user-1", "team-1", {
-        name: "Server",
+        title: "Server",
         kind: "desktop",
         platform,
       });
@@ -139,6 +140,7 @@ describe("AgentsService", () => {
                 last_seen_at: null,
                 revoked_at: null,
                 created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
               }
         ),
         transaction: async <T>(action: () => Promise<T>) => action(),
@@ -151,7 +153,7 @@ describe("AgentsService", () => {
       images
     );
 
-    await service.create("user-1", "team-1", { name: "Phone", kind: "mobile" });
+    await service.create("user-1", "team-1", { title: "Phone", kind: "mobile" });
 
     expect(run.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO checks"))).toBe(false);
     const alertMetrics = run.mock.calls
@@ -173,6 +175,7 @@ describe("AgentsService", () => {
       last_seen_at: "2026-08-13T08:00:00.000Z",
       revoked_at: null,
       created_at: "2026-08-13T07:00:00.000Z",
+      updated_at: "2026-08-13T07:00:00.000Z",
     } as const;
     const get = vi
       .fn()
@@ -196,7 +199,7 @@ describe("AgentsService", () => {
     );
 
     const response = await service.update("user-1", "team-1", "agent-1", {
-      name: "  Production relay  ",
+      title: "  Production relay  ",
     });
 
     expect(requireAccess).toHaveBeenCalledWith("user-1", "team-1", "admin");
@@ -216,7 +219,7 @@ describe("AgentsService", () => {
       subjectId: "agent-1",
       metadata: { name: "Production relay", collectionIntervalSeconds: 45 },
     });
-    expect(response.resourceName).toBe("Production relay");
+    expect(response.title).toBe("Production relay");
     expect(response.collectionIntervalSeconds).toBe(45);
   });
 
@@ -279,6 +282,7 @@ describe("AgentsService", () => {
               last_seen_at: "2026-08-15T10:30:00.000Z",
               revoked_at: null,
               created_at: "2026-08-15T09:00:00.000Z",
+              updated_at: "2026-08-15T09:00:00.000Z",
             },
           ]),
         } as unknown as DatabaseService,
@@ -290,7 +294,7 @@ describe("AgentsService", () => {
         images
       );
 
-      const response = await service.list("user-1", "team-1");
+      const response = await service.list("user-1", "team-1", { limit: 25 });
 
       expect(response[0]?.status).toBe("online");
     } finally {
@@ -642,6 +646,7 @@ describe("AgentsService", () => {
           last_seen_at: new Date().toISOString(),
           revoked_at: null,
           created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         })),
         all,
       } as unknown as DatabaseService,
@@ -653,7 +658,9 @@ describe("AgentsService", () => {
       images
     );
 
-    await expect(service.snapshots("user-1", "team-1", "agent-1")).resolves.toEqual([]);
+    await expect(service.snapshots("user-1", "team-1", "agent-1", { limit: 25 })).resolves.toEqual(
+      []
+    );
     expect(all).not.toHaveBeenCalled();
   });
 });
