@@ -927,6 +927,41 @@ export const guideTopics: readonly GuideTopic[] = [
     ],
   },
   {
+    id: "plan",
+    title: "Plan",
+    group: "workspace",
+    summary:
+      "The plan of this Mimorii installation and the features Plus adds for every team on it.",
+    to: appRoutes.plan,
+    exactPaths: [appRoutes.plan],
+    keywords: ["plus", "free", "upgrade", "subscription", "lifetime", "restore", "billing"],
+    navigationId: "plan",
+    sections: [
+      {
+        title: "Free and Plus",
+        items: [
+          "Free covers checks, agents, incidents, notifications, logs, traffic, one status page, and one team.",
+          "Plus adds more status pages with branding, service goals, maintenance windows, advanced routing, log alert rules, and more teams with an audit log.",
+          "Anything created on Plus stays readable and editable on Free; only creating more is locked.",
+        ],
+      },
+      {
+        title: "Buying",
+        items: [
+          "Global administrators upgrade, restore a purchase, manage the plan, or cancel a subscription.",
+        ],
+      },
+    ],
+    tour: [
+      {
+        target: '[data-guide-page="plan-summary"]',
+        title: "Installation plan",
+        content:
+          "See the current plan and, as a global administrator, upgrade or restore a purchase.",
+      },
+    ],
+  },
+  {
     id: "account",
     title: "Account",
     group: "account",

@@ -40,7 +40,7 @@ export function PlanPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Card>
+      <Card data-guide-page="plan-summary">
         <CardHeader>
           <h2 className="font-display text-lg font-bold">Plan</h2>
         </CardHeader>

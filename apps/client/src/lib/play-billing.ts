@@ -20,8 +20,14 @@ async function invokePlay<T>(command: string, args: Record<string, unknown>): Pr
     return await invoke<T>(`plugin:pureportal-play-billing|${command}`, args);
   } catch (error) {
     if (error instanceof Error) throw error;
-    const message = (error as { message?: unknown } | null)?.message;
-    throw new Error(typeof message === "string" ? message : "Google Play purchase failed");
+    const message =
+      typeof error === "object" &&
+      error !== null &&
+      "message" in error &&
+      typeof error.message === "string"
+        ? error.message
+        : "Google Play purchase failed";
+    throw new Error(message, { cause: error });
   }
 }
 
