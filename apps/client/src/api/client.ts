@@ -11,6 +11,31 @@ export type MaintenanceWindow =
   operations["get_maintenance_window"]["responses"][200]["content"]["application/json"];
 export type Objective =
   operations["update_objective"]["responses"][200]["content"]["application/json"];
+export type Check = operations["get_check"]["responses"][200]["content"]["application/json"];
+export type CheckConfig =
+  operations["create_check"]["requestBody"]["content"]["application/json"]["config"];
+export type CheckResultPage =
+  operations["get_check_history"]["responses"][200]["content"]["application/json"];
+
+interface Page<TItem> {
+  items: TItem[];
+  nextCursor: string | null;
+}
+
+export async function collectPages<TItem>(
+  fetchPage: (cursor: string) => Promise<Page<TItem> | undefined>,
+  maxItems = Number.POSITIVE_INFINITY
+): Promise<TItem[]> {
+  const items: TItem[] = [];
+  let cursor: string | null = "";
+  while (cursor !== null && items.length < maxItems) {
+    const page: Page<TItem> | undefined = await fetchPage(cursor);
+    if (!page) break;
+    items.push(...page.items);
+    cursor = page.nextCursor;
+  }
+  return items.slice(0, maxItems);
+}
 
 const failures: Middleware = {
   async onResponse({ response }) {

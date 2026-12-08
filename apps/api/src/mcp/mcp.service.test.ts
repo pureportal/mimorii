@@ -2,13 +2,13 @@ import { ForbiddenException } from "@nestjs/common";
 import { Script } from "node:vm";
 import type {
   AnalyticsReport,
-  CheckSummary,
   OverviewAnalytics,
   ResourceSummary,
   TeamSummary,
 } from "@mimorii/contracts";
 import type { AuthInfo, McpHttpHandler } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Check } from "../checks/checks.service.js";
 import type { Incident } from "../incidents/incidents.service.js";
 import type { Objective } from "../objectives/objectives.service.js";
 import type { McpToolServices } from "./mcp-tools.js";
@@ -356,7 +356,7 @@ describe("Mimorii MCP handler", () => {
   });
 
   it("removes check configuration from tool output", async () => {
-    const get = vi.fn(async (): Promise<CheckSummary> => checkSummary());
+    const get = vi.fn(async (): Promise<Check> => checkSummary());
     const handler = createHandler({ checks: { ...emptyServices().checks, get } });
     const response = await send(
       handler,
@@ -973,12 +973,16 @@ function resource(name: string, requestedTeamId: string, index = 0): ResourceSum
   };
 }
 
-function checkSummary(): CheckSummary {
+function checkSummary(): Check {
   return {
     id: checkId,
+    uri: `mimorii://check/${checkId}`,
+    webUrl: `https://mimorii.test/open/check/${checkId}`,
+    title: "Private endpoint",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
     teamId,
     resourceId,
-    name: "Private endpoint",
     type: "http",
     status: "up",
     lastMessage: null,
@@ -1008,7 +1012,6 @@ function checkSummary(): CheckSummary {
     latestMetrics: {},
     passing24h: 100,
     passing30d: 100,
-    createdAt: "2026-01-01T00:00:00.000Z",
   };
 }
 

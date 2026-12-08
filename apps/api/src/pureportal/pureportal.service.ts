@@ -10,6 +10,7 @@ import { publicBaseUrl } from "../common/public-url.js";
 import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { databaseConnection } from "../mikro-orm.config.js";
+import { ChecksRouter } from "../checks/checks.router.js";
 import { IncidentsRouter } from "../incidents/incidents.router.js";
 import { MaintenanceRouter } from "../maintenance/maintenance.router.js";
 import { ObjectivesRouter } from "../objectives/objectives.router.js";
@@ -32,7 +33,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly sessions: SessionService,
     private readonly incidents: IncidentsRouter,
     private readonly maintenance: MaintenanceRouter,
-    private readonly objectives: ObjectivesRouter
+    private readonly objectives: ObjectivesRouter,
+    private readonly checks: ChecksRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -47,6 +49,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     });
     this.api = createApiHandler({
       router: {
+        checks: this.checks.create(),
         incidents: this.incidents.create(),
         maintenance: this.maintenance.create(),
         objectives: this.objectives.create(),

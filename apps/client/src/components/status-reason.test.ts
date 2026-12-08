@@ -1,6 +1,7 @@
-import type { CheckSummary, ResourceSummary } from "@mimorii/contracts";
+import type { ResourceSummary } from "@mimorii/contracts";
 import { describe, expect, it } from "vitest";
 import { checkReason, resourceReason } from "./status-reason";
+import type { Check } from "../api/client";
 
 const check = {
   type: "http",
@@ -8,7 +9,7 @@ const check = {
   lastMessage: "Expected response content was not found",
   lastStatusCode: 200,
   agentOffline: false,
-} as CheckSummary;
+} as Check;
 
 const resource = {
   status: "down",

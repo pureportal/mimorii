@@ -572,38 +572,6 @@ export type CheckExecution = { kind: "direct" } | { kind: "agent"; agentId: stri
 export const checkBulkActions = ["run", "pause", "enable", "delete"] as const;
 export type CheckBulkAction = (typeof checkBulkActions)[number];
 
-export interface CheckBulkResult {
-  affected: number;
-}
-
-export interface CheckSummary {
-  id: string;
-  resourceId: string;
-  teamId: string;
-  name: string;
-  type: CheckType;
-  status: MonitorStatus;
-  enabled: boolean;
-  intervalSeconds: number;
-  timeoutMs: number;
-  failureThreshold: number;
-  recoveryThreshold: number;
-  config: CheckConfig;
-  execution: CheckExecution;
-  secretConfigured: boolean;
-  consecutiveFailures: number;
-  lastCheckedAt: string | null;
-  nextCheckAt: string | null;
-  lastLatencyMs: number | null;
-  lastMessage: string | null;
-  lastStatusCode: number | null;
-  agentOffline: boolean;
-  latestMetrics: Record<string, number | string | boolean | null>;
-  passing24h: number | null;
-  passing30d: number | null;
-  createdAt: string;
-}
-
 export interface CheckResult {
   id: string;
   checkId: string;

@@ -7,6 +7,7 @@ import {
   type HttpJsonAssertionNode,
   type HttpJsonAssertionOperator,
 } from "@mimorii/contracts";
+import type { CheckConfig } from "../api/client";
 
 export interface JsonAssertionField {
   kind: "assertion";
@@ -218,7 +219,7 @@ export function checkFields(value: unknown): CheckFields {
   };
 }
 
-export function buildCheckConfig(type: CheckType, fields: CheckFields): Record<string, unknown> {
+export function buildCheckConfig(type: CheckType, fields: CheckFields): CheckConfig {
   switch (type) {
     case "http":
       return {
@@ -237,9 +238,7 @@ export function buildCheckConfig(type: CheckType, fields: CheckFields): Record<s
           ? { expectedHeaders: parseHeaders(fields.expectedHeaders) }
           : {}),
         ...(fields.jsonAssertions.conditions.length
-          ? {
-              jsonAssertions: buildAssertion(fields.jsonAssertions),
-            }
+          ? { jsonAssertions: buildAssertionGroup(fields.jsonAssertions) }
           : {}),
         ...(fields.latencyWarningMs ? { latencyWarningMs: Number(fields.latencyWarningMs) } : {}),
         ...(fields.certificateWarningDays && fields.url.trim().toLowerCase().startsWith("https://")
@@ -385,14 +384,16 @@ export function buildCheckConfig(type: CheckType, fields: CheckFields): Record<s
   }
 }
 
+function buildAssertionGroup(field: JsonAssertionGroupField): HttpJsonAssertionGroup {
+  return {
+    kind: "group",
+    operator: field.operator,
+    conditions: field.conditions.map(buildAssertion),
+  };
+}
+
 function buildAssertion(field: JsonAssertionNodeField): HttpJsonAssertionNode {
-  if (field.kind === "group") {
-    return {
-      kind: "group",
-      operator: field.operator,
-      conditions: field.conditions.map(buildAssertion),
-    } satisfies HttpJsonAssertionGroup;
-  }
+  if (field.kind === "group") return buildAssertionGroup(field);
   return {
     kind: "assertion",
     name: field.name,

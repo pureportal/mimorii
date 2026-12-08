@@ -45,7 +45,7 @@ export class AppIntegrationsService {
       if (address && definition.healthCheck) {
         await this.checks.create(userId, teamId, {
           resourceId: resource.id,
-          name: `${definition.name} health`,
+          title: `${definition.name} health`,
           type: "http",
           config: { ...healthCheckConfig(address, definition.healthCheck) },
           execution: { kind: "direct" },

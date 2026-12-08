@@ -1,6 +1,6 @@
-import type { CheckSummary } from "@mimorii/contracts";
 import { hostMaintenanceFindings, type HostMaintenanceStatus } from "../lib/host-maintenance";
 import { cn } from "../lib/cn";
+import type { Check } from "../api/client";
 
 const findingPriority: Record<HostMaintenanceStatus, number> = {
   critical: 0,
@@ -9,7 +9,7 @@ const findingPriority: Record<HostMaintenanceStatus, number> = {
   okay: 3,
 };
 
-export function HostMaintenanceResults({ metrics }: { metrics: CheckSummary["latestMetrics"] }) {
+export function HostMaintenanceResults({ metrics }: { metrics: Check["latestMetrics"] }) {
   const findings = hostMaintenanceFindings(metrics).toSorted(
     (left, right) => findingPriority[left.status] - findingPriority[right.status]
   );

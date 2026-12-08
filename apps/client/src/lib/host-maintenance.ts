@@ -1,4 +1,5 @@
-import { hostMaintenanceChecks, type CheckSummary } from "@mimorii/contracts";
+import { hostMaintenanceChecks } from "@mimorii/contracts";
+import type { Check } from "../api/client";
 
 const findingMetrics: Partial<Record<(typeof hostMaintenanceChecks)[number]["key"], string>> = {
   securityUpdates: "pendingSecurityUpdateCount",
@@ -14,7 +15,7 @@ function isFindingStatus(value: unknown): value is HostMaintenanceStatus {
   return findingStatuses.some((status) => status === value);
 }
 
-export function hostMaintenanceFindings(metrics: CheckSummary["latestMetrics"]) {
+export function hostMaintenanceFindings(metrics: Check["latestMetrics"]) {
   return hostMaintenanceChecks.flatMap(({ key, label }) => {
     const metric = `maintenance.${key}.status`;
     const status = metrics[metric];

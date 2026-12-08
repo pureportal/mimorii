@@ -1,4 +1,3 @@
-import type { CheckSummary } from "@mimorii/contracts";
 import {
   CartesianGrid,
   Line,
@@ -21,12 +20,13 @@ import {
   thresholdName,
   visibleThresholds,
 } from "./check-chart-elements";
+import type { Check } from "../api/client";
 
 export function CheckMetricHistoryCard({
   check,
   series,
 }: {
-  check: CheckSummary;
+  check: Check;
   series: CheckHistorySeries;
 }) {
   const thresholds = checkMetricThresholds(check, series.key);

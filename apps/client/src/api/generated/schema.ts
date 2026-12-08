@@ -1,4 +1,116 @@
 export interface paths {
+    "/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search checks
+         * @description Lists a team's monitoring checks (HTTP, TCP, DNS, ping, TLS, domain, host and more) with their current status, by name. Filter by resource or by words in the name.
+         */
+        get: operations["search_checks"];
+        put?: never;
+        /**
+         * Create a check
+         * @description Adds a monitoring check to a resource. Host, disk and docker checks run on the resource's desktop agent; the other types run from Mimorii or an assigned agent.
+         */
+        post: operations["create_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checks/{checkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a check
+         * @description Reads one check with its settings, schedule, latest metrics and pass rates. Find checks with search_checks.
+         */
+        get: operations["get_check"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a check
+         * @description Deletes a check and its results.
+         */
+        delete: operations["delete_check"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a check
+         * @description Changes a check's settings, schedule or thresholds, or pauses it with enabled false.
+         */
+        patch: operations["update_check"];
+        trace?: never;
+    };
+    "/checks/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run, pause, enable or delete checks
+         * @description Applies one action to up to 500 checks: run queues them now, pause and enable toggle them, delete removes them. Returns how many checks changed.
+         */
+        post: operations["batch_update_checks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checks/{checkId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get check results
+         * @description Lists a check's results, newest first, with status, latency, status code and message. Narrow with from and to. Find checks with search_checks.
+         */
+        get: operations["get_check_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checks/{checkId}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a check now
+         * @description Runs a check immediately. Direct checks return the new result; agent checks are queued for their agent.
+         */
+        post: operations["run_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/incidents": {
         parameters: {
             query?: never;
@@ -253,6 +365,1583 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    search_checks: {
+        parameters: {
+            query: {
+                teamId: string;
+                resourceId?: string;
+                query?: string;
+                cursor?: string;
+                limit?: number;
+                responseFormat?: "concise" | "detailed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: ({
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            resourceId: string;
+                            /** @enum {string} */
+                            type: "http" | "tcp" | "dns" | "icmp" | "wan" | "tls" | "smtp" | "grpc" | "ntp" | "domain" | "database" | "host" | "disk" | "docker";
+                            /** @enum {string} */
+                            status: "pending" | "up" | "degraded" | "okay" | "warning" | "critical" | "down" | "paused";
+                            enabled: boolean;
+                            lastCheckedAt: string | null;
+                            lastLatencyMs: number | null;
+                            lastMessage: string | null;
+                            intervalSeconds: number;
+                            timeoutMs: number;
+                            failureThreshold: number;
+                            recoveryThreshold: number;
+                            /** @description Settings for the check type. */
+                            config: {
+                                target: {
+                                    /** Format: uri */
+                                    url: string;
+                                    /** @description GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS. */
+                                    method: string;
+                                    headers?: {
+                                        [key: string]: string;
+                                    };
+                                    secretHeaderName?: string;
+                                    body?: string;
+                                };
+                                expectedStatuses: number[];
+                                responseContains?: string;
+                                expectedHeaders?: {
+                                    [key: string]: string;
+                                };
+                                jsonAssertions?: {
+                                    /** @constant */
+                                    kind: "group";
+                                    /** @enum {string} */
+                                    operator: "and" | "or";
+                                    conditions: ({
+                                        /** @constant */
+                                        kind: "assertion";
+                                        name: string;
+                                        /** @description JSON Pointer into the response body, such as /status. */
+                                        pointer: string;
+                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                        operator: string;
+                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                    } | {
+                                        /** @constant */
+                                        kind: "group";
+                                        /** @enum {string} */
+                                        operator: "and" | "or";
+                                        conditions: (unknown | null)[];
+                                    })[];
+                                };
+                                latencyWarningMs?: number;
+                                certificateWarningDays?: number;
+                                followRedirects: boolean;
+                                validateTls: boolean;
+                            } | {
+                                target: {
+                                    host: string;
+                                    port: number;
+                                };
+                            } | {
+                                target: {
+                                    hostname: string;
+                                };
+                                /** @description A, AAAA, CNAME, MX, NS, SRV or TXT. */
+                                recordType: string;
+                                expectedValue?: string;
+                            } | {
+                                target: {
+                                    host: string;
+                                };
+                                packetCount: number;
+                                minimumSuccessPercent: number;
+                                latencyWarningMs?: number;
+                            } | {
+                                targets: {
+                                    name: string;
+                                    host: string;
+                                }[];
+                                requiredSuccessfulTargets: number;
+                                packetCount: number;
+                                latencyWarningMs?: number;
+                            } | {
+                                target: {
+                                    host: string;
+                                    port: number;
+                                    serverName?: string;
+                                };
+                                certificateWarningDays: number;
+                                validateTls: boolean;
+                            } | {
+                                target: {
+                                    host: string;
+                                    port: number;
+                                    /** @enum {string} */
+                                    security: "starttls" | "tls" | "none";
+                                };
+                                certificateWarningDays?: number;
+                                validateTls: boolean;
+                            } | {
+                                target: {
+                                    host: string;
+                                    port: number;
+                                    tls: boolean;
+                                    service?: string;
+                                };
+                                validateTls: boolean;
+                            } | {
+                                target: {
+                                    host: string;
+                                    port: number;
+                                };
+                                offsetWarningMs: number;
+                            } | {
+                                target: {
+                                    domain: string;
+                                };
+                                expiryWarningDays: number;
+                            } | {
+                                cpuWarningPercent: number;
+                                cpuCriticalPercent: number;
+                                memoryWarningPercent: number;
+                                memoryCriticalPercent: number;
+                                loadWarning?: number;
+                                loadCritical?: number;
+                                swapWarningPercent: number;
+                                swapCriticalPercent: number;
+                                maintenance?: {
+                                    securityUpdates: boolean;
+                                    softwareUpdates: boolean;
+                                    rebootRequired: boolean;
+                                    security: boolean;
+                                    failedServices: boolean;
+                                    securityUpdateCriticalCount: number;
+                                    softwareUpdateWarningCount: number;
+                                    failedServiceWarningCount: number;
+                                    maxUpdateAgeHours: number;
+                                };
+                            } | {
+                                mount: string;
+                                warningPercent: number;
+                                criticalPercent: number;
+                            } | {
+                                containerNamePattern?: string;
+                                requireHealthy: boolean;
+                                requireRunning: boolean;
+                                maximumRestarts: number;
+                                cpuWarningPercent: number;
+                                memoryWarningPercent: number;
+                            } | {
+                                target: {
+                                    /** @enum {string} */
+                                    engine: "postgresql" | "mysql" | "redis";
+                                    host: string;
+                                    port: number;
+                                    database?: string;
+                                    username?: string;
+                                    tls: boolean;
+                                };
+                                connectionWarningPercent: number;
+                                replicationLagWarningSeconds?: number;
+                                slowQueryWarningCount?: number;
+                                query?: {
+                                    statement: string;
+                                    expectedValue?: string | number | boolean | null;
+                                };
+                            };
+                            execution: {
+                                /** @constant */
+                                kind: "direct";
+                            } | {
+                                /** @constant */
+                                kind: "agent";
+                                /** @description Desktop agent that runs the check. Find agents with list_agents. */
+                                agentId: string;
+                            };
+                            secretConfigured: boolean;
+                            consecutiveFailures: number;
+                            nextCheckAt: string | null;
+                            lastStatusCode: number | null;
+                            agentOffline: boolean;
+                            latestMetrics: {
+                                [key: string]: number | string | boolean | null;
+                            };
+                            passing24h: number | null;
+                            passing30d: number | null;
+                        } | {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            resourceId: string;
+                            /** @enum {string} */
+                            type: "http" | "tcp" | "dns" | "icmp" | "wan" | "tls" | "smtp" | "grpc" | "ntp" | "domain" | "database" | "host" | "disk" | "docker";
+                            /** @enum {string} */
+                            status: "pending" | "up" | "degraded" | "okay" | "warning" | "critical" | "down" | "paused";
+                            enabled: boolean;
+                            lastCheckedAt: string | null;
+                            lastLatencyMs: number | null;
+                            lastMessage: string | null;
+                        })[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_check: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    /** @description Resource the check belongs to. Find resources with search_resources. */
+                    resourceId: string;
+                    title: string;
+                    /** @enum {string} */
+                    type: "http" | "tcp" | "dns" | "icmp" | "wan" | "tls" | "smtp" | "grpc" | "ntp" | "domain" | "database" | "host" | "disk" | "docker";
+                    /** @description Settings for the check type. Omitted settings use defaults; get_check shows the settings of an existing check. */
+                    config: {
+                        target: {
+                            /** Format: uri */
+                            url: string;
+                            /** @description GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS. */
+                            method?: string;
+                            headers?: {
+                                [key: string]: string;
+                            };
+                            secretHeaderName?: string;
+                            body?: string;
+                        };
+                        expectedStatuses?: number[];
+                        responseContains?: string;
+                        expectedHeaders?: {
+                            [key: string]: string;
+                        };
+                        jsonAssertions?: {
+                            /** @constant */
+                            kind: "group";
+                            /** @enum {string} */
+                            operator: "and" | "or";
+                            conditions: ({
+                                /** @constant */
+                                kind: "assertion";
+                                name: string;
+                                /** @description JSON Pointer into the response body, such as /status. */
+                                pointer: string;
+                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                operator: string;
+                                expectedValue?: string | number | boolean | null;
+                            } | {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: ({
+                                    /** @constant */
+                                    kind: "assertion";
+                                    name: string;
+                                    /** @description JSON Pointer into the response body, such as /status. */
+                                    pointer: string;
+                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                    operator: string;
+                                    expectedValue?: unknown | unknown | unknown | unknown;
+                                } | {
+                                    /** @constant */
+                                    kind: "group";
+                                    /** @enum {string} */
+                                    operator: "and" | "or";
+                                    conditions: unknown[];
+                                })[];
+                            })[];
+                        };
+                        latencyWarningMs?: number;
+                        certificateWarningDays?: number;
+                        followRedirects?: boolean;
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port: number;
+                        };
+                    } | {
+                        target: {
+                            hostname: string;
+                        };
+                        /** @description A, AAAA, CNAME, MX, NS, SRV or TXT. */
+                        recordType?: string;
+                        expectedValue?: string;
+                    } | {
+                        target: {
+                            host: string;
+                        };
+                        packetCount?: number;
+                        minimumSuccessPercent?: number;
+                        latencyWarningMs?: number;
+                    } | {
+                        targets: {
+                            name: string;
+                            host: string;
+                        }[];
+                        requiredSuccessfulTargets?: number;
+                        packetCount?: number;
+                        latencyWarningMs?: number;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                            serverName?: string;
+                        };
+                        certificateWarningDays?: number;
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                            /** @enum {string} */
+                            security?: "starttls" | "tls" | "none";
+                        };
+                        certificateWarningDays?: number;
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                            tls?: boolean;
+                            service?: string;
+                        };
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                        };
+                        offsetWarningMs?: number;
+                    } | {
+                        target: {
+                            domain: string;
+                        };
+                        expiryWarningDays?: number;
+                    } | {
+                        cpuWarningPercent?: number;
+                        cpuCriticalPercent?: number;
+                        memoryWarningPercent?: number;
+                        memoryCriticalPercent?: number;
+                        loadWarning?: number;
+                        loadCritical?: number;
+                        swapWarningPercent?: number;
+                        swapCriticalPercent?: number;
+                        maintenance?: {
+                            securityUpdates?: boolean;
+                            softwareUpdates?: boolean;
+                            rebootRequired?: boolean;
+                            security?: boolean;
+                            failedServices?: boolean;
+                            securityUpdateCriticalCount?: number;
+                            softwareUpdateWarningCount?: number;
+                            failedServiceWarningCount?: number;
+                            maxUpdateAgeHours?: number;
+                        };
+                    } | {
+                        mount: string;
+                        warningPercent?: number;
+                        criticalPercent?: number;
+                    } | {
+                        containerNamePattern?: string;
+                        requireHealthy?: boolean;
+                        requireRunning?: boolean;
+                        maximumRestarts?: number;
+                        cpuWarningPercent?: number;
+                        memoryWarningPercent?: number;
+                    } | {
+                        target: {
+                            /** @enum {string} */
+                            engine: "postgresql" | "mysql" | "redis";
+                            host: string;
+                            port?: number;
+                            database?: string;
+                            username?: string;
+                            tls?: boolean;
+                        };
+                        connectionWarningPercent?: number;
+                        replicationLagWarningSeconds?: number;
+                        slowQueryWarningCount?: number;
+                        query?: {
+                            statement: string;
+                            expectedValue?: string | number | boolean | null;
+                        };
+                    };
+                    execution: {
+                        /** @constant */
+                        kind: "direct";
+                    } | {
+                        /** @constant */
+                        kind: "agent";
+                        /** @description Desktop agent that runs the check. Find agents with list_agents. */
+                        agentId: string;
+                    };
+                    /** @description Secret header value for HTTP checks or password for database checks. */
+                    secret?: string | null;
+                    intervalSeconds?: number;
+                    timeoutMs?: number;
+                    /** @description Consecutive failed runs before the check alerts. */
+                    failureThreshold?: number;
+                    recoveryThreshold?: number;
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        resourceId: string;
+                        /** @enum {string} */
+                        type: "http" | "tcp" | "dns" | "icmp" | "wan" | "tls" | "smtp" | "grpc" | "ntp" | "domain" | "database" | "host" | "disk" | "docker";
+                        /** @enum {string} */
+                        status: "pending" | "up" | "degraded" | "okay" | "warning" | "critical" | "down" | "paused";
+                        enabled: boolean;
+                        lastCheckedAt: string | null;
+                        lastLatencyMs: number | null;
+                        lastMessage: string | null;
+                        intervalSeconds: number;
+                        timeoutMs: number;
+                        failureThreshold: number;
+                        recoveryThreshold: number;
+                        /** @description Settings for the check type. */
+                        config: {
+                            target: {
+                                /** Format: uri */
+                                url: string;
+                                /** @description GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS. */
+                                method: string;
+                                headers?: {
+                                    [key: string]: string;
+                                };
+                                secretHeaderName?: string;
+                                body?: string;
+                            };
+                            expectedStatuses: number[];
+                            responseContains?: string;
+                            expectedHeaders?: {
+                                [key: string]: string;
+                            };
+                            jsonAssertions?: {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: ({
+                                    /** @constant */
+                                    kind: "assertion";
+                                    name: string;
+                                    /** @description JSON Pointer into the response body, such as /status. */
+                                    pointer: string;
+                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                    operator: string;
+                                    expectedValue?: string | number | boolean | null;
+                                } | {
+                                    /** @constant */
+                                    kind: "group";
+                                    /** @enum {string} */
+                                    operator: "and" | "or";
+                                    conditions: ({
+                                        /** @constant */
+                                        kind: "assertion";
+                                        name: string;
+                                        /** @description JSON Pointer into the response body, such as /status. */
+                                        pointer: string;
+                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                        operator: string;
+                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                    } | {
+                                        /** @constant */
+                                        kind: "group";
+                                        /** @enum {string} */
+                                        operator: "and" | "or";
+                                        conditions: (unknown | null)[];
+                                    })[];
+                                })[];
+                            };
+                            latencyWarningMs?: number;
+                            certificateWarningDays?: number;
+                            followRedirects: boolean;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                            };
+                        } | {
+                            target: {
+                                hostname: string;
+                            };
+                            /** @description A, AAAA, CNAME, MX, NS, SRV or TXT. */
+                            recordType: string;
+                            expectedValue?: string;
+                        } | {
+                            target: {
+                                host: string;
+                            };
+                            packetCount: number;
+                            minimumSuccessPercent: number;
+                            latencyWarningMs?: number;
+                        } | {
+                            targets: {
+                                name: string;
+                                host: string;
+                            }[];
+                            requiredSuccessfulTargets: number;
+                            packetCount: number;
+                            latencyWarningMs?: number;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                serverName?: string;
+                            };
+                            certificateWarningDays: number;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                /** @enum {string} */
+                                security: "starttls" | "tls" | "none";
+                            };
+                            certificateWarningDays?: number;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                tls: boolean;
+                                service?: string;
+                            };
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                            };
+                            offsetWarningMs: number;
+                        } | {
+                            target: {
+                                domain: string;
+                            };
+                            expiryWarningDays: number;
+                        } | {
+                            cpuWarningPercent: number;
+                            cpuCriticalPercent: number;
+                            memoryWarningPercent: number;
+                            memoryCriticalPercent: number;
+                            loadWarning?: number;
+                            loadCritical?: number;
+                            swapWarningPercent: number;
+                            swapCriticalPercent: number;
+                            maintenance?: {
+                                securityUpdates: boolean;
+                                softwareUpdates: boolean;
+                                rebootRequired: boolean;
+                                security: boolean;
+                                failedServices: boolean;
+                                securityUpdateCriticalCount: number;
+                                softwareUpdateWarningCount: number;
+                                failedServiceWarningCount: number;
+                                maxUpdateAgeHours: number;
+                            };
+                        } | {
+                            mount: string;
+                            warningPercent: number;
+                            criticalPercent: number;
+                        } | {
+                            containerNamePattern?: string;
+                            requireHealthy: boolean;
+                            requireRunning: boolean;
+                            maximumRestarts: number;
+                            cpuWarningPercent: number;
+                            memoryWarningPercent: number;
+                        } | {
+                            target: {
+                                /** @enum {string} */
+                                engine: "postgresql" | "mysql" | "redis";
+                                host: string;
+                                port: number;
+                                database?: string;
+                                username?: string;
+                                tls: boolean;
+                            };
+                            connectionWarningPercent: number;
+                            replicationLagWarningSeconds?: number;
+                            slowQueryWarningCount?: number;
+                            query?: {
+                                statement: string;
+                                expectedValue?: string | number | boolean | null;
+                            };
+                        };
+                        execution: {
+                            /** @constant */
+                            kind: "direct";
+                        } | {
+                            /** @constant */
+                            kind: "agent";
+                            /** @description Desktop agent that runs the check. Find agents with list_agents. */
+                            agentId: string;
+                        };
+                        secretConfigured: boolean;
+                        consecutiveFailures: number;
+                        nextCheckAt: string | null;
+                        lastStatusCode: number | null;
+                        agentOffline: boolean;
+                        latestMetrics: {
+                            [key: string]: number | string | boolean | null;
+                        };
+                        passing24h: number | null;
+                        passing30d: number | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        resourceId: string;
+                        /** @enum {string} */
+                        type: "http" | "tcp" | "dns" | "icmp" | "wan" | "tls" | "smtp" | "grpc" | "ntp" | "domain" | "database" | "host" | "disk" | "docker";
+                        /** @enum {string} */
+                        status: "pending" | "up" | "degraded" | "okay" | "warning" | "critical" | "down" | "paused";
+                        enabled: boolean;
+                        lastCheckedAt: string | null;
+                        lastLatencyMs: number | null;
+                        lastMessage: string | null;
+                        intervalSeconds: number;
+                        timeoutMs: number;
+                        failureThreshold: number;
+                        recoveryThreshold: number;
+                        /** @description Settings for the check type. */
+                        config: {
+                            target: {
+                                /** Format: uri */
+                                url: string;
+                                /** @description GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS. */
+                                method: string;
+                                headers?: {
+                                    [key: string]: string;
+                                };
+                                secretHeaderName?: string;
+                                body?: string;
+                            };
+                            expectedStatuses: number[];
+                            responseContains?: string;
+                            expectedHeaders?: {
+                                [key: string]: string;
+                            };
+                            jsonAssertions?: {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: ({
+                                    /** @constant */
+                                    kind: "assertion";
+                                    name: string;
+                                    /** @description JSON Pointer into the response body, such as /status. */
+                                    pointer: string;
+                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                    operator: string;
+                                    expectedValue?: string | number | boolean | null;
+                                } | {
+                                    /** @constant */
+                                    kind: "group";
+                                    /** @enum {string} */
+                                    operator: "and" | "or";
+                                    conditions: ({
+                                        /** @constant */
+                                        kind: "assertion";
+                                        name: string;
+                                        /** @description JSON Pointer into the response body, such as /status. */
+                                        pointer: string;
+                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                        operator: string;
+                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                    } | {
+                                        /** @constant */
+                                        kind: "group";
+                                        /** @enum {string} */
+                                        operator: "and" | "or";
+                                        conditions: (unknown | null)[];
+                                    })[];
+                                })[];
+                            };
+                            latencyWarningMs?: number;
+                            certificateWarningDays?: number;
+                            followRedirects: boolean;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                            };
+                        } | {
+                            target: {
+                                hostname: string;
+                            };
+                            /** @description A, AAAA, CNAME, MX, NS, SRV or TXT. */
+                            recordType: string;
+                            expectedValue?: string;
+                        } | {
+                            target: {
+                                host: string;
+                            };
+                            packetCount: number;
+                            minimumSuccessPercent: number;
+                            latencyWarningMs?: number;
+                        } | {
+                            targets: {
+                                name: string;
+                                host: string;
+                            }[];
+                            requiredSuccessfulTargets: number;
+                            packetCount: number;
+                            latencyWarningMs?: number;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                serverName?: string;
+                            };
+                            certificateWarningDays: number;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                /** @enum {string} */
+                                security: "starttls" | "tls" | "none";
+                            };
+                            certificateWarningDays?: number;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                tls: boolean;
+                                service?: string;
+                            };
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                            };
+                            offsetWarningMs: number;
+                        } | {
+                            target: {
+                                domain: string;
+                            };
+                            expiryWarningDays: number;
+                        } | {
+                            cpuWarningPercent: number;
+                            cpuCriticalPercent: number;
+                            memoryWarningPercent: number;
+                            memoryCriticalPercent: number;
+                            loadWarning?: number;
+                            loadCritical?: number;
+                            swapWarningPercent: number;
+                            swapCriticalPercent: number;
+                            maintenance?: {
+                                securityUpdates: boolean;
+                                softwareUpdates: boolean;
+                                rebootRequired: boolean;
+                                security: boolean;
+                                failedServices: boolean;
+                                securityUpdateCriticalCount: number;
+                                softwareUpdateWarningCount: number;
+                                failedServiceWarningCount: number;
+                                maxUpdateAgeHours: number;
+                            };
+                        } | {
+                            mount: string;
+                            warningPercent: number;
+                            criticalPercent: number;
+                        } | {
+                            containerNamePattern?: string;
+                            requireHealthy: boolean;
+                            requireRunning: boolean;
+                            maximumRestarts: number;
+                            cpuWarningPercent: number;
+                            memoryWarningPercent: number;
+                        } | {
+                            target: {
+                                /** @enum {string} */
+                                engine: "postgresql" | "mysql" | "redis";
+                                host: string;
+                                port: number;
+                                database?: string;
+                                username?: string;
+                                tls: boolean;
+                            };
+                            connectionWarningPercent: number;
+                            replicationLagWarningSeconds?: number;
+                            slowQueryWarningCount?: number;
+                            query?: {
+                                statement: string;
+                                expectedValue?: string | number | boolean | null;
+                            };
+                        };
+                        execution: {
+                            /** @constant */
+                            kind: "direct";
+                        } | {
+                            /** @constant */
+                            kind: "agent";
+                            /** @description Desktop agent that runs the check. Find agents with list_agents. */
+                            agentId: string;
+                        };
+                        secretConfigured: boolean;
+                        consecutiveFailures: number;
+                        nextCheckAt: string | null;
+                        lastStatusCode: number | null;
+                        agentOffline: boolean;
+                        latestMetrics: {
+                            [key: string]: number | string | boolean | null;
+                        };
+                        passing24h: number | null;
+                        passing30d: number | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_check: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                checkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_check: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                checkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Resource the check belongs to. Find resources with search_resources. */
+                    resourceId?: string;
+                    title?: string;
+                    /** @enum {string} */
+                    type?: "http" | "tcp" | "dns" | "icmp" | "wan" | "tls" | "smtp" | "grpc" | "ntp" | "domain" | "database" | "host" | "disk" | "docker";
+                    /** @description Settings for the check type. Omitted settings use defaults; get_check shows the settings of an existing check. */
+                    config?: {
+                        target: {
+                            /** Format: uri */
+                            url: string;
+                            /** @description GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS. */
+                            method?: string;
+                            headers?: {
+                                [key: string]: string;
+                            };
+                            secretHeaderName?: string;
+                            body?: string;
+                        };
+                        expectedStatuses?: number[];
+                        responseContains?: string;
+                        expectedHeaders?: {
+                            [key: string]: string;
+                        };
+                        jsonAssertions?: {
+                            /** @constant */
+                            kind: "group";
+                            /** @enum {string} */
+                            operator: "and" | "or";
+                            conditions: ({
+                                /** @constant */
+                                kind: "assertion";
+                                name: string;
+                                /** @description JSON Pointer into the response body, such as /status. */
+                                pointer: string;
+                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                operator: string;
+                                expectedValue?: string | number | boolean | null;
+                            } | {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: ({
+                                    /** @constant */
+                                    kind: "assertion";
+                                    name: string;
+                                    /** @description JSON Pointer into the response body, such as /status. */
+                                    pointer: string;
+                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                    operator: string;
+                                    expectedValue?: unknown | unknown | unknown | unknown;
+                                } | {
+                                    /** @constant */
+                                    kind: "group";
+                                    /** @enum {string} */
+                                    operator: "and" | "or";
+                                    conditions: unknown[];
+                                })[];
+                            })[];
+                        };
+                        latencyWarningMs?: number;
+                        certificateWarningDays?: number;
+                        followRedirects?: boolean;
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port: number;
+                        };
+                    } | {
+                        target: {
+                            hostname: string;
+                        };
+                        /** @description A, AAAA, CNAME, MX, NS, SRV or TXT. */
+                        recordType?: string;
+                        expectedValue?: string;
+                    } | {
+                        target: {
+                            host: string;
+                        };
+                        packetCount?: number;
+                        minimumSuccessPercent?: number;
+                        latencyWarningMs?: number;
+                    } | {
+                        targets: {
+                            name: string;
+                            host: string;
+                        }[];
+                        requiredSuccessfulTargets?: number;
+                        packetCount?: number;
+                        latencyWarningMs?: number;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                            serverName?: string;
+                        };
+                        certificateWarningDays?: number;
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                            /** @enum {string} */
+                            security?: "starttls" | "tls" | "none";
+                        };
+                        certificateWarningDays?: number;
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                            tls?: boolean;
+                            service?: string;
+                        };
+                        validateTls?: boolean;
+                    } | {
+                        target: {
+                            host: string;
+                            port?: number;
+                        };
+                        offsetWarningMs?: number;
+                    } | {
+                        target: {
+                            domain: string;
+                        };
+                        expiryWarningDays?: number;
+                    } | {
+                        cpuWarningPercent?: number;
+                        cpuCriticalPercent?: number;
+                        memoryWarningPercent?: number;
+                        memoryCriticalPercent?: number;
+                        loadWarning?: number;
+                        loadCritical?: number;
+                        swapWarningPercent?: number;
+                        swapCriticalPercent?: number;
+                        maintenance?: {
+                            securityUpdates?: boolean;
+                            softwareUpdates?: boolean;
+                            rebootRequired?: boolean;
+                            security?: boolean;
+                            failedServices?: boolean;
+                            securityUpdateCriticalCount?: number;
+                            softwareUpdateWarningCount?: number;
+                            failedServiceWarningCount?: number;
+                            maxUpdateAgeHours?: number;
+                        };
+                    } | {
+                        mount: string;
+                        warningPercent?: number;
+                        criticalPercent?: number;
+                    } | {
+                        containerNamePattern?: string;
+                        requireHealthy?: boolean;
+                        requireRunning?: boolean;
+                        maximumRestarts?: number;
+                        cpuWarningPercent?: number;
+                        memoryWarningPercent?: number;
+                    } | {
+                        target: {
+                            /** @enum {string} */
+                            engine: "postgresql" | "mysql" | "redis";
+                            host: string;
+                            port?: number;
+                            database?: string;
+                            username?: string;
+                            tls?: boolean;
+                        };
+                        connectionWarningPercent?: number;
+                        replicationLagWarningSeconds?: number;
+                        slowQueryWarningCount?: number;
+                        query?: {
+                            statement: string;
+                            expectedValue?: string | number | boolean | null;
+                        };
+                    };
+                    execution?: {
+                        /** @constant */
+                        kind: "direct";
+                    } | {
+                        /** @constant */
+                        kind: "agent";
+                        /** @description Desktop agent that runs the check. Find agents with list_agents. */
+                        agentId: string;
+                    };
+                    /** @description Secret header value for HTTP checks or password for database checks. */
+                    secret?: string | null;
+                    intervalSeconds?: number;
+                    timeoutMs?: number;
+                    /** @description Consecutive failed runs before the check alerts. */
+                    failureThreshold?: number;
+                    recoveryThreshold?: number;
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        resourceId: string;
+                        /** @enum {string} */
+                        type: "http" | "tcp" | "dns" | "icmp" | "wan" | "tls" | "smtp" | "grpc" | "ntp" | "domain" | "database" | "host" | "disk" | "docker";
+                        /** @enum {string} */
+                        status: "pending" | "up" | "degraded" | "okay" | "warning" | "critical" | "down" | "paused";
+                        enabled: boolean;
+                        lastCheckedAt: string | null;
+                        lastLatencyMs: number | null;
+                        lastMessage: string | null;
+                        intervalSeconds: number;
+                        timeoutMs: number;
+                        failureThreshold: number;
+                        recoveryThreshold: number;
+                        /** @description Settings for the check type. */
+                        config: {
+                            target: {
+                                /** Format: uri */
+                                url: string;
+                                /** @description GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS. */
+                                method: string;
+                                headers?: {
+                                    [key: string]: string;
+                                };
+                                secretHeaderName?: string;
+                                body?: string;
+                            };
+                            expectedStatuses: number[];
+                            responseContains?: string;
+                            expectedHeaders?: {
+                                [key: string]: string;
+                            };
+                            jsonAssertions?: {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: ({
+                                    /** @constant */
+                                    kind: "assertion";
+                                    name: string;
+                                    /** @description JSON Pointer into the response body, such as /status. */
+                                    pointer: string;
+                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                    operator: string;
+                                    expectedValue?: string | number | boolean | null;
+                                } | {
+                                    /** @constant */
+                                    kind: "group";
+                                    /** @enum {string} */
+                                    operator: "and" | "or";
+                                    conditions: ({
+                                        /** @constant */
+                                        kind: "assertion";
+                                        name: string;
+                                        /** @description JSON Pointer into the response body, such as /status. */
+                                        pointer: string;
+                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                        operator: string;
+                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                    } | {
+                                        /** @constant */
+                                        kind: "group";
+                                        /** @enum {string} */
+                                        operator: "and" | "or";
+                                        conditions: (unknown | null)[];
+                                    })[];
+                                })[];
+                            };
+                            latencyWarningMs?: number;
+                            certificateWarningDays?: number;
+                            followRedirects: boolean;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                            };
+                        } | {
+                            target: {
+                                hostname: string;
+                            };
+                            /** @description A, AAAA, CNAME, MX, NS, SRV or TXT. */
+                            recordType: string;
+                            expectedValue?: string;
+                        } | {
+                            target: {
+                                host: string;
+                            };
+                            packetCount: number;
+                            minimumSuccessPercent: number;
+                            latencyWarningMs?: number;
+                        } | {
+                            targets: {
+                                name: string;
+                                host: string;
+                            }[];
+                            requiredSuccessfulTargets: number;
+                            packetCount: number;
+                            latencyWarningMs?: number;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                serverName?: string;
+                            };
+                            certificateWarningDays: number;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                /** @enum {string} */
+                                security: "starttls" | "tls" | "none";
+                            };
+                            certificateWarningDays?: number;
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                                tls: boolean;
+                                service?: string;
+                            };
+                            validateTls: boolean;
+                        } | {
+                            target: {
+                                host: string;
+                                port: number;
+                            };
+                            offsetWarningMs: number;
+                        } | {
+                            target: {
+                                domain: string;
+                            };
+                            expiryWarningDays: number;
+                        } | {
+                            cpuWarningPercent: number;
+                            cpuCriticalPercent: number;
+                            memoryWarningPercent: number;
+                            memoryCriticalPercent: number;
+                            loadWarning?: number;
+                            loadCritical?: number;
+                            swapWarningPercent: number;
+                            swapCriticalPercent: number;
+                            maintenance?: {
+                                securityUpdates: boolean;
+                                softwareUpdates: boolean;
+                                rebootRequired: boolean;
+                                security: boolean;
+                                failedServices: boolean;
+                                securityUpdateCriticalCount: number;
+                                softwareUpdateWarningCount: number;
+                                failedServiceWarningCount: number;
+                                maxUpdateAgeHours: number;
+                            };
+                        } | {
+                            mount: string;
+                            warningPercent: number;
+                            criticalPercent: number;
+                        } | {
+                            containerNamePattern?: string;
+                            requireHealthy: boolean;
+                            requireRunning: boolean;
+                            maximumRestarts: number;
+                            cpuWarningPercent: number;
+                            memoryWarningPercent: number;
+                        } | {
+                            target: {
+                                /** @enum {string} */
+                                engine: "postgresql" | "mysql" | "redis";
+                                host: string;
+                                port: number;
+                                database?: string;
+                                username?: string;
+                                tls: boolean;
+                            };
+                            connectionWarningPercent: number;
+                            replicationLagWarningSeconds?: number;
+                            slowQueryWarningCount?: number;
+                            query?: {
+                                statement: string;
+                                expectedValue?: string | number | boolean | null;
+                            };
+                        };
+                        execution: {
+                            /** @constant */
+                            kind: "direct";
+                        } | {
+                            /** @constant */
+                            kind: "agent";
+                            /** @description Desktop agent that runs the check. Find agents with list_agents. */
+                            agentId: string;
+                        };
+                        secretConfigured: boolean;
+                        consecutiveFailures: number;
+                        nextCheckAt: string | null;
+                        lastStatusCode: number | null;
+                        agentOffline: boolean;
+                        latestMetrics: {
+                            [key: string]: number | string | boolean | null;
+                        };
+                        passing24h: number | null;
+                        passing30d: number | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    batch_update_checks: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    /** @enum {string} */
+                    action: "run" | "pause" | "enable" | "delete";
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        affected: number;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_check_history: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                checkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            checkId: string;
+                            triggeredIncidentId: string | null;
+                            /** @enum {string} */
+                            status: "up" | "degraded" | "down";
+                            latencyMs: number | null;
+                            statusCode: number | null;
+                            message: string | null;
+                            metrics: {
+                                [key: string]: number | string | boolean | null;
+                            };
+                            /** Format: date-time */
+                            checkedAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_check: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                checkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        queued: boolean;
+                        taskId: string | null;
+                        result: {
+                            id: string;
+                            checkId: string;
+                            triggeredIncidentId: string | null;
+                            /** @enum {string} */
+                            status: "up" | "degraded" | "down";
+                            latencyMs: number | null;
+                            statusCode: number | null;
+                            message: string | null;
+                            metrics: {
+                                [key: string]: number | string | boolean | null;
+                            };
+                            /** Format: date-time */
+                            checkedAt: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     search_incidents: {
         parameters: {
             query: {

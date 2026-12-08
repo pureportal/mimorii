@@ -1,18 +1,21 @@
-import type { CheckResult, CheckSummary, ResourceSummary } from "@mimorii/contracts";
+import type { CheckResult, ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { ChecksPage } from "./checks-page";
+import type { Check } from "../api/client";
+import { checksPath, historyPath, page, testCheck } from "../test/checks";
 
-const { apiMock, useAuthMock } = vi.hoisted(() => ({
+const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async () => ({
   api: apiMock,
-  jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
 }));
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
@@ -39,7 +42,7 @@ const resource: ResourceSummary = {
 
 const enabledCheck = createCheck("check-enabled", "Availability", true);
 const pausedCheck = createCheck("check-paused", "Certificate", false);
-const healthCheck: CheckSummary = {
+const healthCheck: Check = {
   ...createCheck("check-health", "Health", true),
   type: "host",
   status: "okay",
@@ -65,7 +68,7 @@ const healthCheck: CheckSummary = {
     swapPercent: 4,
   },
 };
-const diskCheck: CheckSummary = {
+const diskCheck: Check = {
   ...createCheck("check-disk", "Disk usage", true),
   type: "disk",
   status: "critical",
@@ -77,7 +80,7 @@ const diskCheck: CheckSummary = {
   agentOffline: false,
   latestMetrics: { mount: "C:", usedPercent: 97.3 },
 };
-const staleCheck: CheckSummary = {
+const staleCheck: Check = {
   ...createCheck("check-stale", "Offline host", true),
   type: "host",
   status: "down",
@@ -98,14 +101,18 @@ const healthHistory: CheckResult[] = [
 describe("ChecksPage actions", () => {
   beforeEach(() => {
     apiMock.mockReset();
+    v1Mock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
     apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/checks")
-        return Promise.resolve([enabledCheck, pausedCheck, healthCheck, diskCheck, staleCheck]);
       if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      if (path === "/teams/team-1/checks/check-health/history?limit=500")
-        return Promise.resolve(healthHistory);
       return Promise.resolve(undefined);
+    });
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === checksPath())
+        return page([enabledCheck, pausedCheck, healthCheck, diskCheck, staleCheck]);
+      if (path === historyPath("check-health")) return page(healthHistory);
+      if (method === "POST") return { queued: false, taskId: null, result: null };
+      return enabledCheck;
     });
   });
 
@@ -147,9 +154,7 @@ describe("ChecksPage actions", () => {
     });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Run now" }));
     await waitFor(() =>
-      expect(apiMock).toHaveBeenCalledWith("/teams/team-1/checks/check-enabled/run", {
-        method: "POST",
-      })
+      expect(v1Mock).toHaveBeenCalledWith("POST", "/checks/check-enabled/run", undefined)
     );
 
     fireEvent.pointerDown(screen.getByRole("button", { name: "Actions for Availability" }), {
@@ -158,10 +163,7 @@ describe("ChecksPage actions", () => {
     });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Pause" }));
     await waitFor(() =>
-      expect(apiMock).toHaveBeenCalledWith("/teams/team-1/checks/check-enabled", {
-        method: "PATCH",
-        body: JSON.stringify({ enabled: false }),
-      })
+      expect(v1Mock).toHaveBeenCalledWith("PATCH", "/checks/check-enabled", { enabled: false })
     );
   });
 
@@ -251,7 +253,7 @@ describe("ChecksPage actions", () => {
     expect(await within(dialog).findByRole("heading", { name: "History" })).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: "CPU" })).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: "Memory" })).toBeInTheDocument();
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/checks/check-health/history?limit=500");
+    expect(v1Mock).toHaveBeenCalledWith("GET", historyPath("check-health"), undefined);
   });
 
   it("opens the requested check details from a direct link", async () => {
@@ -259,7 +261,7 @@ describe("ChecksPage actions", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Health" })).toBeInTheDocument();
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/checks/check-health/history?limit=500");
+    expect(v1Mock).toHaveBeenCalledWith("GET", historyPath("check-health"), undefined);
   });
 });
 
@@ -293,37 +295,11 @@ function result(
   };
 }
 
-function createCheck(id: string, name: string, enabled: boolean): CheckSummary {
-  return {
-    id,
+function createCheck(id: string, title: string, enabled: boolean): Check {
+  return testCheck(id, title, {
     resourceId: resource.id,
-    teamId: resource.teamId,
-    name,
-    type: "http",
     status: enabled ? "up" : "paused",
     enabled,
-    intervalSeconds: 60,
-    timeoutMs: 5_000,
-    failureThreshold: 2,
-    recoveryThreshold: 2,
-    config: {
-      target: { url: "https://example.com/health", method: "GET" },
-      expectedStatuses: [200],
-      followRedirects: true,
-      validateTls: true,
-    },
-    execution: { kind: "direct" },
-    secretConfigured: false,
-    consecutiveFailures: 0,
-    lastCheckedAt: "2026-08-24T08:00:00.000Z",
     nextCheckAt: enabled ? "2026-08-24T08:01:00.000Z" : null,
-    lastLatencyMs: 42,
-    lastMessage: null,
-    lastStatusCode: null,
-    agentOffline: false,
-    latestMetrics: { responseBytes: 128 },
-    passing24h: 100,
-    passing30d: 99.9,
-    createdAt: "2026-08-20T08:00:00.000Z",
-  };
+  });
 }

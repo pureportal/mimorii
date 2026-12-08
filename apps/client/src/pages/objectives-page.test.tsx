@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { Objective } from "../api/client";
+import { checksPath, page } from "../test/checks";
 import { ObjectivesPage } from "./objectives-page";
 
 const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
@@ -80,7 +81,6 @@ describe("ObjectivesPage", () => {
     });
     apiMock.mockImplementation((path: string) => {
       if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      if (path === "/teams/team-1/checks") return Promise.resolve([]);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });
   });
@@ -91,6 +91,7 @@ describe("ObjectivesPage", () => {
     let current = objective;
     v1Mock.mockImplementation((method: string, path: string, body: Partial<Objective>) => {
       if (method === "GET" && path === FIRST_PAGE) return { items: [current], nextCursor: null };
+      if (path === checksPath()) return page([]);
       if (method === "PATCH" && path === "/objectives/objective-1") {
         current = { ...current, ...body };
         return current;

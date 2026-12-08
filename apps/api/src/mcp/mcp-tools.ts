@@ -1,13 +1,8 @@
-import {
-  incidentImpacts,
-  incidentStatuses,
-  resourceKinds,
-  type CheckSummary,
-} from "@mimorii/contracts";
+import { incidentImpacts, incidentStatuses, resourceKinds } from "@mimorii/contracts";
 import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import type { AnalyticsService } from "../analytics/analytics.service.js";
-import type { ChecksService } from "../checks/checks.service.js";
+import type { Check, ChecksService } from "../checks/checks.service.js";
 import type { HeartbeatsService } from "../heartbeats/heartbeats.service.js";
 import type { Incident, IncidentsService } from "../incidents/incidents.service.js";
 import type { MaintenanceService } from "../maintenance/maintenance.service.js";
@@ -233,7 +228,10 @@ export function registerMcpTools(
     },
     ({ teamId, resourceId, offset, limit }) =>
       executeTool(async () => {
-        const checks = await services.checks.list(userId, teamId, resourceId);
+        const checks = await services.checks.list(userId, teamId, {
+          ...(resourceId ? { resourceId } : {}),
+          limit: 2_000,
+        });
         return page(checks.map(withoutCheckConfiguration), offset, limit);
       })
   );
@@ -262,7 +260,11 @@ export function registerMcpTools(
     },
     ({ teamId, checkId, from, to, limit }) =>
       executeTool(async () => ({
-        items: await services.checks.history(userId, teamId, checkId, { from, to, limit }),
+        items: await services.checks.history(userId, teamId, checkId, {
+          ...(from ? { from } : {}),
+          ...(to ? { to } : {}),
+          limit,
+        }),
       }))
   );
 
@@ -449,7 +451,7 @@ function page<T>(items: T[], start: number, pageSize: number) {
   };
 }
 
-function withoutCheckConfiguration(check: CheckSummary): Omit<CheckSummary, "config"> {
+function withoutCheckConfiguration(check: Check): Omit<Check, "config"> {
   const { config: _config, ...summary } = check;
   return summary;
 }

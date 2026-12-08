@@ -2,7 +2,6 @@ import {
   agentCheckTypes,
   checkTypes,
   type CheckExecution,
-  type CheckSummary,
   type CheckType,
   type ResourceSummary,
 } from "@mimorii/contracts";
@@ -39,12 +38,13 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
 import { Field, FieldError, FieldLabel } from "./ui/field";
 import { Input, PasswordInput, Select } from "./ui/input";
+import type { Check, CheckConfig } from "../api/client";
 
 export interface CheckPayload {
   resourceId: string;
-  name: string;
+  title: string;
   type: CheckType;
-  config: Record<string, unknown>;
+  config: CheckConfig;
   execution: CheckExecution;
   secret?: string | null;
   intervalSeconds: number;
@@ -58,7 +58,7 @@ interface CheckDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   resources: ResourceSummary[];
-  initial?: CheckSummary | null;
+  initial?: Check | null;
   defaultResourceId?: string;
   onSubmit: (payload: CheckPayload) => Promise<void>;
 }
@@ -102,7 +102,7 @@ export function CheckDialog({
       (resource) => resource.id === (initial?.resourceId || defaultResourceId)
     );
     setResourceId(selectedResource?.id ?? resources[0]?.id ?? "");
-    setName(initial?.name ?? "");
+    setName(initial?.title ?? "");
     setType(initial?.type ?? "http");
     setInterval(String(initial?.intervalSeconds ?? 60));
     setTimeoutValue(String(initial?.timeoutMs ?? 5000));
@@ -127,7 +127,7 @@ export function CheckDialog({
     try {
       await onSubmit({
         resourceId,
-        name: name.trim() ? name : checkTypeLabels[type],
+        title: name.trim() ? name : checkTypeLabels[type],
         type,
         config: buildCheckConfig(type, fields),
         execution: executionKind === "agent" ? { kind: "agent", agentId } : { kind: "direct" },

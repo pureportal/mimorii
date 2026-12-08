@@ -7,6 +7,8 @@ import { MaintenanceService } from "../maintenance/maintenance.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { TechnologiesService } from "../technologies/technologies.service.js";
 import { nextCheckState } from "./check-state.js";
+import { isoTimestamp } from "../common/entity-links.js";
+import type { CheckHistoryOptions } from "./checks.service.js";
 import type { CheckRow, ExecutedCheckResult } from "./checks.types.js";
 
 interface RecordedCheckRow extends CheckRow {
@@ -166,24 +168,28 @@ export class ResultsService {
     };
   }
 
-  async history(checkId: string, from?: string, to?: string, limit = 500): Promise<CheckResult[]> {
-    const clauses = ["check_id = ?"];
+  async history(checkId: string, options: CheckHistoryOptions): Promise<CheckResult[]> {
+    const clauses = ["cr.check_id = ?"];
     const parameters: Array<string | number> = [checkId];
-    if (from) {
-      clauses.push("checked_at >= ?");
-      parameters.push(from);
+    if (options.from) {
+      clauses.push("cr.checked_at >= ?");
+      parameters.push(options.from);
     }
-    if (to) {
-      clauses.push("checked_at <= ?");
-      parameters.push(to);
+    if (options.to) {
+      clauses.push("cr.checked_at <= ?");
+      parameters.push(options.to);
     }
-    parameters.push(Math.min(Math.max(limit, 1), 1_000));
+    if (options.after) {
+      clauses.push("(cr.checked_at, cr.id) < (?::timestamptz, ?)");
+      parameters.push(options.after.checkedAt, options.after.id);
+    }
     const rows = await this.database.all<ResultRow>(
       `SELECT cr.*, i.id AS triggered_incident_id FROM check_results cr
        LEFT JOIN incidents i ON i.opening_result_id = cr.id
-       WHERE ${clauses.map((clause) => `cr.${clause}`).join(" AND ")}
-       ORDER BY cr.checked_at DESC LIMIT ?`,
-      ...parameters
+       WHERE ${clauses.join(" AND ")}
+       ORDER BY cr.checked_at DESC, cr.id DESC LIMIT ?`,
+      ...parameters,
+      options.limit
     );
     return rows.map((row) => ({
       id: row.id,
@@ -194,7 +200,7 @@ export class ResultsService {
       statusCode: row.status_code,
       message: row.message,
       metrics: JSON.parse(row.metrics_json) as CheckResult["metrics"],
-      checkedAt: row.checked_at,
+      checkedAt: isoTimestamp(row.checked_at),
     }));
   }
 

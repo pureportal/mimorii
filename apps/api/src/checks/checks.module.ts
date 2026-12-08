@@ -15,7 +15,7 @@ import { GrpcCheckService } from "./protocols/grpc-check.service.js";
 import { NtpCheckService } from "./protocols/ntp-check.service.js";
 import { SmtpCheckService } from "./protocols/smtp-check.service.js";
 import { TlsCheckService } from "./protocols/tls-check.service.js";
-import { ChecksController } from "./checks.controller.js";
+import { ChecksRouter } from "./checks.router.js";
 import { ChecksService } from "./checks.service.js";
 import { ResultsService } from "./results.service.js";
 
@@ -28,7 +28,6 @@ import { ResultsService } from "./results.service.js";
     NotificationsModule,
     TechnologiesModule,
   ],
-  controllers: [ChecksController],
   providers: [
     CheckConfigService,
     CheckOrchestratorService,
@@ -41,8 +40,15 @@ import { ResultsService } from "./results.service.js";
     NtpCheckService,
     DomainCheckService,
     ChecksService,
+    ChecksRouter,
     ResultsService,
   ],
-  exports: [CheckConfigService, CheckOrchestratorService, ChecksService, ResultsService],
+  exports: [
+    CheckConfigService,
+    CheckOrchestratorService,
+    ChecksService,
+    ChecksRouter,
+    ResultsService,
+  ],
 })
 export class ChecksModule {}

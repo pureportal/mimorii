@@ -53,11 +53,12 @@ describe("check summaries", () => {
       {} as never
     );
 
-    const checks = await service.list("user-1", "team-1");
+    const checks = await service.list("user-1", "team-1", { limit: 26 });
 
     expect(database.all).toHaveBeenCalledWith(
       expect.stringContaining("latest.metrics_json"),
-      "team-1"
+      "team-1",
+      26
     );
     expect(checks[0]?.latestMetrics).toEqual({ cpuPercent: 35, memoryPercent: 62 });
   });
@@ -124,9 +125,14 @@ describe("check summaries", () => {
 
     const check = await service.create("user-1", "team-1", {
       resourceId: "resource-1",
-      name: "Private HTTP",
+      title: "Private HTTP",
       type: "http",
-      config: { target: { url: "http://private-service.internal/health" } },
+      config: {
+        target: { url: "http://private-service.internal/health", method: "GET" },
+        expectedStatuses: [200],
+        followRedirects: false,
+        validateTls: true,
+      },
       execution: { kind: "agent", agentId: "agent-1" },
     });
 
@@ -159,7 +165,7 @@ describe("check summaries", () => {
       };
       const service = checkService(database);
 
-      await expect(service.list("user-1", "team-1")).resolves.toMatchObject([
+      await expect(service.list("user-1", "team-1", { limit: 26 })).resolves.toMatchObject([
         {
           type: "disk",
           status: "critical",
@@ -185,9 +191,9 @@ describe("check summaries", () => {
       ]),
     };
 
-    await expect(checkService(database).list("user-1", "team-1")).resolves.toMatchObject([
-      { type: "http", status: "up" },
-    ]);
+    await expect(
+      checkService(database).list("user-1", "team-1", { limit: 26 })
+    ).resolves.toMatchObject([{ type: "http", status: "up" }]);
   });
 
   it("reports down only after the assigned reporter passes the stale threshold", async () => {
@@ -214,7 +220,7 @@ describe("check summaries", () => {
       };
       const service = checkService(database);
 
-      const checks = await service.list("user-1", "team-1");
+      const checks = await service.list("user-1", "team-1", { limit: 26 });
 
       expect(checks.map(({ id, status }) => ({ id, status }))).toEqual([
         { id: "check-recent", status: "okay" },
@@ -238,9 +244,9 @@ describe("check summaries", () => {
       ]),
     };
 
-    await expect(checkService(database).list("user-1", "team-1")).resolves.toMatchObject([
-      { status: "down" },
-    ]);
+    await expect(
+      checkService(database).list("user-1", "team-1", { limit: 26 })
+    ).resolves.toMatchObject([{ status: "down" }]);
   });
 });
 

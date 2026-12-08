@@ -1,4 +1,4 @@
-import type { AnalyticsReport, CheckSummary, ResourceSummary } from "@mimorii/contracts";
+import type { AnalyticsReport, ResourceSummary } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Clock3, Gauge, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -15,6 +15,8 @@ import { isHealthCheckType } from "../lib/check-health";
 import { formatCount, formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { ExportMenu } from "../components/export-menu";
+import type { Check } from "../api/client";
+import { useChecks } from "../api/checks";
 
 export function AnalyticsPage() {
   const { activeTeam } = useAuth();
@@ -28,10 +30,7 @@ export function AnalyticsPage() {
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
   });
-  const checks = useQuery({
-    queryKey: ["checks", teamId],
-    queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
-  });
+  const checks = useChecks(teamId);
   const report = useQuery({
     queryKey: ["analytics-report", teamId, from, to, resourceId, checkId],
     queryFn: () => {
@@ -254,14 +253,14 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 function checkOptionLabel(
-  check: Pick<CheckSummary, "name" | "resourceId">,
+  check: Pick<Check, "title" | "resourceId">,
   resourceNames: ReadonlyMap<string, string>,
   resourceSelected: boolean
 ): string {
-  if (resourceSelected) return check.name;
+  if (resourceSelected) return check.title;
   const resourceName = resourceNames.get(check.resourceId);
   if (!resourceName) throw new Error("Check resource is unavailable");
-  return `${check.name} · ${resourceName}`;
+  return `${check.title} · ${resourceName}`;
 }
 
 const DAY_MS = 86_400_000;

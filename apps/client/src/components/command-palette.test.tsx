@@ -1,4 +1,4 @@
-import type { CheckSummary, ResourceSummary } from "@mimorii/contracts";
+import type { ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { IncidentListItem } from "../api/client";
 import { navigationGroups } from "../lib/app-navigation";
 import { CommandPalette } from "./command-palette";
+import { testCheck } from "../test/checks";
 
 const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn<(path: string) => Promise<unknown>>() }));
 
@@ -23,13 +24,11 @@ const resource = {
   tags: ["payments"],
   status: "down",
 } as ResourceSummary;
-const check = {
-  id: "check-1",
-  name: "PostgreSQL port",
-  resourceId: "resource-1",
+const check = testCheck("check-1", "PostgreSQL port", {
   type: "tcp",
   status: "down",
-} as CheckSummary;
+  config: { target: { host: "db.internal", port: 5432 } },
+});
 const incident = {
   id: "incident-1",
   title: "Elevated payment latency",
@@ -46,7 +45,7 @@ describe("CommandPalette", () => {
   beforeEach(() => {
     apiMock.mockImplementation(async (path) => {
       if (path.endsWith("/resources")) return [resource];
-      if (path.endsWith("/checks")) return [check];
+      if (path.startsWith("/checks")) return [check];
       return [incident];
     });
   });

@@ -1,15 +1,21 @@
-import type { AnalyticsReport, CheckSummary, ResourceSummary } from "@mimorii/contracts";
+import type { AnalyticsReport, ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsPage } from "./analytics-page";
+import type { Check } from "../api/client";
+import { checksPath, page, testCheck } from "../test/checks";
 
-const { apiMock, useAuthMock } = vi.hoisted(() => ({
+const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({ api: apiMock }));
+vi.mock("../lib/api", async () => ({
+  api: apiMock,
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
+}));
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
 const resources = [resource("resource-storefront", "Storefront"), resource("resource-api", "API")];
@@ -44,10 +50,14 @@ const report: AnalyticsReport = {
 describe("AnalyticsPage", () => {
   beforeEach(() => {
     apiMock.mockReset();
+    v1Mock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === checksPath()) return page(checks);
+      throw new Error(`Unexpected API request: ${method} ${path}`);
+    });
     apiMock.mockImplementation((path: string) => {
       if (path === "/teams/team-1/resources") return Promise.resolve(resources);
-      if (path === "/teams/team-1/checks") return Promise.resolve(checks);
       if (path.startsWith("/teams/team-1/analytics/report?")) return Promise.resolve(report);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });
@@ -128,37 +138,6 @@ function resource(id: string, name: string): ResourceSummary {
   };
 }
 
-function check(id: string, resourceId: string): CheckSummary {
-  return {
-    id,
-    resourceId,
-    teamId: "team-1",
-    name: "HTTP availability",
-    type: "http",
-    status: "up",
-    enabled: true,
-    intervalSeconds: 60,
-    timeoutMs: 5_000,
-    failureThreshold: 2,
-    recoveryThreshold: 2,
-    config: {
-      target: { url: "https://example.com/", method: "GET" },
-      expectedStatuses: [200],
-      followRedirects: true,
-      validateTls: true,
-    },
-    execution: { kind: "direct" },
-    secretConfigured: false,
-    consecutiveFailures: 0,
-    lastCheckedAt: "2026-08-28T12:00:00.000Z",
-    nextCheckAt: "2026-08-28T12:01:00.000Z",
-    lastLatencyMs: 52,
-    lastMessage: null,
-    lastStatusCode: null,
-    agentOffline: false,
-    latestMetrics: {},
-    passing24h: 100,
-    passing30d: 100,
-    createdAt: "2026-08-01T12:00:00.000Z",
-  };
+function check(id: string, resourceId: string): Check {
+  return testCheck(id, "HTTP availability", { resourceId, latestMetrics: {} });
 }

@@ -1,10 +1,11 @@
-import type { CheckSummary, MonitorStatus, ResourceSummary } from "@mimorii/contracts";
+import type { MonitorStatus, ResourceSummary } from "@mimorii/contracts";
 import { cn } from "../lib/cn";
 import { formatRelative } from "../lib/format";
+import type { Check } from "../api/client";
 
 const problemStatuses = new Set<MonitorStatus>(["down", "degraded", "warning", "critical"]);
 
-export function checkReason(check: CheckSummary): string | null {
+export function checkReason(check: Check): string | null {
   if (!problemStatuses.has(check.status)) return null;
   if (check.agentOffline) return "Agent offline · no new results";
   const message = check.lastMessage?.trim() || null;

@@ -3,16 +3,19 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { checksPath, page } from "../test/checks";
 import { ResourceDetailPage } from "./resource-detail-page";
 
-const { apiMock, useAuthMock } = vi.hoisted(() => ({
+const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async () => ({
   api: apiMock,
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
 }));
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
@@ -39,10 +42,14 @@ const resource: ResourceSummary = {
 describe("ResourceDetailPage", () => {
   beforeEach(() => {
     apiMock.mockReset();
+    v1Mock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === checksPath("resource-1")) return page([]);
+      throw new Error(`Unexpected API request: ${method} ${path}`);
+    });
     apiMock.mockImplementation((path: string) => {
       if (path === "/teams/team-1/resources/resource-1") return Promise.resolve(resource);
-      if (path === "/teams/team-1/checks?resourceId=resource-1") return Promise.resolve([]);
       if (path === "/teams/team-1/heartbeats?resourceId=resource-1") return Promise.resolve([]);
       if (path === "/teams/team-1/agents") return Promise.resolve([]);
       if (path === "/teams/team-1/traffic/sites") return Promise.resolve([]);

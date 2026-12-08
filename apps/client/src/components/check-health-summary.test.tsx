@@ -1,7 +1,7 @@
-import type { CheckSummary } from "@mimorii/contracts";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CheckHealthSummary } from "./check-health-summary";
+import type { Check } from "../api/client";
 
 describe("CheckHealthSummary", () => {
   afterEach(cleanup);
@@ -74,7 +74,7 @@ describe("CheckHealthSummary", () => {
   });
 });
 
-const hostConfig: Extract<CheckSummary["config"], { cpuWarningPercent: number }> = {
+const hostConfig: Extract<Check["config"], { cpuWarningPercent: number }> = {
   cpuWarningPercent: 80,
   cpuCriticalPercent: 95,
   memoryWarningPercent: 80,

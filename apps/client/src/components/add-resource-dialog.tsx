@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AppWindow, Boxes, Globe2, LoaderCircle, Waypoints } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { mimoriiApi, type CheckConfig } from "../api/client";
 import { api, jsonBody } from "../lib/api";
 import { cn } from "../lib/cn";
 import { formatInterval } from "../lib/format";
@@ -24,7 +25,7 @@ type SetupMode = "website" | "port" | "service" | "app";
 interface PlannedCheck {
   name: string;
   type: CheckType;
-  config: object;
+  config: CheckConfig;
   intervalSeconds: number;
 }
 
@@ -127,11 +128,11 @@ export function AddResourceDialog({
       });
       resourceId = resource.id;
       for (const check of plannedChecks) {
-        await api(`/teams/${teamId}/checks`, {
-          method: "POST",
-          ...jsonBody({
+        await mimoriiApi().client.POST("/checks", {
+          body: {
+            teamId,
             resourceId,
-            name: check.name,
+            title: check.name,
             type: check.type,
             config: check.config,
             execution: agentId ? { kind: "agent", agentId } : { kind: "direct" },
@@ -140,7 +141,7 @@ export function AddResourceDialog({
             failureThreshold: 2,
             recoveryThreshold: 1,
             enabled: true,
-          }),
+          },
         });
       }
       if (plannedChecks.some((check) => check.type === "http")) {

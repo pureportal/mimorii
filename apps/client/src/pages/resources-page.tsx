@@ -75,7 +75,7 @@ export function ResourcesPage() {
   const invalidate = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
-      queryClient.invalidateQueries({ queryKey: ["checks", teamId] }),
+      queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
   };

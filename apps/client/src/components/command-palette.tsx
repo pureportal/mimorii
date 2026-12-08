@@ -1,4 +1,4 @@
-import { appRoutes, type CheckSummary, type ResourceSummary } from "@mimorii/contracts";
+import { appRoutes, type ResourceSummary } from "@mimorii/contracts";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, CornerDownLeft, Plus, Search, Server, TriangleAlert } from "lucide-react";
@@ -10,6 +10,7 @@ import type { NavigationGroup } from "../lib/app-navigation";
 import { checkTypeLabels } from "../lib/check-types";
 import { cn } from "../lib/cn";
 import { StatusBadge } from "./ui/badge";
+import { useChecks } from "../api/checks";
 
 interface PaletteItem {
   id: string;
@@ -67,10 +68,7 @@ function PaletteBody({
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
   });
-  const checks = useQuery({
-    queryKey: ["checks", teamId],
-    queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
-  });
+  const checks = useChecks(teamId);
   const incidents = mimoriiApi().query.useQuery("get", "/incidents", {
     params: { query: { teamId, status: "active", limit: 100 } },
   });
@@ -122,7 +120,7 @@ function PaletteBody({
       ...(checks.data ?? []).map((check) => ({
         id: `check:${check.id}`,
         group: "Checks",
-        label: check.name,
+        label: check.title,
         detail: [resourceNames.get(check.resourceId), checkTypeLabels[check.type]]
           .filter(Boolean)
           .join(" · "),

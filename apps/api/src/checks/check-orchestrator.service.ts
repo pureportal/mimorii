@@ -79,10 +79,10 @@ export class CheckOrchestratorService {
         throw new BadRequestException("Assigned agent does not support this check");
       }
       const task = await this.queueAgentTask(check, true);
-      return { queued: true, taskId: task?.id ?? null };
+      return { queued: true, taskId: task?.id ?? null, result: null };
     }
     const result = await this.executeDirect(check);
-    return { queued: false, result };
+    return { queued: false, taskId: null, result: result ?? null };
   }
 
   private async executeDirect(check: ScheduledCheckRow) {

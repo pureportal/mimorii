@@ -61,11 +61,12 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
 
     const create = (type: string, config: Record<string, unknown>, extra = {}) =>
       request(server)
-        .post(`/api/teams/${teamId}/checks`)
+        .post("/api/v1/checks")
         .set("authorization", authorization)
         .send({
+          teamId,
           resourceId: resource.body.id,
-          name: `${type} check`,
+          title: `${type} check`,
           type,
           config,
           execution: { kind: "direct" },
@@ -81,16 +82,16 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
       target: { host: "127.0.0.1", security: "tls" },
     }).expect(201);
     expect(smtp.body.config.target).toEqual({ host: "127.0.0.1", port: 465, security: "tls" });
-    await create("grpc", { target: { host: "127.0.0.1", service: "bad service" } }).expect(400);
+    await create("grpc", { target: { host: "127.0.0.1", service: "bad service" } }).expect(422);
     const ntp = await create("ntp", { target: { host: "127.0.0.1" } }).expect(201);
     expect(ntp.body.config).toEqual({
       target: { host: "127.0.0.1", port: 123 },
       offsetWarningMs: 500,
     });
     await create("domain", { target: { domain: "example.com" } }, { intervalSeconds: 600 })
-      .expect(400)
+      .expect(422)
       .expect(({ body }) =>
-        expect(body.message).toBe("Domain checks can run at most once per hour")
+        expect(body.detail).toBe("Domain checks can run at most once per hour")
       );
     const domain = await create("domain", { target: { domain: "Example.COM" } }).expect(201);
     expect(domain.body).toMatchObject({
@@ -101,21 +102,21 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
 
     const bulk = (action: string, checkIds: string[]) =>
       request(server)
-        .post(`/api/teams/${teamId}/checks/bulk`)
+        .post("/api/v1/checks/batch")
         .set("authorization", authorization)
-        .send({ action, ids: checkIds })
+        .send({ teamId, action, ids: checkIds })
         .expect(200);
     expect((await bulk("pause", ids)).body).toEqual({ affected: 4 });
     expect((await bulk("pause", ids)).body).toEqual({ affected: 0 });
     expect((await bulk("run", ids)).body).toEqual({ affected: 0 });
     expect((await bulk("enable", [tls.body.id, ntp.body.id])).body).toEqual({ affected: 2 });
     const statuses = await request(server)
-      .get(`/api/teams/${teamId}/checks?resourceId=${resource.body.id}`)
+      .get(`/api/v1/checks?teamId=${teamId}&resourceId=${resource.body.id}`)
       .set("authorization", authorization)
       .expect(200);
     expect(
       Object.fromEntries(
-        (statuses.body as Array<{ id: string; status: string }>).map((check) => [
+        (statuses.body.items as Array<{ id: string; status: string }>).map((check) => [
           check.id,
           check.status,
         ])

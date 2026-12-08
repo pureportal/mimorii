@@ -1,9 +1,4 @@
-import type {
-  CheckSummary,
-  OverviewAnalytics,
-  ResourceSummary,
-  TrafficSiteSummary,
-} from "@mimorii/contracts";
+import type { OverviewAnalytics, ResourceSummary, TrafficSiteSummary } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -34,6 +29,7 @@ import { expiringChecks } from "../lib/expiring-checks";
 import { monitorStatusPriority } from "../lib/monitor-status";
 import { formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels, resourceTypeLabel } from "../lib/resource-option-labels";
+import { useChecks } from "../api/checks";
 
 export function OverviewPage() {
   const { activeTeam } = useAuth();
@@ -54,11 +50,7 @@ export function OverviewPage() {
     { params: { query: { teamId, status: "active", limit: 5 } } },
     { refetchInterval: 30_000 }
   );
-  const checks = useQuery({
-    queryKey: ["checks", teamId],
-    queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
-    refetchInterval: 30_000,
-  });
+  const checks = useChecks(teamId, { refetchInterval: 30_000 });
   const trafficSites = useQuery({
     queryKey: ["traffic-sites", teamId],
     queryFn: () => api<TrafficSiteSummary[]>(`/teams/${teamId}/traffic/sites`),
@@ -332,7 +324,7 @@ export function OverviewPage() {
                         <Icon className="size-4" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{check.name}</p>
+                        <p className="truncate text-sm font-semibold">{check.title}</p>
                         <p className="truncate text-xs text-muted">
                           {subject} · {resourceNames.get(check.resourceId)}
                         </p>

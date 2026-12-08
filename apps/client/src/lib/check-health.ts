@@ -1,12 +1,8 @@
-import {
-  healthCheckTypes,
-  type CheckResult,
-  type CheckSummary,
-  type CheckType,
-} from "@mimorii/contracts";
+import { healthCheckTypes, type CheckResult, type CheckType } from "@mimorii/contracts";
 import { checkMetricThresholdSeverity, checkMetricThresholds } from "./check-chart";
 import { formatBytes } from "./format";
 import { hostMaintenanceFindings } from "./host-maintenance";
+import type { Check } from "../api/client";
 
 type CheckMetricValue = number | string | boolean | null;
 
@@ -138,7 +134,7 @@ export function checkPassingLabel(type: CheckType): "Availability" | "Healthy" {
 }
 
 export function getCheckHealthItems(
-  check: Pick<CheckSummary, "type" | "lastLatencyMs" | "latestMetrics">,
+  check: Pick<Check, "type" | "lastLatencyMs" | "latestMetrics">,
   limit = 2
 ): CheckHealthItem[] {
   const metrics = check.latestMetrics;
@@ -298,7 +294,7 @@ export function createCheckHistorySeries(
 }
 
 export function prioritizeCheckHistorySeries(
-  check: Pick<CheckSummary, "type" | "config" | "timeoutMs">,
+  check: Pick<Check, "type" | "config" | "timeoutMs">,
   series: CheckHistorySeries[]
 ): CheckHistorySeries[] {
   return series.toSorted((left, right) => {
@@ -353,7 +349,7 @@ export function formatCheckMetric(metric: string, value: CheckMetricValue): stri
 
 const identifierMetrics = new Set(["port", "statusCode", "pid", "exitCode"]);
 
-function metricItem(metrics: CheckSummary["latestMetrics"], key: string): CheckHealthItem | null {
+function metricItem(metrics: Check["latestMetrics"], key: string): CheckHealthItem | null {
   const value = metrics[key];
   return value === undefined || value === null ? null : createItem(key, value);
 }
@@ -363,7 +359,7 @@ function valueItem(key: string, value: CheckMetricValue | undefined): CheckHealt
 }
 
 function ratioItem(
-  metrics: CheckSummary["latestMetrics"],
+  metrics: Check["latestMetrics"],
   numeratorKey: string,
   denominatorKey: string,
   label: string
@@ -394,7 +390,7 @@ function formatNumber(value: number, maximumFractionDigits: number): string {
 }
 
 function historySeriesPriority(
-  check: Pick<CheckSummary, "type" | "config" | "timeoutMs">,
+  check: Pick<Check, "type" | "config" | "timeoutMs">,
   series: CheckHistorySeries
 ): number {
   const thresholds = checkMetricThresholds(check, series.key);

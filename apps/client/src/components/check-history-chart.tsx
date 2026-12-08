@@ -1,4 +1,4 @@
-import type { CheckResult, CheckSummary } from "@mimorii/contracts";
+import type { CheckResult } from "@mimorii/contracts";
 import {
   CartesianGrid,
   Line,
@@ -34,9 +34,10 @@ import {
   thresholdName,
   visibleThresholds,
 } from "./check-chart-elements";
+import type { Check } from "../api/client";
 
 interface CheckHistoryChartProps {
-  check: CheckSummary;
+  check: Check;
   results: CheckResult[];
 }
 
@@ -209,7 +210,7 @@ export function CheckHistoryChart({ check, results }: CheckHistoryChartProps) {
   );
 }
 
-function createSeriesCharts(check: CheckSummary, results: CheckResult[]): SeriesChart[] {
+function createSeriesCharts(check: Check, results: CheckResult[]): SeriesChart[] {
   return prioritizeCheckHistorySeries(check, createCheckHistorySeries(check.type, results)).map(
     (series) => {
       const configuredThresholds = checkMetricThresholds(check, series.key);

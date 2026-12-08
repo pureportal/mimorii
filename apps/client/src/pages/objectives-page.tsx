@@ -1,4 +1,4 @@
-import type { CheckSummary, ResourceSummary } from "@mimorii/contracts";
+import type { ResourceSummary } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gauge, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -22,6 +22,8 @@ import { formText } from "../lib/form-data";
 import { isHealthCheckType } from "../lib/check-health";
 import { formatCount, formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
+import type { Check } from "../api/client";
+import { useChecks } from "../api/checks";
 
 export function ObjectivesPage() {
   const { activeTeam } = useAuth();
@@ -46,10 +48,7 @@ export function ObjectivesPage() {
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
   });
-  const checks = useQuery({
-    queryKey: ["checks", teamId],
-    queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
-  });
+  const checks = useChecks(teamId);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["get", "/objectives"] });
   const remove = useMutation({
     mutationFn: (objectiveId: string) =>
@@ -279,7 +278,7 @@ function ObjectiveDialog({
   onOpenChange: (open: boolean) => void;
   objective: Objective | null;
   resources: ResourceSummary[];
-  checks: CheckSummary[];
+  checks: Check[];
   teamId: string;
   onSaved: () => Promise<unknown>;
 }) {
@@ -366,7 +365,7 @@ function ObjectiveDialog({
               <option value="">All checks</option>
               {availableChecks.map((check) => (
                 <option key={check.id} value={check.id}>
-                  {check.name}
+                  {check.title}
                 </option>
               ))}
             </Select>

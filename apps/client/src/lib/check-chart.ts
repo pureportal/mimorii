@@ -1,8 +1,5 @@
-import {
-  hostMaintenanceDefaults,
-  type CheckSummary,
-  type SmtpCheckConfig,
-} from "@mimorii/contracts";
+import { hostMaintenanceDefaults, type SmtpCheckConfig } from "@mimorii/contracts";
+import type { Check } from "../api/client";
 
 export type CheckMetricThresholdComparison =
   | "greaterThan"
@@ -26,7 +23,7 @@ export interface CheckMetricChartPoint {
   criticalBoundary: boolean;
 }
 
-type ThresholdCheck = Pick<CheckSummary, "type" | "config" | "timeoutMs">;
+type ThresholdCheck = Pick<Check, "type" | "config" | "timeoutMs">;
 type ThresholdSeverity = CheckMetricThreshold["severity"] | null;
 
 export function checkMetricThresholds(
@@ -230,6 +227,6 @@ function exceeds(value: number, threshold: CheckMetricThreshold): boolean {
   return false;
 }
 
-function invalidCheckConfig(type: CheckSummary["type"]): never {
+function invalidCheckConfig(type: Check["type"]): never {
   throw new Error(`${type} check configuration is invalid`);
 }

@@ -1,8 +1,6 @@
 import {
   checkTypes,
   type CheckBulkAction,
-  type CheckBulkResult,
-  type CheckSummary,
   type MonitorStatus,
   type ResourceSummary,
 } from "@mimorii/contracts";
@@ -34,7 +32,8 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Input, Select } from "../components/ui/input";
-import { api, jsonBody } from "../lib/api";
+import { mimoriiApi } from "../api/client";
+import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { useAuth } from "../lib/auth";
@@ -43,6 +42,8 @@ import { checkTypeLabels } from "../lib/check-types";
 import { formatCount, formatPercent, formatRelative } from "../lib/format";
 import { monitorStatusPriority } from "../lib/monitor-status";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
+import type { Check } from "../api/client";
+import { useChecks } from "../api/checks";
 
 export function ChecksPage() {
   const { activeTeam } = useAuth();
@@ -57,15 +58,11 @@ export function ChecksPage() {
   const [bulkDelete, setBulkDelete] = useState(false);
   const [visibleCount, setVisibleCount] = useState(20);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selected, setSelected] = useState<CheckSummary | null>(null);
-  const [deleteCheck, setDeleteCheck] = useState<CheckSummary | null>(null);
+  const [selected, setSelected] = useState<Check | null>(null);
+  const [deleteCheck, setDeleteCheck] = useState<Check | null>(null);
   const resourceId = searchParams.get("resourceId") ?? "";
   const detailsCheckId = searchParams.get("checkId");
-  const checks = useQuery({
-    queryKey: ["checks", teamId],
-    queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks`),
-    refetchInterval: 30_000,
-  });
+  const checks = useChecks(teamId, { refetchInterval: 30_000 });
   const resources = useQuery({
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
@@ -73,23 +70,28 @@ export function ChecksPage() {
 
   const refresh = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["checks", teamId] }),
+      queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
       queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
   };
 
   const save = async (payload: CheckPayload) => {
-    await api(`/teams/${teamId}/checks${selected ? `/${selected.id}` : ""}`, {
-      method: selected ? "PATCH" : "POST",
-      ...jsonBody(payload),
-    });
+    if (selected) {
+      await mimoriiApi().client.PATCH("/checks/{checkId}", {
+        params: { path: { checkId: selected.id } },
+        body: payload,
+      });
+    } else {
+      await mimoriiApi().client.POST("/checks", { body: { ...payload, teamId } });
+    }
     await refresh();
     toast.success(selected ? "Check updated" : "Check added");
   };
 
   const run = useMutation({
-    mutationFn: (id: string) => api(`/teams/${teamId}/checks/${id}/run`, { method: "POST" }),
+    mutationFn: (checkId: string) =>
+      mimoriiApi().client.POST("/checks/{checkId}/run", { params: { path: { checkId } } }),
     onSuccess: async () => {
       await refresh();
       toast.success("Check started");
@@ -98,12 +100,16 @@ export function ChecksPage() {
   });
   const toggle = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      api(`/teams/${teamId}/checks/${id}`, { method: "PATCH", ...jsonBody({ enabled }) }),
+      mimoriiApi().client.PATCH("/checks/{checkId}", {
+        params: { path: { checkId: id } },
+        body: { enabled },
+      }),
     onSuccess: refresh,
     onError: (error) => toast.error(error.message),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api(`/teams/${teamId}/checks/${id}`, { method: "DELETE" }),
+    mutationFn: (checkId: string) =>
+      mimoriiApi().client.DELETE("/checks/{checkId}", { params: { path: { checkId } } }),
     onSuccess: async () => {
       await refresh();
       toast.success("Check deleted");
@@ -112,15 +118,16 @@ export function ChecksPage() {
     onSettled: () => setDeleteCheck(null),
   });
   const bulk = useMutation({
-    mutationFn: ({ action, ids }: { action: CheckBulkAction; ids: string[] }) =>
-      api<CheckBulkResult>(`/teams/${teamId}/checks/bulk`, {
-        method: "POST",
-        ...jsonBody({ action, ids }),
-      }),
-    onSuccess: async (result, { action }) => {
+    mutationFn: async ({ action, ids }: { action: CheckBulkAction; ids: string[] }) => {
+      const { data } = await mimoriiApi().client.POST("/checks/batch", {
+        body: { teamId, action, ids },
+      });
+      return data?.affected ?? 0;
+    },
+    onSuccess: async (affected, { action }) => {
       setSelection(new Set());
       await refresh();
-      toast.success(`${formatCount(result.affected, "check")} ${bulkOutcomes[action]}`);
+      toast.success(`${formatCount(affected, "check")} ${bulkOutcomes[action]}`);
     },
     onError: (error) => toast.error(error.message),
     onSettled: () => setBulkDelete(false),
@@ -133,7 +140,7 @@ export function ChecksPage() {
         (check) =>
           (!resourceId || check.resourceId === resourceId) &&
           (type === "all" || check.type === type) &&
-          `${check.name} ${resourceNames.get(check.resourceId) ?? ""} ${checkTypeLabels[check.type]}`
+          `${check.title} ${resourceNames.get(check.resourceId) ?? ""} ${checkTypeLabels[check.type]}`
             .toLowerCase()
             .includes(search.toLowerCase())
       ) ?? [],
@@ -375,7 +382,7 @@ export function ChecksPage() {
                   {canManage ? (
                     <input
                       type="checkbox"
-                      aria-label={`Select ${check.name}`}
+                      aria-label={`Select ${check.title}`}
                       checked={selection.has(check.id)}
                       onChange={() => toggleSelected(check.id)}
                       className="size-4 shrink-0 accent-[var(--color-lavender)]"
@@ -388,7 +395,7 @@ export function ChecksPage() {
                     <CheckTypeIcon type={check.type} className="size-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{check.name}</p>
+                    <p className="truncate font-semibold">{check.title}</p>
                     <p className="mt-1 truncate text-xs text-muted">
                       {resourceNames.get(check.resourceId)} · {checkTypeLabels[check.type]}
                     </p>
@@ -404,7 +411,7 @@ export function ChecksPage() {
                   className="col-start-2 row-start-1 grid place-items-center self-center"
                 >
                   <CheckStatusIndicator
-                    checkName={check.name}
+                    checkName={check.title}
                     status={check.status}
                     type={check.type}
                   />
@@ -500,7 +507,6 @@ export function ChecksPage() {
         onOpenChange={(open) => {
           if (!open) closeCheckDetails();
         }}
-        teamId={teamId}
         check={detailsCheck}
         resourceName={detailsCheck ? resourceNames.get(detailsCheck.resourceId) : undefined}
       />
@@ -509,7 +515,7 @@ export function ChecksPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteCheck(null);
         }}
-        title={`Delete ${deleteCheck?.name ?? "check"}?`}
+        title={`Delete ${deleteCheck?.title ?? "check"}?`}
         description="Its monitoring history will also be deleted."
         confirmLabel="Delete check"
         pending={remove.isPending}
@@ -533,11 +539,11 @@ export function ChecksPage() {
 const checkSorts = ["attention", "name", "checked", "availability"] as const;
 type CheckSort = (typeof checkSorts)[number];
 
-const checkComparators: Record<CheckSort, (left: CheckSummary, right: CheckSummary) => number> = {
+const checkComparators: Record<CheckSort, (left: Check, right: Check) => number> = {
   attention: (left, right) =>
     monitorStatusPriority[left.status] - monitorStatusPriority[right.status] ||
-    left.name.localeCompare(right.name),
-  name: (left, right) => left.name.localeCompare(right.name),
+    left.title.localeCompare(right.title),
+  name: (left, right) => left.title.localeCompare(right.title),
   checked: (left, right) => (right.lastCheckedAt ?? "").localeCompare(left.lastCheckedAt ?? ""),
   availability: (left, right) => (left.passing24h ?? 101) - (right.passing24h ?? 101),
 };
@@ -577,7 +583,7 @@ function CheckActions({
   onToggle,
   onDelete,
 }: {
-  check: CheckSummary;
+  check: Check;
   onDetails: () => void;
   onRun: () => void;
   onEdit: () => void;
@@ -587,7 +593,7 @@ function CheckActions({
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Actions for ${check.name}`}>
+        <Button variant="ghost" size="icon" aria-label={`Actions for ${check.title}`}>
           <MoreHorizontal />
         </Button>
       </DropdownMenu.Trigger>

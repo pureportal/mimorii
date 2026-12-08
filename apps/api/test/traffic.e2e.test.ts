@@ -83,11 +83,15 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     });
     expect(created.logToken).toMatch(/^mim_log_/);
     const checks = await request(server)
-      .get(`/api/teams/${teamId}/checks?resourceId=${created.resource.id}`)
+      .get(
+        `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${created.resource.id}`
+      )
       .set("authorization", authorization)
       .expect(200);
     expect(
-      checks.body.map((check: { config: { target: { url: string } } }) => check.config.target.url)
+      checks.body.items.map(
+        (check: { config: { target: { url: string } } }) => check.config.target.url
+      )
     ).toEqual(["https://example.com/healthz"]);
 
     const delivered = await request(server)
@@ -173,12 +177,14 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     expect(created.resource).toMatchObject({ name: "Lifie", kind: "service", app: "lifie" });
     expect(created.enrollmentCode).toBeNull();
     const checks = await request(server)
-      .get(`/api/teams/${teamId}/checks?resourceId=${created.resource.id}`)
+      .get(
+        `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${created.resource.id}`
+      )
       .set("authorization", authorization)
       .expect(200);
-    expect(checks.body).toHaveLength(1);
-    expect(checks.body[0].config.target.url).toBe("https://example.com/health");
-    expect(checks.body[0].config.jsonAssertions.conditions[0]).toMatchObject({
+    expect(checks.body.items).toHaveLength(1);
+    expect(checks.body.items[0].config.target.url).toBe("https://example.com/health");
+    expect(checks.body.items[0].config.jsonAssertions.conditions[0]).toMatchObject({
       pointer: "/status",
       expectedValue: "ok",
     });

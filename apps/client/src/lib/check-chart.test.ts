@@ -1,10 +1,11 @@
-import { hostMaintenanceDefaults, type CheckSummary } from "@mimorii/contracts";
+import { hostMaintenanceDefaults } from "@mimorii/contracts";
 import { describe, expect, it } from "vitest";
 import {
   checkMetricThresholdSeverity,
   checkMetricThresholds,
   createCheckMetricChartPoints,
 } from "./check-chart";
+import type { Check } from "../api/client";
 
 describe("check chart indicators", () => {
   it("uses maintenance thresholds and disabled checks in history", () => {
@@ -122,7 +123,7 @@ function metricPoint(checkedAt: string, value: number, triggeredIncidentId: stri
   return { checkedAt, value, triggeredIncidentId };
 }
 
-function hostCheck(): Pick<CheckSummary, "type" | "config" | "timeoutMs"> {
+function hostCheck(): Pick<Check, "type" | "config" | "timeoutMs"> {
   return {
     type: "host",
     timeoutMs: 5_000,

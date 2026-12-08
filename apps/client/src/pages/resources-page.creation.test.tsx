@@ -21,6 +21,7 @@ import { ResourcesPage } from "./resources-page";
 
 const {
   apiMock,
+  v1Mock,
   apiBlobMock,
   createCheckMock,
   discoveryMock,
@@ -29,6 +30,7 @@ const {
   errorMock,
 } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  v1Mock: vi.fn(),
   apiBlobMock: vi.fn(),
   createCheckMock: vi.fn(),
   discoveryMock: vi.fn<() => Promise<WebsiteDiscovery>>(),
@@ -37,10 +39,11 @@ const {
   errorMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async () => ({
   api: apiMock,
   apiBlob: apiBlobMock,
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
 }));
 
 vi.mock("../lib/auth", () => ({
@@ -151,9 +154,6 @@ beforeEach(() => {
       }
       return savedResource ? [{ ...savedResource }] : [];
     }
-    if (path === "/teams/team-1/checks" && options?.method === "POST") {
-      return createCheckMock();
-    }
     if (path === "/teams/team-1/resources/discover" && options?.method === "POST") {
       return discoveryMock();
     }
@@ -169,6 +169,13 @@ beforeEach(() => {
       return undefined;
     }
     throw new Error(`Unexpected API request: ${options?.method ?? "GET"} ${path}`);
+  });
+  v1Mock.mockImplementation(async (method: string, path: string) => {
+    if (method === "POST" && path === "/checks") {
+      await createCheckMock();
+      return { id: "check-1" };
+    }
+    throw new Error(`Unexpected API request: ${method} ${path}`);
   });
 });
 
@@ -235,9 +242,9 @@ describe("website discovery", () => {
         tags: [],
       }),
     });
-    const checkBodies = apiMock.mock.calls
-      .filter(([path, options]) => path === "/teams/team-1/checks" && options?.method === "POST")
-      .map(([, options]) => JSON.parse(String(options.body)));
+    const checkBodies = v1Mock.mock.calls
+      .filter(([method, path]) => method === "POST" && path === "/checks")
+      .map(([, , body]) => body);
     expect(checkBodies.map((body) => [body.type, body.intervalSeconds])).toEqual([
       ["http", 60],
       ["tls", 21_600],
@@ -286,25 +293,23 @@ describe("website creation favicons", () => {
     await waitFor(() => expect(createCheckMock).toHaveBeenCalledOnce());
     expect(refreshFaviconMock).not.toHaveBeenCalled();
     expect(within(dialog).getByRole("button", { name: "Adding…" })).toBeDisabled();
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/checks", {
-      method: "POST",
-      body: JSON.stringify({
-        resourceId: website.id,
-        name: "Website availability",
-        type: "http",
-        config: {
-          target: { url: "https://website.test/status", method: "GET" },
-          expectedStatuses: [200],
-          followRedirects: true,
-          validateTls: true,
-        },
-        execution: { kind: "direct" },
-        intervalSeconds: 60,
-        timeoutMs: 5000,
-        failureThreshold: 2,
-        recoveryThreshold: 1,
-        enabled: true,
-      }),
+    expect(v1Mock).toHaveBeenCalledWith("POST", "/checks", {
+      teamId: "team-1",
+      resourceId: website.id,
+      title: "Website availability",
+      type: "http",
+      config: {
+        target: { url: "https://website.test/status", method: "GET" },
+        expectedStatuses: [200],
+        followRedirects: true,
+        validateTls: true,
+      },
+      execution: { kind: "direct" },
+      intervalSeconds: 60,
+      timeoutMs: 5000,
+      failureThreshold: 2,
+      recoveryThreshold: 1,
+      enabled: true,
     });
 
     await act(async () => finishCheck());
@@ -358,10 +363,11 @@ describe("website creation favicons", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(card.querySelector("img")).not.toBeInTheDocument();
       expect(apiBlobMock).not.toHaveBeenCalled();
-      expect(apiMock).toHaveBeenCalledWith("/teams/team-1/checks", {
-        method: "POST",
-        body: expect.stringContaining('"execution":{"kind":"agent","agentId":"agent-1"}'),
-      });
+      expect(v1Mock).toHaveBeenCalledWith(
+        "POST",
+        "/checks",
+        expect.objectContaining({ execution: { kind: "agent", agentId: "agent-1" } })
+      );
       if (outcome === "retrieved") savedResource = { ...website, imageUpdatedAt };
       const requestsBeforeRefresh = apiMock.mock.calls.length;
 

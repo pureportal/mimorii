@@ -9,6 +9,7 @@ const OWNED_TABLES = {
   incident: "incidents",
   maintenance_window: "maintenance_windows",
   objective: "service_level_objectives",
+  check: "checks",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

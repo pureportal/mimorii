@@ -1,22 +1,23 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import type {
-  CheckBulkResult,
   CheckConfig,
   CheckExecution,
-  CheckSummary,
+  CheckResult,
   CheckType,
   AgentCapability,
   AgentKind,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import type * as z from "zod";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp } from "../common/entity-links.js";
 import { resolveAgentStatus } from "../common/agent-status.js";
 import { encryptConfiguration } from "../common/crypto.js";
 import { resolveMonitorStatus } from "../common/health-status.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { CheckConfigService } from "./check-config.service.js";
-import type { BulkCheckActionDto, CreateCheckDto, UpdateCheckDto } from "./checks.dto.js";
+import type { CheckBatch, CheckChanges, CheckSettings, check } from "../contract/checks.js";
 import type { CheckRow } from "./checks.types.js";
 import { ResultsService } from "./results.service.js";
 import { TargetSafetyService } from "../common/target-safety.service.js";
@@ -34,6 +35,22 @@ interface CheckSummaryRow extends CheckRow {
 
 interface ResourceRow {
   id: string;
+}
+
+export type Check = z.infer<typeof check>;
+
+export interface CheckListOptions {
+  resourceId?: string;
+  query?: string;
+  limit: number;
+  after?: { title: string; id: string } | null;
+}
+
+export interface CheckHistoryOptions {
+  from?: string;
+  to?: string;
+  limit: number;
+  after?: { checkedAt: string; id: string } | null;
 }
 
 const secretCheckTypes = new Set<CheckType>(["http", "database"]);
@@ -59,15 +76,31 @@ export class ChecksService {
     private readonly audit: AuditService
   ) {}
 
-  async list(userId: string, teamId: string, resourceId?: string): Promise<CheckSummary[]> {
+  async list(userId: string, teamId: string, options: CheckListOptions): Promise<Check[]> {
     await this.access.require(userId, teamId, "viewer");
-    const where = resourceId ? "c.team_id = ? AND c.resource_id = ?" : "c.team_id = ?";
-    const parameters = resourceId ? [teamId, resourceId] : [teamId];
-    const rows = await this.database.all<CheckSummaryRow>(this.selectSql(where), ...parameters);
+    const clauses = ["c.team_id = ?"];
+    const parameters: Array<string | number> = [teamId];
+    if (options.resourceId) {
+      clauses.push("c.resource_id = ?");
+      parameters.push(options.resourceId);
+    }
+    if (options.query) {
+      clauses.push("c.name ILIKE ?");
+      parameters.push(`%${options.query.replace(/[\\%_]/g, "\\$&")}%`);
+    }
+    if (options.after) {
+      clauses.push("(LOWER(c.name), c.id) > (LOWER(?), ?)");
+      parameters.push(options.after.title, options.after.id);
+    }
+    const rows = await this.database.all<CheckSummaryRow>(
+      `${this.selectSql(clauses.join(" AND "))} LIMIT ?`,
+      ...parameters,
+      options.limit
+    );
     return rows.map((row) => this.map(row));
   }
 
-  async get(userId: string, teamId: string, id: string): Promise<CheckSummary> {
+  async get(userId: string, teamId: string, id: string): Promise<Check> {
     await this.access.require(userId, teamId, "viewer");
     const row = await this.database.get<CheckSummaryRow>(
       this.selectSql("c.team_id = ? AND c.id = ?"),
@@ -78,7 +111,7 @@ export class ChecksService {
     return this.map(row);
   }
 
-  async create(userId: string, teamId: string, input: CreateCheckDto): Promise<CheckSummary> {
+  async create(userId: string, teamId: string, input: CheckSettings): Promise<Check> {
     await this.access.require(userId, teamId, "member");
     const count = (await this.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM checks WHERE team_id = ?",
@@ -112,7 +145,7 @@ export class ChecksService {
       id,
       teamId,
       input.resourceId,
-      input.name.trim(),
+      input.title.trim(),
       input.type,
       JSON.stringify(config),
       execution.kind === "agent" ? execution.agentId : null,
@@ -138,12 +171,7 @@ export class ChecksService {
     return this.get(userId, teamId, id);
   }
 
-  async update(
-    userId: string,
-    teamId: string,
-    id: string,
-    input: UpdateCheckDto
-  ): Promise<CheckSummary> {
+  async update(userId: string, teamId: string, id: string, input: CheckChanges): Promise<Check> {
     await this.access.require(userId, teamId, "member");
     const current = await this.database.get<CheckRow>(
       "SELECT * FROM checks WHERE team_id = ? AND id = ?",
@@ -188,7 +216,7 @@ export class ChecksService {
        timeout_ms = ?, failure_threshold = ?, recovery_threshold = ?, enabled = ?, current_status = ?,
        next_check_at = ?, updated_at = ? WHERE id = ? AND team_id = ?`,
       resourceId,
-      input.name?.trim() ?? current.name,
+      input.title?.trim() ?? current.name,
       type,
       JSON.stringify(config),
       execution.kind === "agent" ? execution.agentId : null,
@@ -235,7 +263,7 @@ export class ChecksService {
     });
   }
 
-  async bulk(userId: string, teamId: string, input: BulkCheckActionDto): Promise<CheckBulkResult> {
+  async bulk(userId: string, teamId: string, input: CheckBatch): Promise<{ affected: number }> {
     await this.access.require(userId, teamId, input.action === "delete" ? "admin" : "member");
     const ids = [...new Set(input.ids)];
     const now = new Date().toISOString();
@@ -278,15 +306,15 @@ export class ChecksService {
     userId: string,
     teamId: string,
     id: string,
-    options: { from?: string; to?: string; limit?: number }
-  ) {
+    options: CheckHistoryOptions
+  ): Promise<CheckResult[]> {
     await this.access.require(userId, teamId, "viewer");
     if (
       !(await this.database.get("SELECT id FROM checks WHERE id = ? AND team_id = ?", id, teamId))
     ) {
       throw new NotFoundException("Check not found");
     }
-    return this.results.history(id, options.from, options.to, options.limit);
+    return this.results.history(id, options);
   }
 
   private selectSql(where: string): string {
@@ -312,12 +340,12 @@ export class ChecksService {
       LEFT JOIN check_results cr ON cr.check_id = c.id
       WHERE ${where}
       GROUP BY c.id, a.id, latest.metrics_json, latest.message, latest.status_code
-      ORDER BY LOWER(c.name)`;
+      ORDER BY LOWER(c.name), c.id`;
   }
 
-  private map(row: CheckSummaryRow): CheckSummary {
+  private map(row: CheckSummaryRow): Check {
     const latestMetrics = row.latest_metrics_json
-      ? (JSON.parse(row.latest_metrics_json) as CheckSummary["latestMetrics"])
+      ? (JSON.parse(row.latest_metrics_json) as Check["latestMetrics"])
       : {};
     const reporterOffline =
       row.agent_kind !== null &&
@@ -328,9 +356,12 @@ export class ChecksService {
       }) === "offline";
     return {
       id: row.id,
+      ...entityLinks("check", row.id),
+      title: row.name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       resourceId: row.resource_id,
       teamId: row.team_id,
-      name: row.name,
       type: row.type,
       status: resolveMonitorStatus(
         row.type,
@@ -346,8 +377,8 @@ export class ChecksService {
       execution: row.agent_id ? { kind: "agent", agentId: row.agent_id } : { kind: "direct" },
       secretConfigured: Boolean(row.encrypted_secret),
       consecutiveFailures: row.consecutive_failures,
-      lastCheckedAt: row.last_checked_at,
-      nextCheckAt: row.next_check_at,
+      lastCheckedAt: row.last_checked_at ? isoTimestamp(row.last_checked_at) : null,
+      nextCheckAt: row.next_check_at ? isoTimestamp(row.next_check_at) : null,
       lastLatencyMs: row.last_latency_ms,
       lastMessage: row.latest_message,
       lastStatusCode: row.latest_status_code,
@@ -355,7 +386,6 @@ export class ChecksService {
       latestMetrics,
       passing24h: row.passing_24h,
       passing30d: row.passing_30d,
-      createdAt: row.created_at,
     };
   }
 

@@ -1,8 +1,8 @@
-import type { CheckSummary } from "@mimorii/contracts";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { CheckMetricHistoryCard } from "./check-metric-history-card";
+import type { Check } from "../api/client";
 
 vi.mock("recharts", () => ({
   CartesianGrid: () => null,
@@ -84,11 +84,13 @@ describe("CheckMetricHistoryCard", () => {
   });
 });
 
-const hostCheck: CheckSummary = {
+const hostCheck: Check = {
   id: "check-1",
+  uri: "mimorii://checks/check-1",
+  webUrl: "https://mimorii.test/checks/check-1",
   resourceId: "resource-1",
   teamId: "team-1",
-  name: "Host health",
+  title: "Host health",
   type: "host",
   status: "critical",
   enabled: true,
@@ -119,6 +121,7 @@ const hostCheck: CheckSummary = {
   passing24h: 99,
   passing30d: 99.9,
   createdAt: "2026-09-01T10:00:00.000Z",
+  updatedAt: "2026-09-01T10:00:00.000Z",
 };
 
 function metricPoint(checkedAt: string, value: number, triggeredIncidentId: string | null = null) {

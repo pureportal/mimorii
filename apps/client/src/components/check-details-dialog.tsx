@@ -1,6 +1,4 @@
-import type { CheckResult, CheckSummary } from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "../lib/api";
+import { useCheckHistory } from "../api/checks";
 import {
   checkPassingLabel,
   checkMetricLabel,
@@ -16,24 +14,21 @@ import { CheckMetricHistoryCard } from "./check-metric-history-card";
 import { StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogHeader } from "./ui/dialog";
+import type { Check } from "../api/client";
 
 export function CheckDetailsDialog({
   open,
   onOpenChange,
-  teamId,
   check,
   resourceName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  teamId: string;
-  check: CheckSummary | null;
+  check: Check | null;
   resourceName?: string;
 }) {
-  const history = useQuery({
-    queryKey: ["check-details", teamId, check?.id],
-    queryFn: () => api<CheckResult[]>(`/teams/${teamId}/checks/${check!.id}/history?limit=500`),
-    enabled: open && Boolean(check),
+  const history = useCheckHistory(check?.id, {
+    enabled: open,
     refetchInterval: open ? 30_000 : false,
   });
   const results = (history.data ?? []).toReversed();
@@ -55,7 +50,7 @@ export function CheckDetailsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl">
-        <DialogHeader title={check?.name ?? "Check details"}>
+        <DialogHeader title={check?.title ?? "Check details"}>
           {check
             ? [checkTypeLabels[check.type], resourceName].filter(Boolean).join(" · ")
             : undefined}

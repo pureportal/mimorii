@@ -77,7 +77,7 @@ describe("check form configuration", () => {
       maxUpdateAgeHours: 24,
     };
     const config = buildCheckConfig("host", checkFields({ maintenance }));
-    expect(config.maintenance).toEqual(maintenance);
+    expect(config).toMatchObject({ maintenance });
     expect(buildCheckConfig("host", checkFields(config))).toEqual(config);
   });
 

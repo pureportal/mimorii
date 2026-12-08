@@ -69,7 +69,7 @@ describe("CheckDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save check" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: "DNS record" }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: "DNS record" }));
   });
 
   it("preserves a name entered by the user", async () => {
@@ -84,7 +84,7 @@ describe("CheckDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save check" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: "Public endpoint" }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: "Public endpoint" }));
   });
 
   it("configures the breach confirmation count per check", async () => {
@@ -127,7 +127,7 @@ describe("CheckDialog", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: "Disk usage",
+        title: "Disk usage",
         type: "disk",
         config: { mount: "C:", warningPercent: 75, criticalPercent: 95 },
       })

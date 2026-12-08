@@ -1,4 +1,4 @@
-import type { CheckResult, CheckSummary } from "@mimorii/contracts";
+import type { CheckResult } from "@mimorii/contracts";
 import { describe, expect, it } from "vitest";
 import {
   checkMetricScale,
@@ -6,6 +6,7 @@ import {
   getCheckHealthItems,
   prioritizeCheckHistorySeries,
 } from "./check-health";
+import type { Check } from "../api/client";
 
 describe("check health presentation", () => {
   it("uses latency and response size for HTTP checks", () => {
@@ -126,7 +127,7 @@ describe("check health presentation", () => {
   });
 });
 
-function result(checkedAt: string, metrics: CheckSummary["latestMetrics"]): CheckResult {
+function result(checkedAt: string, metrics: Check["latestMetrics"]): CheckResult {
   return {
     id: checkedAt,
     checkId: "check-1",

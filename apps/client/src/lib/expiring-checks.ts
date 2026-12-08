@@ -1,14 +1,14 @@
-import type { CheckSummary } from "@mimorii/contracts";
+import type { Check } from "../api/client";
 
 export interface ExpiringCheck {
-  check: CheckSummary;
+  check: Check;
   subject: "Certificate" | "Domain";
   daysRemaining: number;
 }
 
 const defaultWarningDays = 30;
 
-export function expiringChecks(checks: CheckSummary[]): ExpiringCheck[] {
+export function expiringChecks(checks: Check[]): ExpiringCheck[] {
   return checks
     .flatMap((check): ExpiringCheck[] => {
       if (!check.enabled) return [];

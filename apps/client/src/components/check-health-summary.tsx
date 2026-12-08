@@ -1,4 +1,3 @@
-import type { CheckSummary } from "@mimorii/contracts";
 import {
   checkMetricThresholdSeverity,
   checkMetricThresholds,
@@ -6,12 +5,13 @@ import {
 } from "../lib/check-chart";
 import { cn } from "../lib/cn";
 import { getCheckHealthItems } from "../lib/check-health";
+import type { Check } from "../api/client";
 
 export function CheckHealthSummary({
   check,
   className,
 }: {
-  check: Pick<CheckSummary, "type" | "config" | "timeoutMs" | "lastLatencyMs" | "latestMetrics">;
+  check: Pick<Check, "type" | "config" | "timeoutMs" | "lastLatencyMs" | "latestMetrics">;
   className?: string;
 }) {
   const items = getCheckHealthItems(check, 16)

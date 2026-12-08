@@ -1,7 +1,5 @@
 import type {
   AgentSummary,
-  CheckResult,
-  CheckSummary,
   HeartbeatMonitorSummary,
   ResourceAlertMetric,
   ResourceAlertOperator,
@@ -61,6 +59,8 @@ import {
 } from "../lib/check-health";
 import { formatInterval, formatPercent, formatRelative } from "../lib/format";
 import { resourceTypeLabel } from "../lib/resource-option-labels";
+import type { Check } from "../api/client";
+import { useCheckHistory, useChecks } from "../api/checks";
 
 export function ResourceDetailPage() {
   const { id = "" } = useParams();
@@ -73,7 +73,7 @@ export function ResourceDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [selectedCheckId, setSelectedCheckId] = useState<string | null>(null);
-  const [detailsCheck, setDetailsCheck] = useState<CheckSummary | null>(null);
+  const [detailsCheck, setDetailsCheck] = useState<Check | null>(null);
   const [alertOpen, setAlertOpen] = useState(false);
   const [selectedAlert, setSelectedAlert] = useState<ResourceAlertRuleSummary | null>(null);
   const resource = useQuery({
@@ -81,11 +81,7 @@ export function ResourceDetailPage() {
     queryFn: () => api<ResourceSummary>(`/teams/${teamId}/resources/${id}`),
     refetchInterval: 30_000,
   });
-  const checks = useQuery({
-    queryKey: ["checks", teamId, id],
-    queryFn: () => api<CheckSummary[]>(`/teams/${teamId}/checks?resourceId=${id}`),
-    refetchInterval: 30_000,
-  });
+  const checks = useChecks(teamId, { resourceId: id, refetchInterval: 30_000 });
   const heartbeats = useQuery({
     queryKey: ["heartbeats", teamId, id],
     queryFn: () => api<HeartbeatMonitorSummary[]>(`/teams/${teamId}/heartbeats?resourceId=${id}`),
@@ -99,12 +95,7 @@ export function ResourceDetailPage() {
     selectedCheckId ??
     (checks.data?.find((check) => !isValidityCheckType(check.type)) ?? checks.data?.[0])?.id ??
     null;
-  const history = useQuery({
-    queryKey: ["history", teamId, activeCheckId],
-    queryFn: () => api<CheckResult[]>(`/teams/${teamId}/checks/${activeCheckId}/history?limit=500`),
-    enabled: Boolean(activeCheckId),
-    refetchInterval: 30_000,
-  });
+  const history = useCheckHistory(activeCheckId, { refetchInterval: 30_000 });
   const alerts = useQuery({
     queryKey: ["resource-alerts", teamId, id],
     queryFn: () => api<ResourceAlertRuleSummary[]>(`/teams/${teamId}/resources/${id}/alerts`),
@@ -120,7 +111,7 @@ export function ResourceDetailPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["resource", teamId, id] }),
       queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
-      queryClient.invalidateQueries({ queryKey: ["checks", teamId] }),
+      queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
       queryClient.invalidateQueries({ queryKey: ["heartbeats", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["resource-alerts", teamId, id] }),
@@ -274,7 +265,7 @@ export function ResourceDetailPage() {
               <h3 className="font-display font-bold">History</h3>
               <p className="mt-1 text-xs text-muted">
                 {activeCheckId
-                  ? checks.data?.find((check) => check.id === activeCheckId)?.name
+                  ? checks.data?.find((check) => check.id === activeCheckId)?.title
                   : historyHeartbeat
                     ? historyHeartbeat.name
                     : "No check selected"}
@@ -288,7 +279,7 @@ export function ResourceDetailPage() {
               >
                 {checks.data.map((check) => (
                   <option key={check.id} value={check.id}>
-                    {check.name}
+                    {check.title}
                   </option>
                 ))}
               </Select>
@@ -334,7 +325,7 @@ export function ResourceDetailPage() {
                       <CheckTypeIcon type={check.type} className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{check.name}</p>
+                      <p className="truncate text-sm font-semibold">{check.title}</p>
                       <p className="text-xs text-muted">
                         {checkExecutionLabel(check.execution, agents.data ?? [])}
                         {check.passing24h !== null
@@ -347,7 +338,7 @@ export function ResourceDetailPage() {
                       variant="ghost"
                       size="icon"
                       title="Show details"
-                      aria-label={`Show details for ${check.name}`}
+                      aria-label={`Show details for ${check.title}`}
                       onClick={() => setDetailsCheck(check)}
                     >
                       <Eye />
@@ -497,7 +488,6 @@ export function ResourceDetailPage() {
         onOpenChange={(open) => {
           if (!open) setDetailsCheck(null);
         }}
-        teamId={teamId}
         check={detailsCheck}
         resourceName={resource.data.name}
       />
@@ -518,7 +508,7 @@ function percentage(used: number, total: number): string {
   return (total ? (used / total) * 100 : 0).toFixed(1);
 }
 
-function checkExecutionLabel(execution: CheckSummary["execution"], agents: AgentSummary[]): string {
+function checkExecutionLabel(execution: Check["execution"], agents: AgentSummary[]): string {
   if (execution.kind === "direct") return "Direct";
   return agents.find((agent) => agent.id === execution.agentId)?.resourceName ?? "Agent";
 }

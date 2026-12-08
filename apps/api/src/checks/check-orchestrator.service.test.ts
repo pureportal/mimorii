@@ -76,6 +76,7 @@ describe("check orchestrator", () => {
 
     await expect(service.runNow("user-1", "team-1", check.id)).resolves.toEqual({
       queued: false,
+      taskId: null,
       result: recordedResult,
     });
     expect(runner.run).not.toHaveBeenCalled();

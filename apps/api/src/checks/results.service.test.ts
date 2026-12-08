@@ -209,7 +209,7 @@ describe("result notification transitions", () => {
       },
     ]);
 
-    const history = await createService().history("check-1", undefined, undefined, 500);
+    const history = await createService().history("check-1", { limit: 500 });
 
     expect(database.all).toHaveBeenCalledWith(
       expect.stringContaining("LEFT JOIN incidents i ON i.opening_result_id = cr.id"),
