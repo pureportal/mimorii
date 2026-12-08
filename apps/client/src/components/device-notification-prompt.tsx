@@ -1,7 +1,7 @@
-import type { NotificationPushCapabilities } from "@mimorii/contracts";
 import { BellRing } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { PushCapabilities } from "../api/client";
 import { api } from "../lib/api";
 import { devicePushState, enablePush, type DevicePushState } from "../lib/push-notifications";
 import { Button } from "./ui/button";
@@ -10,7 +10,7 @@ import { Card } from "./ui/card";
 const PROMPTED_KEY = "mimorii.notifications.prompted";
 
 interface NotificationPromptState {
-  capabilities: NotificationPushCapabilities;
+  capabilities: PushCapabilities;
   platform: Exclude<DevicePushState["platform"], null>;
 }
 
@@ -21,7 +21,7 @@ export function DeviceNotificationPrompt() {
   useEffect(() => {
     if (sessionStorage.getItem(PROMPTED_KEY)) return undefined;
     let active = true;
-    void api<NotificationPushCapabilities>("/notifications/push")
+    void api<PushCapabilities>("/v1/push-endpoints/capabilities")
       .then(async (capabilities) => ({
         capabilities,
         state: await devicePushState(capabilities),

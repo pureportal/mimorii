@@ -1,20 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type {
-  NotificationEndpointPlatform,
-  NotificationEndpointSummary,
-  NotificationPushCapabilities,
-} from "@mimorii/contracts";
+import type { NotificationEndpointPlatform } from "@mimorii/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import { AuditService } from "../common/audit.service.js";
 import { encryptConfiguration } from "../common/crypto.js";
+import { isoTimestamp } from "../common/entity-links.js";
 import { TargetSafetyService } from "../common/target-safety.service.js";
 import { DatabaseService } from "../database/database.service.js";
 import { FirebasePushProvider } from "./firebase-push.provider.js";
 import type {
-  RegisterAndroidEndpointDto,
-  RegisterWebPushEndpointDto,
-} from "./notifications.dto.js";
-import { WebPushProvider, type WebPushConfiguration } from "./web-push.provider.js";
+  PushCapabilities,
+  PushEndpoint,
+  PushRegistration,
+} from "../contract/push-endpoints.js";
+import { WebPushProvider } from "./web-push.provider.js";
 
 export interface NotificationEndpointRow {
   id: string;
@@ -42,7 +40,7 @@ export class PushEndpointsService {
     return this.webPush.available() || this.firebase.available();
   }
 
-  async capabilities(userId: string): Promise<NotificationPushCapabilities> {
+  async capabilities(userId: string): Promise<PushCapabilities> {
     const endpoints = await this.database.all<NotificationEndpointRow>(
       "SELECT * FROM notification_endpoints WHERE user_id = ? ORDER BY created_at DESC",
       userId
@@ -57,27 +55,17 @@ export class PushEndpointsService {
     };
   }
 
-  async registerWeb(
-    userId: string,
-    input: RegisterWebPushEndpointDto
-  ): Promise<NotificationEndpointSummary> {
-    if (!this.webPush.available()) throw new BadRequestException("Web Push is not configured");
-    const configuration = this.webConfiguration(input.subscription);
-    await this.targets.resolveStrictPublicHost(new URL(configuration.endpoint).hostname);
-    return this.register(userId, "web", input.deviceKey, configuration.endpoint, configuration);
-  }
-
-  async registerAndroid(
-    userId: string,
-    input: RegisterAndroidEndpointDto
-  ): Promise<NotificationEndpointSummary> {
+  async register(userId: string, input: PushRegistration): Promise<PushEndpoint> {
+    if (input.platform === "web") {
+      if (!this.webPush.available()) throw new BadRequestException("Web Push is not configured");
+      const { endpoint } = input.subscription;
+      await this.targets.resolveStrictPublicHost(new URL(endpoint).hostname);
+      return this.store(userId, "web", input.deviceKey, endpoint, input.subscription);
+    }
     if (!this.firebase.available()) {
       throw new BadRequestException("Android push is not configured");
     }
-    if (!/^[A-Za-z0-9_-]+$/.test(input.installationId)) {
-      throw new BadRequestException("Firebase installation ID is invalid");
-    }
-    return this.register(userId, "android", input.deviceKey, input.installationId, {
+    return this.store(userId, "android", input.deviceKey, input.installationId, {
       installationId: input.installationId,
     });
   }
@@ -109,13 +97,13 @@ export class PushEndpointsService {
     );
   }
 
-  private async register(
+  private async store(
     userId: string,
     platform: NotificationEndpointPlatform,
     deviceKey: string,
     endpoint: string,
     configuration: object
-  ): Promise<NotificationEndpointSummary> {
+  ): Promise<PushEndpoint> {
     const now = new Date().toISOString();
     const deviceKeyHash = this.hash(deviceKey);
     const endpointHash = this.hash(endpoint);
@@ -194,59 +182,18 @@ export class PushEndpointsService {
     return this.map(registration.row);
   }
 
-  private webConfiguration(value: Record<string, unknown>): WebPushConfiguration {
-    const endpoint = value.endpoint;
-    const keys = value.keys;
-    if (
-      typeof endpoint !== "string" ||
-      endpoint.length > 2_048 ||
-      !this.secureUrl(endpoint) ||
-      typeof keys !== "object" ||
-      keys === null ||
-      !("p256dh" in keys) ||
-      !("auth" in keys) ||
-      typeof keys.p256dh !== "string" ||
-      typeof keys.auth !== "string" ||
-      !this.pushKey(keys.p256dh, 65) ||
-      !this.pushKey(keys.auth, 16)
-    ) {
-      throw new BadRequestException("Browser push subscription is invalid");
-    }
-    return {
-      endpoint,
-      keys: { p256dh: keys.p256dh, auth: keys.auth },
-    };
-  }
-
-  private secureUrl(value: string): boolean {
-    try {
-      const url = new URL(value);
-      return url.protocol === "https:" && !url.username && !url.password;
-    } catch {
-      return false;
-    }
-  }
-
-  private pushKey(value: string, expectedBytes: number): boolean {
-    return (
-      value.length <= 512 &&
-      /^[A-Za-z0-9_-]+={0,2}$/.test(value) &&
-      Buffer.from(value, "base64url").length === expectedBytes
-    );
-  }
-
   private hash(value: string): string {
     return createHash("sha256").update(value).digest("hex");
   }
 
-  private map(row: NotificationEndpointRow): NotificationEndpointSummary {
+  private map(row: NotificationEndpointRow): PushEndpoint {
     return {
       id: row.id,
       platform: row.platform,
       status: row.status,
-      lastSeenAt: row.last_seen_at,
+      lastSeenAt: isoTimestamp(row.last_seen_at),
       lastError: row.last_error,
-      createdAt: row.created_at,
+      createdAt: isoTimestamp(row.created_at),
     };
   }
 }

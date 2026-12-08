@@ -1,4 +1,4 @@
-import type { NotificationEndpointSummary, NotificationPushCapabilities } from "@mimorii/contracts";
+import type { PushCapabilities, PushEndpoint } from "../api/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ vi.mock("./api", () => ({
 
 import { disablePush, enablePush, listenForPushRegistrationChanges } from "./push-notifications";
 
-const endpoint: NotificationEndpointSummary = {
+const endpoint: PushEndpoint = {
   id: "endpoint-android",
   platform: "android",
   status: "active",
@@ -30,7 +30,7 @@ const endpoint: NotificationEndpointSummary = {
   createdAt: "2026-08-21T00:00:00.000Z",
 };
 
-const capabilities: NotificationPushCapabilities = {
+const capabilities: PushCapabilities = {
   endpoints: [],
   web: { available: false, vapidPublicKey: null },
   android: { available: true },
@@ -60,9 +60,13 @@ describe("Android push lifecycle", () => {
       "plugin:push|requestPermissions",
       "plugin:push|enable",
     ]);
-    expect(mocks.api).toHaveBeenCalledWith("/notifications/endpoints/android", {
+    expect(mocks.api).toHaveBeenCalledWith("/v1/push-endpoints", {
       method: "POST",
-      body: JSON.stringify({ deviceKey: "device-1", installationId: "fid-current" }),
+      body: JSON.stringify({
+        platform: "android",
+        deviceKey: "device-1",
+        installationId: "fid-current",
+      }),
     });
   });
 
@@ -80,7 +84,7 @@ describe("Android push lifecycle", () => {
       return Promise.resolve();
     });
     mocks.api.mockImplementation((path: string) => {
-      if (path === "/notifications/push") return Promise.resolve(capabilities);
+      if (path === "/v1/push-endpoints/capabilities") return Promise.resolve(capabilities);
       return Promise.resolve(endpoint);
     });
 
@@ -88,7 +92,7 @@ describe("Android push lifecycle", () => {
     registrationChanged!();
     await vi.waitFor(() => {
       expect(mocks.api).toHaveBeenCalledWith(
-        "/notifications/endpoints/android",
+        "/v1/push-endpoints",
         expect.objectContaining({ method: "POST" })
       );
     });
@@ -115,7 +119,7 @@ describe("Android push lifecycle", () => {
 
     await disablePush();
 
-    expect(mocks.api).toHaveBeenCalledWith(`/notifications/endpoints/${endpoint.id}`, {
+    expect(mocks.api).toHaveBeenCalledWith(`/v1/push-endpoints/${endpoint.id}`, {
       method: "DELETE",
     });
     expect(mocks.invoke).toHaveBeenCalledWith("plugin:push|disable");

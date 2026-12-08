@@ -1,4 +1,4 @@
-import type { NotificationPushCapabilities } from "@mimorii/contracts";
+import type { PushCapabilities } from "../api/client";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,13 +19,13 @@ vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error }
 
 import { DeviceNotificationPrompt } from "./device-notification-prompt";
 
-const webCapabilities: NotificationPushCapabilities = {
+const webCapabilities: PushCapabilities = {
   endpoints: [],
   web: { available: true, vapidPublicKey: "AQID" },
   android: { available: false },
 };
 
-const androidCapabilities: NotificationPushCapabilities = {
+const androidCapabilities: PushCapabilities = {
   endpoints: [],
   web: { available: false, vapidPublicKey: null },
   android: { available: true },

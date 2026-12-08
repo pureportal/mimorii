@@ -63,6 +63,10 @@ export type NotificationPolicy = Omit<
 > & { condition: SnakeNotificationConditionGroup };
 export type NotificationDelivery =
   operations["retry_notification_delivery"]["responses"][200]["content"]["application/json"];
+export type PushCapabilities =
+  operations["get_push_capabilities"]["responses"][200]["content"]["application/json"];
+export type PushEndpoint =
+  operations["register_push_endpoint"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

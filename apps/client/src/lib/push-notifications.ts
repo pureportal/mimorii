@@ -1,5 +1,5 @@
-import type { NotificationEndpointSummary, NotificationPushCapabilities } from "@mimorii/contracts";
 import { addPluginListener, invoke, isTauri } from "@tauri-apps/api/core";
+import type { PushCapabilities, PushEndpoint } from "../api/client";
 import { api, getServerUrl, jsonBody } from "./api";
 
 const WEB_DEVICE_KEY = "mimorii.push.web-device";
@@ -23,9 +23,7 @@ export interface DevicePushState {
   enabled: boolean;
 }
 
-export async function devicePushState(
-  capabilities: NotificationPushCapabilities
-): Promise<DevicePushState> {
+export async function devicePushState(capabilities: PushCapabilities): Promise<DevicePushState> {
   if (isTauri()) {
     try {
       const state = await nativePushState();
@@ -90,9 +88,7 @@ export async function devicePushState(
   };
 }
 
-export async function enablePush(
-  capabilities: NotificationPushCapabilities
-): Promise<NotificationEndpointSummary> {
+export async function enablePush(capabilities: PushCapabilities): Promise<PushEndpoint> {
   if (isTauri()) {
     if (!capabilities.android.available) throw new Error("Android push is not configured");
     if (endpointRegistration(capabilities, "android") === "invalid") {
@@ -138,8 +134,8 @@ export async function enablePush(
   return registerWeb(subscription);
 }
 
-export async function syncPushEndpoint(capabilities?: NotificationPushCapabilities): Promise<void> {
-  const current = capabilities ?? (await api<NotificationPushCapabilities>("/notifications/push"));
+export async function syncPushEndpoint(capabilities?: PushCapabilities): Promise<void> {
+  const current = capabilities ?? (await api<PushCapabilities>("/v1/push-endpoints/capabilities"));
   if (isTauri()) {
     if (!current.android.available) return;
     try {
@@ -194,7 +190,7 @@ export async function disablePush(): Promise<void> {
   const platform: PushPlatform = isTauri() ? "android" : "web";
   const endpointId = storedEndpointId(platform);
   const removal = endpointId
-    ? api<void>(`/notifications/endpoints/${endpointId}`, {
+    ? api<void>(`/v1/push-endpoints/${endpointId}`, {
         method: "DELETE",
       }).then(
         () => null,
@@ -245,19 +241,27 @@ export async function openNotificationSettings(): Promise<void> {
   await invoke("plugin:push|open_settings");
 }
 
-async function registerWeb(subscription: PushSubscription): Promise<NotificationEndpointSummary> {
-  const endpoint = await api<NotificationEndpointSummary>("/notifications/endpoints/web", {
+async function registerWeb(subscription: PushSubscription): Promise<PushEndpoint> {
+  const endpoint = await api<PushEndpoint>("/v1/push-endpoints", {
     method: "POST",
-    ...jsonBody({ deviceKey: webDeviceKey(), subscription: subscription.toJSON() }),
+    ...jsonBody({
+      platform: "web",
+      deviceKey: webDeviceKey(),
+      subscription: subscription.toJSON(),
+    }),
   });
   storeEndpoint("web", endpoint.id, subscription.endpoint);
   return endpoint;
 }
 
-async function registerAndroid(state: NativePushState): Promise<NotificationEndpointSummary> {
-  const endpoint = await api<NotificationEndpointSummary>("/notifications/endpoints/android", {
+async function registerAndroid(state: NativePushState): Promise<PushEndpoint> {
+  const endpoint = await api<PushEndpoint>("/v1/push-endpoints", {
     method: "POST",
-    ...jsonBody({ deviceKey: state.deviceKey, installationId: state.installationId }),
+    ...jsonBody({
+      platform: "android",
+      deviceKey: state.deviceKey,
+      installationId: state.installationId,
+    }),
   });
   storeEndpoint("android", endpoint.id, state.installationId!);
   return endpoint;
@@ -308,7 +312,7 @@ function registrationIdentifierChanged(
 }
 
 function endpointRegistration(
-  capabilities: NotificationPushCapabilities,
+  capabilities: PushCapabilities,
   platform: PushPlatform
 ): DevicePushState["registration"] {
   const id = storedEndpointId(platform);

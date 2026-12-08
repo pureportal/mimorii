@@ -1,7 +1,7 @@
-import type { NotificationPushCapabilities } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellOff, BellRing, MonitorSmartphone } from "lucide-react";
 import { toast } from "sonner";
+import type { PushCapabilities } from "../api/client";
 import { api } from "../lib/api";
 import {
   devicePushState,
@@ -17,7 +17,7 @@ export function NotificationDeviceCard() {
   const queryClient = useQueryClient();
   const capabilities = useQuery({
     queryKey: ["notification-push"],
-    queryFn: () => api<NotificationPushCapabilities>("/notifications/push"),
+    queryFn: () => api<PushCapabilities>("/v1/push-endpoints/capabilities"),
   });
   const state = useQuery({
     queryKey: ["notification-device", capabilities.data],

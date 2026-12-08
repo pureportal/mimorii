@@ -1,5 +1,6 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import { pushEndpointsContract } from "../contract/push-endpoints.js";
 import { PushEndpointsService, type NotificationEndpointRow } from "./push-endpoints.service.js";
 
 const row: NotificationEndpointRow = {
@@ -33,7 +34,8 @@ describe("push endpoint ownership", () => {
       publicKey: () => "vapid-public-key",
     });
 
-    const endpoint = await service.registerWeb("user-1", {
+    const endpoint = await service.register("user-1", {
+      platform: "web",
       deviceKey: "3bc960fd-d878-42e4-8210-01ce6e21fd88",
       subscription: {
         endpoint: "https://push.example.test/subscription",
@@ -62,7 +64,8 @@ describe("push endpoint ownership", () => {
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
     const service = createService(database, audit);
 
-    const endpoint = await service.registerAndroid("user-1", {
+    const endpoint = await service.register("user-1", {
+      platform: "android",
       deviceKey: "3bc960fd-d878-42e4-8210-01ce6e21fd88",
       installationId: "firebase_installation-1",
     });
@@ -98,7 +101,8 @@ describe("push endpoint ownership", () => {
     };
     const service = createService(database, { record: vi.fn() });
 
-    const endpoint = await service.registerAndroid("user-2", {
+    const endpoint = await service.register("user-2", {
+      platform: "android",
       deviceKey: "3bc960fd-d878-42e4-8210-01ce6e21fd88",
       installationId: "firebase_installation-2",
     });
@@ -110,15 +114,37 @@ describe("push endpoint ownership", () => {
     );
   });
 
-  it("rejects malformed Firebase installation identifiers", async () => {
-    const service = createService({}, {});
+  it("rejects malformed Firebase installation identifiers and subscription keys", () => {
+    const input = pushEndpointsContract.register["~orpc"].inputSchema!;
+    const deviceKey = "3bc960fd-d878-42e4-8210-01ce6e21fd88";
 
-    await expect(
-      service.registerAndroid("user-1", {
-        deviceKey: "3bc960fd-d878-42e4-8210-01ce6e21fd88",
-        installationId: "invalid installation",
-      })
-    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(
+      input.safeParse({ platform: "android", deviceKey, installationId: "invalid installation" })
+        .success
+    ).toBe(false);
+    expect(
+      input.safeParse({
+        platform: "web",
+        deviceKey,
+        subscription: {
+          endpoint: "https://push.example.test/subscription",
+          keys: { p256dh: Buffer.alloc(64, 1).toString("base64url"), auth: "short" },
+        },
+      }).success
+    ).toBe(false);
+    expect(
+      input.safeParse({
+        platform: "web",
+        deviceKey,
+        subscription: {
+          endpoint: "http://push.example.test/subscription",
+          keys: {
+            p256dh: Buffer.alloc(65, 1).toString("base64url"),
+            auth: Buffer.alloc(16, 2).toString("base64url"),
+          },
+        },
+      }).success
+    ).toBe(false);
   });
 
   it("only removes an endpoint owned by the authenticated user", async () => {

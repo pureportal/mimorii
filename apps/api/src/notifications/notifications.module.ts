@@ -6,13 +6,12 @@ import { FirebasePushProvider } from "./firebase-push.provider.js";
 import { NotificationsRouter } from "./notifications.router.js";
 import { NotificationsService } from "./notifications.service.js";
 import { PushDeliveryService } from "./push-delivery.service.js";
-import { PushEndpointsController } from "./push-endpoints.controller.js";
+import { PushEndpointsRouter } from "./push-endpoints.router.js";
 import { PushEndpointsService } from "./push-endpoints.service.js";
 import { WebPushProvider } from "./web-push.provider.js";
 
 @Module({
   imports: [AuthModule, TeamsModule],
-  controllers: [PushEndpointsController],
   providers: [
     NotificationsService,
     NotificationPoliciesService,
@@ -21,7 +20,8 @@ import { WebPushProvider } from "./web-push.provider.js";
     WebPushProvider,
     FirebasePushProvider,
     NotificationsRouter,
+    PushEndpointsRouter,
   ],
-  exports: [NotificationsService, NotificationsRouter],
+  exports: [NotificationsService, NotificationsRouter, PushEndpointsRouter],
 })
 export class NotificationsModule {}

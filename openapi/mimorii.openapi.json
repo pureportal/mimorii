@@ -25552,6 +25552,403 @@
         }
       }
     },
+    "/push-endpoints/capabilities": {
+      "get": {
+        "operationId": "get_push_capabilities",
+        "summary": "Get push capabilities",
+        "description": "Returns your registered devices and which push platforms the server supports.",
+        "tags": [
+          "Notifications"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "endpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "platform": {
+                            "enum": [
+                              "web",
+                              "android"
+                            ],
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": [
+                              "active",
+                              "invalid"
+                            ],
+                            "type": "string"
+                          },
+                          "lastSeenAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "lastError": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "platform",
+                          "status",
+                          "lastSeenAt",
+                          "lastError",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "web": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "vapidPublicKey": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "vapidPublicKey"
+                      ]
+                    },
+                    "android": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "available"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "endpoints",
+                    "web",
+                    "android"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "notifications",
+          "mcp": "excluded",
+          "reason": "Devices register themselves from the signed-in app",
+          "scope": "mcp:read"
+        }
+      }
+    },
+    "/push-endpoints": {
+      "post": {
+        "operationId": "register_push_endpoint",
+        "summary": "Register a push endpoint",
+        "description": "Registers this device for push notifications or refreshes its registration.",
+        "tags": [
+          "Notifications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "platform": {
+                        "const": "web"
+                      },
+                      "deviceKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Random key the device keeps for its registration."
+                      },
+                      "subscription": {
+                        "type": "object",
+                        "properties": {
+                          "endpoint": {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "format": "uri"
+                          },
+                          "keys": {
+                            "type": "object",
+                            "properties": {
+                              "p256dh": {
+                                "type": "string",
+                                "maxLength": 512,
+                                "pattern": "^[A-Za-z0-9_-]+={0,2}$"
+                              },
+                              "auth": {
+                                "type": "string",
+                                "maxLength": 512,
+                                "pattern": "^[A-Za-z0-9_-]+={0,2}$"
+                              }
+                            },
+                            "required": [
+                              "p256dh",
+                              "auth"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "endpoint",
+                          "keys"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "platform",
+                      "deviceKey",
+                      "subscription"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "platform": {
+                        "const": "android"
+                      },
+                      "deviceKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Random key the device keeps for its registration."
+                      },
+                      "installationId": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 300,
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "description": "Firebase installation ID."
+                      }
+                    },
+                    "required": [
+                      "platform",
+                      "deviceKey",
+                      "installationId"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "platform": {
+                      "enum": [
+                        "web",
+                        "android"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "invalid"
+                      ],
+                      "type": "string"
+                    },
+                    "lastSeenAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "lastError": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "platform",
+                    "status",
+                    "lastSeenAt",
+                    "lastError",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "notifications",
+          "mcp": "excluded",
+          "reason": "Devices register themselves from the signed-in app",
+          "scope": "mcp:write"
+        }
+      }
+    },
+    "/push-endpoints/{pushEndpointId}": {
+      "delete": {
+        "operationId": "delete_push_endpoint",
+        "summary": "Delete a push endpoint",
+        "description": "Stops push notifications to a device.",
+        "tags": [
+          "Notifications"
+        ],
+        "parameters": [
+          {
+            "name": "pushEndpointId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Push endpoint ID returned by register_push_endpoint."
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "not": {}
+                    },
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "notifications",
+          "mcp": "excluded",
+          "reason": "Devices register themselves from the signed-in app",
+          "scope": "mcp:write"
+        }
+      }
+    },
     "/teams/{teamId}/overview": {
       "get": {
         "operationId": "get_team_overview",

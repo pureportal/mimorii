@@ -9,6 +9,7 @@ import { logsContract } from "./logs.js";
 import { maintenanceContract } from "./maintenance.js";
 import { notificationsContract } from "./notifications.js";
 import { objectivesContract } from "./objectives.js";
+import { pushEndpointsContract } from "./push-endpoints.js";
 import { reportsContract } from "./reports.js";
 import { resourceAlertsContract } from "./resource-alerts.js";
 import { resourcesContract } from "./resources.js";
@@ -26,6 +27,7 @@ export const contract = {
   maintenance: maintenanceContract,
   notifications: notificationsContract,
   objectives: objectivesContract,
+  pushEndpoints: pushEndpointsContract,
   reports: reportsContract,
   resourceAlerts: resourceAlertsContract,
   resources: resourcesContract,

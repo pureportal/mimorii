@@ -1,4 +1,4 @@
-import type { NotificationEndpointSummary, NotificationPushCapabilities } from "@mimorii/contracts";
+import type { PushCapabilities, PushEndpoint } from "../api/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ api: vi.fn() }));
@@ -20,7 +20,7 @@ vi.mock("./api", () => ({
 
 import { enablePush, syncPushEndpoint } from "./push-notifications";
 
-const endpoint: NotificationEndpointSummary = {
+const endpoint: PushEndpoint = {
   id: "endpoint-1",
   platform: "web",
   status: "active",
@@ -29,7 +29,7 @@ const endpoint: NotificationEndpointSummary = {
   createdAt: "2026-08-13T00:00:00.000Z",
 };
 
-const capabilities: NotificationPushCapabilities = {
+const capabilities: PushCapabilities = {
   endpoints: [endpoint],
   web: { available: true, vapidPublicKey: "AQID" },
   android: { available: false },
@@ -66,7 +66,7 @@ describe("browser push lifecycle", () => {
       applicationServerKey: new Uint8Array([1, 2, 3]),
     });
     expect(mocks.api).toHaveBeenCalledWith(
-      "/notifications/endpoints/web",
+      "/v1/push-endpoints",
       expect.objectContaining({ method: "POST" })
     );
   });
@@ -93,7 +93,7 @@ describe("browser push lifecycle", () => {
     await syncPushEndpoint(capabilities);
 
     expect(unsubscribe).toHaveBeenCalledOnce();
-    expect(mocks.api).toHaveBeenCalledWith(`/notifications/endpoints/${endpoint.id}`, {
+    expect(mocks.api).toHaveBeenCalledWith(`/v1/push-endpoints/${endpoint.id}`, {
       method: "DELETE",
     });
   });
@@ -105,7 +105,7 @@ describe("browser push lifecycle", () => {
     await syncPushEndpoint({ ...capabilities, endpoints: [] });
 
     expect(mocks.api).toHaveBeenCalledWith(
-      "/notifications/endpoints/web",
+      "/v1/push-endpoints",
       expect.objectContaining({ method: "POST" })
     );
   });
@@ -129,7 +129,7 @@ describe("browser push lifecycle", () => {
     });
 
     expect(mocks.api).toHaveBeenCalledWith(
-      "/notifications/endpoints/web",
+      "/v1/push-endpoints",
       expect.objectContaining({ method: "POST" })
     );
   });

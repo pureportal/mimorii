@@ -583,26 +583,6 @@ export interface NotificationDeliverySummary {
   createdAt: string;
 }
 
-export interface NotificationEndpointSummary {
-  id: string;
-  platform: NotificationEndpointPlatform;
-  status: "active" | "invalid";
-  lastSeenAt: string;
-  lastError: string | null;
-  createdAt: string;
-}
-
-export interface NotificationPushCapabilities {
-  endpoints: NotificationEndpointSummary[];
-  web: {
-    available: boolean;
-    vapidPublicKey: string | null;
-  };
-  android: {
-    available: boolean;
-  };
-}
-
 export interface StatusPageSummary {
   id: string;
   teamId: string;

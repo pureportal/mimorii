@@ -2216,6 +2216,41 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(204);
   });
 
+  it("reports push capabilities and guards device registrations", async () => {
+    const account = await register("push-devices@example.com", "Push operator");
+    const authorization = `Bearer ${account.accessToken}`;
+    await request(app.getHttpServer())
+      .get("/api/v1/push-endpoints/capabilities")
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toEqual({
+          endpoints: [],
+          web: { available: false, vapidPublicKey: null },
+          android: { available: false },
+        })
+      );
+    await request(app.getHttpServer())
+      .post("/api/v1/push-endpoints")
+      .set("authorization", authorization)
+      .send({
+        platform: "android",
+        deviceKey: randomUUID(),
+        installationId: "invalid installation",
+      })
+      .expect(422);
+    await request(app.getHttpServer())
+      .post("/api/v1/push-endpoints")
+      .set("authorization", authorization)
+      .send({ platform: "android", deviceKey: randomUUID(), installationId: "firebase_fid-1" })
+      .expect(422)
+      .expect(({ body }) => expect(body.detail).toBe("Android push is not configured"));
+    await request(app.getHttpServer())
+      .delete(`/api/v1/push-endpoints/${randomUUID()}`)
+      .set("authorization", authorization)
+      .expect(404);
+  });
+
   it("tracks heartbeat jobs, deadlines, incidents, recovery, and token rotation", async () => {
     const account = await register("heartbeats@example.com", "Heartbeat operator");
     const teamId = account.teams[0]!.id;
