@@ -176,9 +176,9 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
       .send({ enabled: true })
       .expect(200);
     const source = await request(server)
-      .post(`/api/teams/${teamId}/logs/sources`)
+      .post("/api/v1/log-sources")
       .set("authorization", authorization)
-      .send({ name: "Mail", labels: { service: "mail" } })
+      .send({ teamId, title: "Mail", labels: { service: "mail" } })
       .expect(201);
     await request(server)
       .post("/api/logs/push")

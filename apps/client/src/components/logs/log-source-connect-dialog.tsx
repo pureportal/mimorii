@@ -1,10 +1,10 @@
-import type { LogIngestionEndpoints, LogSourceList, LogSourceSummary } from "@mimorii/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, CircleCheck, Copy, LoaderCircle, ScrollText, Send } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { api } from "../../lib/api";
+import { mimoriiApi, type LogIngestionEndpoints, type LogSource } from "../../api/client";
+import { logSourcesKey, useLogSources } from "../../api/logs";
 import { appRoutes } from "../../lib/app-navigation";
 import { cn } from "../../lib/cn";
 import { formatRelative } from "../../lib/format";
@@ -23,7 +23,7 @@ export function LogSourceConnectDialog({
   onOpenChange,
 }: {
   teamId: string;
-  source: LogSourceSummary;
+  source: LogSource;
   token: string | null;
   endpoints: LogIngestionEndpoints;
   onOpenChange: (open: boolean) => void;
@@ -32,12 +32,8 @@ export function LogSourceConnectDialog({
   const [integrationId, setIntegrationId] = useState(logIntegrations[0]!.id);
   const [openedAt] = useState(() => Date.now());
   const [sending, setSending] = useState(false);
-  const sources = useQuery({
-    queryKey: ["logs", teamId, "sources"],
-    queryFn: () => api<LogSourceList>(`/teams/${teamId}/logs/sources`),
-    refetchInterval: 3_000,
-  });
-  const current = sources.data?.sources.find((candidate) => candidate.id === source.id) ?? source;
+  const sources = useLogSources(teamId, { refetchInterval: 3_000 });
+  const current = sources.data?.find((candidate) => candidate.id === source.id) ?? source;
   const receivedRecently =
     current.lastReceivedAt !== null && Date.parse(current.lastReceivedAt) >= openedAt - 5 * 60_000;
   const integration = logIntegrations.find((candidate) => candidate.id === integrationId)!;
@@ -46,9 +42,10 @@ export function LogSourceConnectDialog({
   async function sendTest() {
     setSending(true);
     try {
-      await api<LogSourceSummary>(`/teams/${teamId}/logs/sources/${source.id}/test`, {
-        method: "POST",
+      await mimoriiApi().client.POST("/log-sources/{logSourceId}/test", {
+        params: { path: { logSourceId: source.id } },
       });
+      await queryClient.invalidateQueries({ queryKey: [...logSourcesKey, teamId] });
       await queryClient.invalidateQueries({ queryKey: ["logs", teamId] });
       toast.success("Test log stored");
     } catch (cause) {
@@ -61,7 +58,7 @@ export function LogSourceConnectDialog({
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
-        <DialogHeader title={`Connect ${source.name}`}>
+        <DialogHeader title={`Connect ${source.title}`}>
           {token ? "Copy the token now. It is shown only once." : undefined}
         </DialogHeader>
         <div className="grid gap-4">

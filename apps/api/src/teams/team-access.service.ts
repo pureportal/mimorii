@@ -14,6 +14,7 @@ const OWNED_TABLES = {
   agent: "agents",
   resource: "resources",
   resource_alert: "resource_alert_rules",
+  log_source: "log_sources",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

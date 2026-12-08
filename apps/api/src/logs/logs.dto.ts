@@ -6,7 +6,6 @@ import {
   logQueryDirections,
   logQueryLimits,
   logQueryMaxEntries,
-  logRetentionDayOptions,
   logSavedSearchLimits,
   type IncidentImpact,
   type LogAlertComparison,
@@ -19,7 +18,6 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
-  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -88,26 +86,6 @@ export class LogContextQueryDto {
   @Max(100)
   limit?: number;
 }
-
-export class UpdateTeamLogSettingsDto {
-  @ApiProperty({ enum: logRetentionDayOptions })
-  @IsIn(logRetentionDayOptions)
-  retentionDays!: number;
-}
-
-export class CreateLogSourceDto {
-  @ApiProperty({ minLength: 1, maxLength: 100 })
-  @IsString()
-  @Length(1, 100)
-  name!: string;
-
-  @ApiPropertyOptional({ type: "object", additionalProperties: { type: "string" } })
-  @IsOptional()
-  @IsObject()
-  labels?: Record<string, string>;
-}
-
-export class UpdateLogSourceDto extends PartialType(CreateLogSourceDto) {}
 
 export class PreviewLogAlertRuleDto {
   @ApiProperty({ maxLength: logQueryLimits.queryLength })

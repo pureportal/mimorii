@@ -1,12 +1,8 @@
-import {
-  logLabelNamePattern,
-  type CreatedLogSource,
-  type LogSourceSummary,
-} from "@mimorii/contracts";
+import { logLabelNamePattern } from "@mimorii/contracts";
 import { LoaderCircle, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { api, jsonBody } from "../../lib/api";
+import { mimoriiApi, type LogSource, type LogSourceWithToken } from "../../api/client";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
 import { Field, FieldError, FieldLabel } from "../ui/field";
@@ -24,11 +20,11 @@ export function LogSourceDialog({
   onSaved,
 }: {
   teamId: string;
-  source: LogSourceSummary | null;
+  source: LogSource | null;
   onOpenChange: (open: boolean) => void;
-  onSaved: (created: CreatedLogSource | null) => Promise<void>;
+  onSaved: (created: LogSourceWithToken | null) => Promise<void>;
 }) {
-  const [name, setName] = useState(source?.name ?? "");
+  const [name, setName] = useState(source?.title ?? "");
   const [labels, setLabels] = useState<LabelRow[]>(() => {
     const rows = Object.entries(source?.labels ?? {}).map(([labelName, value]) => ({
       name: labelName,
@@ -65,23 +61,22 @@ export function LogSourceDialog({
     setSaving(true);
     setError("");
     const payload = {
-      name: name.trim(),
+      title: name.trim(),
       labels: Object.fromEntries(filled.map((row) => [row.name.trim(), row.value.trim()])),
     };
     try {
       if (source) {
-        await api(`/teams/${teamId}/logs/sources/${source.id}`, {
-          method: "PATCH",
-          ...jsonBody(payload),
+        await mimoriiApi().client.PATCH("/log-sources/{logSourceId}", {
+          params: { path: { logSourceId: source.id } },
+          body: payload,
         });
         toast.success("Source updated");
         await onSaved(null);
       } else {
-        const created = await api<CreatedLogSource>(`/teams/${teamId}/logs/sources`, {
-          method: "POST",
-          ...jsonBody(payload),
+        const { data: created } = await mimoriiApi().client.POST("/log-sources", {
+          body: { teamId, ...payload },
         });
-        await onSaved(created);
+        await onSaved(created!);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The source could not be saved");

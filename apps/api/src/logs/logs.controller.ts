@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query, Res, UseGuards } from "@nestjs/common";
+import { Controller, Get, Param, Query, Res, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { responseAbortSignal } from "../common/abort-signal.js";
@@ -7,13 +7,11 @@ import { CurrentUser } from "../auth/current-user.decorator.js";
 import type { AuthenticatedUser } from "../common/rows.js";
 import { IncidentLogsService } from "./incident-logs.service.js";
 import { LogInsightsService } from "./log-insights.service.js";
-import { LogSettingsService } from "./log-settings.service.js";
 import {
   LogContextQueryDto,
   LogEntriesQueryDto,
   LogPatternsQueryDto,
   LogRangeQueryDto,
-  UpdateTeamLogSettingsDto,
 } from "./logs.dto.js";
 import { LogsQueryService } from "./logs-query.service.js";
 
@@ -25,7 +23,6 @@ export class LogsController {
   constructor(
     private readonly logs: LogsQueryService,
     private readonly insights: LogInsightsService,
-    private readonly settings: LogSettingsService,
     private readonly incidentLogs: IncidentLogsService
   ) {}
 
@@ -101,19 +98,5 @@ export class LogsController {
     @Query() input: LogContextQueryDto
   ) {
     return this.logs.context(user.id, teamId, entryId, input.limit);
-  }
-
-  @Get("settings")
-  getSettings(@CurrentUser() user: AuthenticatedUser, @Param("teamId") teamId: string) {
-    return this.settings.get(user.id, teamId);
-  }
-
-  @Patch("settings")
-  updateSettings(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param("teamId") teamId: string,
-    @Body() input: UpdateTeamLogSettingsDto
-  ) {
-    return this.settings.updateRetention(user.id, teamId, input.retentionDays);
   }
 }

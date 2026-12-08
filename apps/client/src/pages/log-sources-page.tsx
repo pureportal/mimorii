@@ -1,11 +1,5 @@
-import {
-  logRetentionDayOptions,
-  type CreatedLogSource,
-  type LogSourceList,
-  type LogSourceSummary,
-  type TeamLogSettings,
-} from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { logRetentionDayOptions } from "@mimorii/contracts";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Pencil, Plug, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
@@ -17,15 +11,18 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Select } from "../components/ui/input";
-import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { formatBytes, formatCount, formatRelative } from "../lib/format";
+import { mimoriiApi, type LogSource } from "../api/client";
+import { logSettingsKey, logSourcesKey, useLogSettings, useLogSources } from "../api/logs";
 
-type SourceConfirmation = { action: "rotate" | "delete"; source: LogSourceSummary };
+type RetentionDays = (typeof logRetentionDayOptions)[number];
+
+type SourceConfirmation = { action: "rotate" | "delete"; source: LogSource };
 
 interface ConnectState {
-  source: LogSourceSummary;
+  source: LogSource;
   token: string | null;
 }
 
@@ -35,37 +32,32 @@ export function LogSourcesPage() {
   const teamId = team.id;
   const canManage = team.role === "owner" || team.role === "admin";
   const queryClient = useQueryClient();
-  const [editor, setEditor] = useState<{ source: LogSourceSummary | null } | null>(null);
+  const [editor, setEditor] = useState<{ source: LogSource | null } | null>(null);
   const [connect, setConnect] = useState<ConnectState | null>(null);
   const [confirmation, setConfirmation] = useState<SourceConfirmation | null>(null);
-  const [pendingRetention, setPendingRetention] = useState<number | null>(null);
-  const sources = useQuery({
-    queryKey: ["logs", teamId, "sources"],
-    queryFn: () => api<LogSourceList>(`/teams/${teamId}/logs/sources`),
-    enabled: canManage,
-    refetchInterval: 30_000,
-  });
-  const settings = useQuery({
-    queryKey: ["logs", teamId, "settings"],
-    queryFn: () => api<TeamLogSettings>(`/teams/${teamId}/logs/settings`),
-    enabled: canManage,
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["logs", teamId, "sources"] });
+  const [pendingRetention, setPendingRetention] = useState<RetentionDays | null>(null);
+  const sources = useLogSources(teamId, { enabled: canManage, refetchInterval: 30_000 });
+  const settings = useLogSettings(teamId, { enabled: canManage });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...logSourcesKey, teamId] });
   const rotate = useMutation({
-    mutationFn: (source: LogSourceSummary) =>
-      api<CreatedLogSource>(`/teams/${teamId}/logs/sources/${source.id}/rotate-token`, {
-        method: "POST",
-      }),
+    mutationFn: async (source: LogSource) =>
+      (
+        await mimoriiApi().client.POST("/log-sources/{logSourceId}/rotate-token", {
+          params: { path: { logSourceId: source.id } },
+        })
+      ).data!,
     onSuccess: async (created) => {
-      setConnect({ source: created.source, token: created.token });
+      setConnect({ source: created.logSource, token: created.token });
       await refresh();
     },
     onError: (error) => toast.error(error.message),
     onSettled: () => setConfirmation(null),
   });
   const remove = useMutation({
-    mutationFn: (source: LogSourceSummary) =>
-      api(`/teams/${teamId}/logs/sources/${source.id}`, { method: "DELETE" }),
+    mutationFn: (source: LogSource) =>
+      mimoriiApi().client.DELETE("/log-sources/{logSourceId}", {
+        params: { path: { logSourceId: source.id } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Source deleted");
@@ -74,13 +66,15 @@ export function LogSourcesPage() {
     onSettled: () => setConfirmation(null),
   });
   const retention = useMutation({
-    mutationFn: (retentionDays: number) =>
-      api<TeamLogSettings>(`/teams/${teamId}/logs/settings`, {
-        method: "PATCH",
-        ...jsonBody({ retentionDays }),
-      }),
+    mutationFn: async (retentionDays: RetentionDays) =>
+      (
+        await mimoriiApi().client.PUT("/teams/{teamId}/log-settings", {
+          params: { path: { teamId } },
+          body: { retentionDays },
+        })
+      ).data!,
     onSuccess: (updated) => {
-      queryClient.setQueryData(["logs", teamId, "settings"], updated);
+      queryClient.setQueryData([...logSettingsKey, teamId], updated);
       toast.success("Retention saved");
     },
     onError: (error) => toast.error(error.message),
@@ -100,9 +94,9 @@ export function LogSourcesPage() {
     );
   }
   const list = sources.data!;
-  const currentRetention = settings.data!.retentionDays;
+  const { retentionDays: currentRetention, endpoints } = settings.data!;
 
-  function changeRetention(days: number) {
+  function changeRetention(days: RetentionDays) {
     if (days < currentRetention) setPendingRetention(days);
     else retention.mutate(days);
   }
@@ -111,13 +105,15 @@ export function LogSourcesPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-muted">{formatCount(list.sources.length, "source")}</p>
+          <p className="text-sm text-muted">{formatCount(list.length, "source")}</p>
           <label className="flex items-center gap-2 text-sm font-medium">
             Retention
             <Select
               value={currentRetention}
               disabled={retention.isPending}
-              onChange={(event) => changeRetention(Number(event.target.value))}
+              onChange={(event) =>
+                changeRetention(logRetentionDayOptions[event.target.selectedIndex]!)
+              }
               className="h-9 w-32"
             >
               {logRetentionDayOptions.map((days) => (
@@ -133,17 +129,17 @@ export function LogSourcesPage() {
         </Button>
       </div>
 
-      {list.sources.length ? (
+      {list.length ? (
         <Card>
           <CardContent className="p-0">
             <ul className="divide-y divide-line">
-              {list.sources.map((source) => (
+              {list.map((source) => (
                 <li
                   key={source.id}
                   className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_15rem_auto] md:items-center"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{source.name}</p>
+                    <p className="truncate font-semibold">{source.title}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       <span className="rounded-md bg-ink/6 px-1.5 py-0.5 font-mono text-[11px] text-muted">
                         {source.tokenPrefix}…
@@ -194,7 +190,7 @@ export function LogSourcesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Edit ${source.name}`}
+                      aria-label={`Edit ${source.title}`}
                       onClick={() => setEditor({ source })}
                     >
                       <Pencil />
@@ -202,7 +198,7 @@ export function LogSourcesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Rotate token for ${source.name}`}
+                      aria-label={`Rotate token for ${source.title}`}
                       onClick={() => setConfirmation({ action: "rotate", source })}
                     >
                       <KeyRound />
@@ -210,7 +206,7 @@ export function LogSourcesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Delete ${source.name}`}
+                      aria-label={`Delete ${source.title}`}
                       onClick={() => setConfirmation({ action: "delete", source })}
                     >
                       <Trash2 />
@@ -235,7 +231,7 @@ export function LogSourcesPage() {
           }}
           onSaved={async (created) => {
             setEditor(null);
-            if (created) setConnect({ source: created.source, token: created.token });
+            if (created) setConnect({ source: created.logSource, token: created.token });
             await refresh();
           }}
         />
@@ -245,7 +241,7 @@ export function LogSourcesPage() {
           teamId={teamId}
           source={connect.source}
           token={connect.token}
-          endpoints={list.endpoints}
+          endpoints={endpoints}
           onOpenChange={(open) => {
             if (!open) setConnect(null);
           }}
@@ -258,8 +254,8 @@ export function LogSourcesPage() {
         }}
         title={
           confirmation?.action === "rotate"
-            ? `Rotate the token for ${confirmation.source.name}?`
-            : `Delete ${confirmation?.source.name ?? "source"}?`
+            ? `Rotate the token for ${confirmation.source.title}?`
+            : `Delete ${confirmation?.source.title ?? "source"}?`
         }
         description={
           confirmation?.action === "rotate"

@@ -1,8 +1,10 @@
-import { logDeletionGraceDays, type TeamLogSettings } from "@mimorii/contracts";
+import { logDeletionGraceDays } from "@mimorii/contracts";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AuditService } from "../common/audit.service.js";
+import type { LogSettings } from "../contract/logs.js";
 import { DatabaseService } from "../database/database.service.js";
 import { LogAlertsService } from "./log-alerts.service.js";
+import { ingestionEndpoints } from "./log-sources.service.js";
 import { LogsAccessService } from "./logs-access.service.js";
 
 interface TeamLogSettingsRow {
@@ -20,7 +22,7 @@ export class LogSettingsService {
     private readonly audit: AuditService
   ) {}
 
-  async get(userId: string, teamId: string): Promise<TeamLogSettings> {
+  async get(userId: string, teamId: string): Promise<LogSettings> {
     await this.access.require(userId, teamId, "viewer");
     return this.read(teamId);
   }
@@ -29,7 +31,7 @@ export class LogSettingsService {
     userId: string,
     teamId: string,
     retentionDays: number
-  ): Promise<TeamLogSettings> {
+  ): Promise<LogSettings> {
     await this.access.require(userId, teamId, "admin");
     await this.database.run(
       `UPDATE team_log_settings SET retention_days = ?, updated_by = ?, updated_at = ?
@@ -108,7 +110,7 @@ export class LogSettingsService {
     });
   }
 
-  private async read(teamId: string): Promise<TeamLogSettings> {
+  private async read(teamId: string): Promise<LogSettings> {
     const row = (await this.database.get<TeamLogSettingsRow>(
       "SELECT enabled, retention_days, enabled_at FROM team_log_settings WHERE team_id = ?",
       teamId
@@ -116,6 +118,7 @@ export class LogSettingsService {
     return {
       retentionDays: row.retention_days,
       enabledAt: row.enabled_at ? new Date(row.enabled_at).toISOString() : null,
+      endpoints: ingestionEndpoints(),
     };
   }
 }

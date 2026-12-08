@@ -4,6 +4,7 @@ import { agentsContract } from "./agents.js";
 import { checksContract } from "./checks.js";
 import { heartbeatsContract } from "./heartbeats.js";
 import { incidentsContract } from "./incidents.js";
+import { logsContract } from "./logs.js";
 import { maintenanceContract } from "./maintenance.js";
 import { objectivesContract } from "./objectives.js";
 import { reportsContract } from "./reports.js";
@@ -18,6 +19,7 @@ export const contract = {
   checks: checksContract,
   heartbeats: heartbeatsContract,
   incidents: incidentsContract,
+  logs: logsContract,
   maintenance: maintenanceContract,
   objectives: objectivesContract,
   reports: reportsContract,

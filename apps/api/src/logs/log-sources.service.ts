@@ -1,22 +1,26 @@
-import type {
-  CreatedLogSource,
-  LogIngestionEndpoints,
-  LogSourceList,
-  LogSourceSummary,
-} from "@mimorii/contracts";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { AuditService } from "../common/audit.service.js";
 import { createSecret, hashSecret } from "../common/crypto.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import { publicBaseUrl } from "../common/public-url.js";
+import type { LogSource, LogSourceChanges, LogSettings } from "../contract/logs.js";
 import { DatabaseService } from "../database/database.service.js";
 import { LogIngestionService } from "./log-ingestion.service.js";
 import { reservedLogLabel, validateLogLabels } from "./log-labels.js";
-import type { CreateLogSourceDto, UpdateLogSourceDto } from "./logs.dto.js";
 import { LogsAccessService } from "./logs-access.service.js";
-import { publicBaseUrl } from "../common/public-url.js";
+
+type IngestionEndpoints = LogSettings["endpoints"];
+
+export interface LogSourceWithToken {
+  logSource: LogSource;
+  token: string;
+  endpoints: IngestionEndpoints;
+}
 
 interface LogSourceRow {
   id: string;
+  team_id: string;
   name: string;
   labels: Record<string, string> | string;
   token_prefix: string;
@@ -27,11 +31,12 @@ interface LogSourceRow {
   rejected_24h: number;
   bytes_24h: number;
   created_at: string;
+  updated_at: string;
 }
 
 const sourceLimit = 50;
-const sourceSelect = `SELECT ls.id, ls.name, ls.labels, ls.token_prefix, ls.last_received_at,
-  ls.last_error, ls.last_error_at, ls.created_at,
+const sourceSelect = `SELECT ls.id, ls.team_id, ls.name, ls.labels, ls.token_prefix,
+  ls.last_received_at, ls.last_error, ls.last_error_at, ls.created_at, ls.updated_at,
   COALESCE(stats.accepted, 0) AS accepted_24h, COALESCE(stats.rejected, 0) AS rejected_24h,
   COALESCE(stats.bytes, 0) AS bytes_24h
   FROM log_sources ls
@@ -49,35 +54,42 @@ export class LogSourcesService {
     private readonly ingestion: LogIngestionService
   ) {}
 
-  async sendTest(
-    userId: string,
-    userName: string,
-    teamId: string,
-    id: string
-  ): Promise<LogSourceSummary> {
+  async sendTest(userId: string, teamId: string, id: string): Promise<LogSource> {
     await this.access.require(userId, teamId, "admin");
-    const result = await this.ingestion.sendTestEntry(teamId, id, userName);
+    const sender = await this.database.get<{ name: string }>(
+      "SELECT name FROM users WHERE id = ?",
+      userId
+    );
+    const result = await this.ingestion.sendTestEntry(teamId, id, sender!.name);
     if (!result.accepted) {
       throw new BadRequestException(result.errors[0]?.reason ?? "The test log was not stored");
     }
     return this.requireSource(teamId, id);
   }
 
-  async list(userId: string, teamId: string): Promise<LogSourceList> {
+  async list(
+    userId: string,
+    teamId: string,
+    { limit, after }: { limit: number; after?: { title: string; id: string } | null }
+  ): Promise<LogSource[]> {
     await this.access.require(userId, teamId, "admin");
     const rows = await this.database.all<LogSourceRow>(
-      `${sourceSelect} WHERE ls.team_id = ? ORDER BY LOWER(ls.name), ls.created_at`,
+      `${sourceSelect} WHERE ls.team_id = ?
+       ${after ? "AND (LOWER(ls.name), ls.id) > (LOWER(?), ?)" : ""}
+       ORDER BY LOWER(ls.name), ls.id LIMIT ?`,
       statsSince(),
-      teamId
+      teamId,
+      ...(after ? [after.title, after.id] : []),
+      limit
     );
-    return { sources: rows.map(mapSource), endpoints: ingestionEndpoints() };
+    return rows.map(mapSource);
   }
 
   async create(
     userId: string,
     teamId: string,
-    input: CreateLogSourceDto
-  ): Promise<CreatedLogSource> {
+    input: { title: string; labels?: Record<string, string> }
+  ): Promise<LogSourceWithToken> {
     await this.access.require(userId, teamId, "admin");
     const count = (await this.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM log_sources WHERE team_id = ?",
@@ -94,7 +106,7 @@ export class LogSourcesService {
        VALUES (?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?)`,
       id,
       teamId,
-      input.name.trim(),
+      input.title.trim(),
       JSON.stringify(labels),
       token.slice(0, 16),
       hashSecret(token),
@@ -109,22 +121,26 @@ export class LogSourcesService {
       subjectType: "log_source",
       subjectId: id,
     });
-    return { source: await this.requireSource(teamId, id), token, endpoints: ingestionEndpoints() };
+    return {
+      logSource: await this.requireSource(teamId, id),
+      token,
+      endpoints: ingestionEndpoints(),
+    };
   }
 
   async update(
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateLogSourceDto
-  ): Promise<LogSourceSummary> {
+    input: LogSourceChanges
+  ): Promise<LogSource> {
     await this.access.require(userId, teamId, "admin");
     const current = await this.requireSource(teamId, id);
     const labels = input.labels ? sourceLabels(input.labels) : current.labels;
     await this.database.run(
       `UPDATE log_sources SET name = ?, labels = ?::jsonb, updated_at = ?
        WHERE id = ? AND team_id = ?`,
-      input.name?.trim() ?? current.name,
+      input.title?.trim() ?? current.title,
       JSON.stringify(labels),
       new Date().toISOString(),
       id,
@@ -140,7 +156,7 @@ export class LogSourcesService {
     return this.requireSource(teamId, id);
   }
 
-  async rotateToken(userId: string, teamId: string, id: string): Promise<CreatedLogSource> {
+  async rotateToken(userId: string, teamId: string, id: string): Promise<LogSourceWithToken> {
     await this.access.require(userId, teamId, "admin");
     await this.requireSource(teamId, id);
     const token = createSecret("mim_log");
@@ -160,7 +176,11 @@ export class LogSourcesService {
       subjectType: "log_source",
       subjectId: id,
     });
-    return { source: await this.requireSource(teamId, id), token, endpoints: ingestionEndpoints() };
+    return {
+      logSource: await this.requireSource(teamId, id),
+      token,
+      endpoints: ingestionEndpoints(),
+    };
   }
 
   async remove(userId: string, teamId: string, id: string): Promise<void> {
@@ -180,7 +200,7 @@ export class LogSourcesService {
     });
   }
 
-  async requireSource(teamId: string, id: string): Promise<LogSourceSummary> {
+  async requireSource(teamId: string, id: string): Promise<LogSource> {
     const row = await this.database.get<LogSourceRow>(
       `${sourceSelect} WHERE ls.id = ? AND ls.team_id = ?`,
       statsSince(),
@@ -203,7 +223,7 @@ function statsSince(): string {
   return new Date(Date.now() - 24 * 3_600_000).toISOString();
 }
 
-function ingestionEndpoints(): LogIngestionEndpoints {
+export function ingestionEndpoints(): IngestionEndpoints {
   const baseUrl = publicBaseUrl();
   const apiBase = baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
   return {
@@ -213,25 +233,24 @@ function ingestionEndpoints(): LogIngestionEndpoints {
   };
 }
 
-function mapSource(row: LogSourceRow): LogSourceSummary {
+function mapSource(row: LogSourceRow): LogSource {
   return {
     id: row.id,
-    name: row.name,
+    ...entityLinks("log_source", row.id),
+    title: row.name,
+    createdAt: isoTimestamp(row.created_at),
+    updatedAt: isoTimestamp(row.updated_at),
+    teamId: row.team_id,
     labels:
       typeof row.labels === "string"
         ? (JSON.parse(row.labels) as Record<string, string>)
         : row.labels,
     tokenPrefix: row.token_prefix,
-    lastReceivedAt: optionalIso(row.last_received_at),
+    lastReceivedAt: isoTimestampOrNull(row.last_received_at),
     accepted24h: Number(row.accepted_24h),
     rejected24h: Number(row.rejected_24h),
     bytes24h: Number(row.bytes_24h),
     lastError: row.last_error,
-    lastErrorAt: optionalIso(row.last_error_at),
-    createdAt: new Date(row.created_at).toISOString(),
+    lastErrorAt: isoTimestampOrNull(row.last_error_at),
   };
-}
-
-function optionalIso(value: string | null): string | null {
-  return value ? new Date(value).toISOString() : null;
 }

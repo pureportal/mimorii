@@ -403,6 +403,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/log-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get log settings
+         * @description Reads how long a team keeps logs and the URLs that log shippers send entries to.
+         */
+        get: operations["get_log_settings"];
+        /**
+         * Change log retention
+         * @description Sets how many days a team keeps logs: 1, 3, 7, 14, 30, 60, 90. Older entries are deleted.
+         */
+        put: operations["update_log_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/log-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List log sources
+         * @description Lists a team's log sources with what each received in the last 24 hours and its last error.
+         */
+        get: operations["list_log_sources"];
+        put?: never;
+        /**
+         * Create a log source
+         * @description Creates a log source and returns its ingestion token and the URLs to send entries to. A team has at most 50 sources.
+         */
+        post: operations["create_log_source"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/log-sources/{logSourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a log source
+         * @description Deletes a log source; shippers using its token are rejected from then on.
+         */
+        delete: operations["delete_log_source"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a log source
+         * @description Renames a log source or replaces its labels.
+         */
+        patch: operations["update_log_source"];
+        trace?: never;
+    };
+    "/log-sources/{logSourceId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test entry
+         * @description Stores one test entry through a log source to check the pipeline.
+         */
+        post: operations["test_log_source"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/log-sources/{logSourceId}/rotate-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a log source token
+         * @description Replaces a log source's ingestion token; shippers using the old token are rejected until they get the new one.
+         */
+        post: operations["rotate_log_source_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/maintenance-windows": {
         parameters: {
             query?: never;
@@ -4456,6 +4568,459 @@ export interface operations {
                             /** Format: date-time */
                             createdAt: string;
                         }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_log_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        retentionDays: number;
+                        enabledAt: string | null;
+                        endpoints: {
+                            /** Format: uri */
+                            native: string;
+                            /** Format: uri */
+                            loki: string;
+                            /** Format: uri */
+                            otlp: string;
+                        };
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_log_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    retentionDays: 1 | 3 | 7 | 14 | 30 | 60 | 90;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        retentionDays: number;
+                        enabledAt: string | null;
+                        endpoints: {
+                            /** Format: uri */
+                            native: string;
+                            /** Format: uri */
+                            loki: string;
+                            /** Format: uri */
+                            otlp: string;
+                        };
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_log_sources: {
+        parameters: {
+            query: {
+                teamId: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @description Team ID. Find teams with list_teams. */
+                            teamId: string;
+                            /** @description Labels added to every entry from this source, at most 15. */
+                            labels: {
+                                [key: string]: string;
+                            };
+                            tokenPrefix: string;
+                            lastReceivedAt: string | null;
+                            accepted24h: number;
+                            rejected24h: number;
+                            bytes24h: number;
+                            lastError: string | null;
+                            lastErrorAt: string | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_log_source: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    title: string;
+                    /** @description Labels added to every entry from this source, at most 15. */
+                    labels?: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        logSource: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @description Team ID. Find teams with list_teams. */
+                            teamId: string;
+                            /** @description Labels added to every entry from this source, at most 15. */
+                            labels: {
+                                [key: string]: string;
+                            };
+                            tokenPrefix: string;
+                            lastReceivedAt: string | null;
+                            accepted24h: number;
+                            rejected24h: number;
+                            bytes24h: number;
+                            lastError: string | null;
+                            lastErrorAt: string | null;
+                        };
+                        /** @description Ingestion token. It is shown only once. */
+                        token: string;
+                        endpoints: {
+                            /** Format: uri */
+                            native: string;
+                            /** Format: uri */
+                            loki: string;
+                            /** Format: uri */
+                            otlp: string;
+                        };
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_log_source: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                logSourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_log_source: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                logSourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    /** @description Labels added to every entry from this source, at most 15. */
+                    labels?: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        /** @description Labels added to every entry from this source, at most 15. */
+                        labels: {
+                            [key: string]: string;
+                        };
+                        tokenPrefix: string;
+                        lastReceivedAt: string | null;
+                        accepted24h: number;
+                        rejected24h: number;
+                        bytes24h: number;
+                        lastError: string | null;
+                        lastErrorAt: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    test_log_source: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                logSourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        /** @description Labels added to every entry from this source, at most 15. */
+                        labels: {
+                            [key: string]: string;
+                        };
+                        tokenPrefix: string;
+                        lastReceivedAt: string | null;
+                        accepted24h: number;
+                        rejected24h: number;
+                        bytes24h: number;
+                        lastError: string | null;
+                        lastErrorAt: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rotate_log_source_token: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                logSourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        logSource: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @description Team ID. Find teams with list_teams. */
+                            teamId: string;
+                            /** @description Labels added to every entry from this source, at most 15. */
+                            labels: {
+                                [key: string]: string;
+                            };
+                            tokenPrefix: string;
+                            lastReceivedAt: string | null;
+                            accepted24h: number;
+                            rejected24h: number;
+                            bytes24h: number;
+                            lastError: string | null;
+                            lastErrorAt: string | null;
+                        };
+                        /** @description Ingestion token. It is shown only once. */
+                        token: string;
+                        endpoints: {
+                            /** Format: uri */
+                            native: string;
+                            /** Format: uri */
+                            loki: string;
+                            /** Format: uri */
+                            otlp: string;
+                        };
                     };
                 };
             };

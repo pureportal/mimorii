@@ -122,42 +122,6 @@ export interface LogContext {
   after: LogEntry[];
 }
 
-export interface TeamLogSettings {
-  retentionDays: number;
-  enabledAt: string | null;
-}
-
-export interface LogSourceSummary {
-  id: string;
-  name: string;
-  labels: Record<string, string>;
-  tokenPrefix: string;
-  lastReceivedAt: string | null;
-  accepted24h: number;
-  rejected24h: number;
-  bytes24h: number;
-  lastError: string | null;
-  lastErrorAt: string | null;
-  createdAt: string;
-}
-
-export interface LogIngestionEndpoints {
-  native: string;
-  loki: string;
-  otlp: string;
-}
-
-export interface LogSourceList {
-  sources: LogSourceSummary[];
-  endpoints: LogIngestionEndpoints;
-}
-
-export interface CreatedLogSource {
-  source: LogSourceSummary;
-  token: string;
-  endpoints: LogIngestionEndpoints;
-}
-
 export interface LogIngestionRejection {
   index: number;
   reason: string;

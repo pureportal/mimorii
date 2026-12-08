@@ -67,7 +67,7 @@ export class AppIntegrationsService {
         : null;
       const logSource = definition.logSource
         ? await this.logSources.create(userId, teamId, {
-            name,
+            title: name,
             labels: { ...definition.logSource.labels },
           })
         : null;

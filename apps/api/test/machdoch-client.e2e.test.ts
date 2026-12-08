@@ -134,9 +134,9 @@ describe.skipIf(!databaseConfigured)("Machdoch MCP client", () => {
       .send({ teamId, title: "Checkout", kind: "service", logQuery: '{service="checkout"}' })
       .expect(201);
     const source = await request(server)
-      .post(`/api/teams/${teamId}/logs/sources`)
+      .post("/api/v1/log-sources")
       .set("authorization", authorization)
-      .send({ name: "Checkout", labels: { service: "checkout" } })
+      .send({ teamId, title: "Checkout", labels: { service: "checkout" } })
       .expect(201);
     await request(server)
       .post("/api/logs/push")

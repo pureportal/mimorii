@@ -40,6 +40,13 @@ export type AvailabilityReport =
 export type AuditEvent =
   operations["list_audit_events"]["responses"][200]["content"]["application/json"]["items"][number];
 export type ExportDatasetId = operations["download_export"]["parameters"]["path"]["dataset"];
+export type LogSettings =
+  operations["get_log_settings"]["responses"][200]["content"]["application/json"];
+export type LogIngestionEndpoints = LogSettings["endpoints"];
+export type LogSource =
+  operations["update_log_source"]["responses"][200]["content"]["application/json"];
+export type LogSourceWithToken =
+  operations["create_log_source"]["responses"][201]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

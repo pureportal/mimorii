@@ -1,4 +1,4 @@
-import type { LogIngestionEndpoints } from "@mimorii/contracts";
+import type { LogIngestionEndpoints } from "../api/client";
 
 export interface LogIntegration {
   id: string;

@@ -4,6 +4,7 @@ import { AgentsModule } from "../agents/agents.module.js";
 import { ChecksModule } from "../checks/checks.module.js";
 import { HeartbeatsModule } from "../heartbeats/heartbeats.module.js";
 import { IncidentsModule } from "../incidents/incidents.module.js";
+import { LogsModule } from "../logs/logs.module.js";
 import { MaintenanceModule } from "../maintenance/maintenance.module.js";
 import { ObjectivesModule } from "../objectives/objectives.module.js";
 import { ResourceAlertsModule } from "../resource-alerts/resource-alerts.module.js";
@@ -19,6 +20,7 @@ import { PurePortalService } from "./pureportal.service.js";
     ChecksModule,
     HeartbeatsModule,
     IncidentsModule,
+    LogsModule,
     MaintenanceModule,
     ObjectivesModule,
     ResourceAlertsModule,

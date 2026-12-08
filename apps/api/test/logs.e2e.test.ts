@@ -61,9 +61,9 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .expect(403);
     expect(disabled.body.message).toBe("Logs are not enabled for this team");
     await request(server)
-      .post(`/api/teams/${teamId}/logs/sources`)
+      .post("/api/v1/log-sources")
       .set("authorization", ownerAuthorization)
-      .send({ name: "Web" })
+      .send({ teamId, title: "Web" })
       .expect(403);
     await request(server)
       .patch(`/api/admin/teams/${teamId}/logs`)
@@ -91,9 +91,9 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(identity.body.teams[0]).toMatchObject({ id: teamId, logsEnabled: true });
 
     const source = await request(server)
-      .post(`/api/teams/${teamId}/logs/sources`)
+      .post("/api/v1/log-sources")
       .set("authorization", ownerAuthorization)
-      .send({ name: "Web", labels: { service: "web" } })
+      .send({ teamId, title: "Web", labels: { service: "web" } })
       .expect(201);
     expect(source.body.token).toMatch(/^mim_log_/);
     expect(source.body.endpoints.loki).toBe("http://localhost:4310/api/loki/api/v1/push");
@@ -356,7 +356,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .expect(202);
     expect(viaUrl.body.accepted).toBe(1);
     const tested = await request(server)
-      .post(`/api/teams/${teamId}/logs/sources/${source.body.source.id}/test`)
+      .post(`/api/v1/log-sources/${source.body.logSource.id}/test`)
       .set("authorization", ownerAuthorization)
       .expect(200);
     expect(tested.body).toMatchObject({
@@ -507,6 +507,105 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     });
   });
 
+  it("manages log settings and sources through /api/v1", async () => {
+    const server = app.getHttpServer();
+    const database = app.get(DatabaseService);
+    const suffix = randomUUID().slice(0, 8);
+    const owner = await register(`sources-owner-${suffix}@example.com`, "Source owner");
+    const administratorEmail = `sources-admin-${suffix}@example.com`;
+    const administrator = await register(administratorEmail, "Source administrator");
+    await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
+    const adminSession = await signIn(app, administratorEmail, "SecurePassword123");
+    const teamId = owner.teams[0]!.id;
+    const authorization = `Bearer ${owner.accessToken}`;
+    await request(server)
+      .patch(`/api/admin/teams/${teamId}/logs`)
+      .set("authorization", `Bearer ${adminSession.accessToken}`)
+      .send({ enabled: true })
+      .expect(200);
+
+    const settings = await request(server)
+      .get(`/api/v1/teams/${teamId}/log-settings`)
+      .set("authorization", authorization)
+      .expect(200);
+    expect(settings.body).toMatchObject({
+      retentionDays: 14,
+      endpoints: { loki: "http://localhost:4310/api/loki/api/v1/push" },
+    });
+    await request(server)
+      .put(`/api/v1/teams/${teamId}/log-settings`)
+      .set("authorization", authorization)
+      .send({ retentionDays: 5 })
+      .expect(422);
+    const updated = await request(server)
+      .put(`/api/v1/teams/${teamId}/log-settings`)
+      .set("authorization", authorization)
+      .send({ retentionDays: 30 })
+      .expect(200);
+    expect(updated.body.retentionDays).toBe(30);
+
+    const created = await request(server)
+      .post("/api/v1/log-sources")
+      .set("authorization", authorization)
+      .send({ teamId, title: "Web", labels: { service: "web" } })
+      .expect(201);
+    const sourceId = created.body.logSource.id;
+    expect(created.headers.location).toBe(`/api/v1/log-sources/${sourceId}`);
+    expect(created.body.logSource).toMatchObject({
+      teamId,
+      title: "Web",
+      labels: { service: "web" },
+    });
+    await request(server)
+      .post("/api/v1/log-sources")
+      .set("authorization", authorization)
+      .send({ teamId, title: "Api" })
+      .expect(201);
+
+    const first = await request(server)
+      .get(`/api/v1/log-sources?teamId=${teamId}&limit=1`)
+      .set("authorization", authorization)
+      .expect(200);
+    expect(first.body.items.map((source: { title: string }) => source.title)).toEqual(["Api"]);
+    const second = await request(server)
+      .get(`/api/v1/log-sources?teamId=${teamId}&limit=1&cursor=${first.body.nextCursor}`)
+      .set("authorization", authorization)
+      .expect(200);
+    expect(second.body).toMatchObject({ items: [{ id: sourceId }], nextCursor: null });
+
+    const renamed = await request(server)
+      .patch(`/api/v1/log-sources/${sourceId}`)
+      .set("authorization", authorization)
+      .send({ title: "Website" })
+      .expect(200);
+    expect(renamed.body).toMatchObject({ title: "Website", labels: { service: "web" } });
+
+    const rotated = await request(server)
+      .post(`/api/v1/log-sources/${sourceId}/rotate-token`)
+      .set("authorization", authorization)
+      .expect(200);
+    expect(rotated.body.token).not.toBe(created.body.token);
+    await request(server)
+      .post("/api/logs/push")
+      .set("authorization", `Bearer ${created.body.token}`)
+      .send({ message: "old token" })
+      .expect(401);
+    await request(server)
+      .post("/api/logs/push")
+      .set("authorization", `Bearer ${rotated.body.token}`)
+      .send({ message: "new token" })
+      .expect(202);
+
+    await request(server)
+      .delete(`/api/v1/log-sources/${sourceId}`)
+      .set("authorization", authorization)
+      .expect(204);
+    await request(server)
+      .post(`/api/v1/log-sources/${sourceId}/test`)
+      .set("authorization", authorization)
+      .expect(404);
+  });
+
   it("searches literal text, serves volume from rollups, and saves team searches", async () => {
     const server = app.getHttpServer();
     const database = app.get(DatabaseService);
@@ -524,9 +623,9 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .send({ enabled: true })
       .expect(200);
     const source = await request(server)
-      .post(`/api/teams/${teamId}/logs/sources`)
+      .post("/api/v1/log-sources")
       .set("authorization", authorization)
-      .send({ name: "Search" })
+      .send({ teamId, title: "Search" })
       .expect(201);
     const now = Date.now();
     const literal = [
