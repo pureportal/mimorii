@@ -5,13 +5,11 @@ import {
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
-import { Reflector } from "@nestjs/core";
 import type { ApiTokenAccess, TeamRole } from "@mimorii/contracts";
 import type { Request } from "express";
 import type { AuthenticatedUser, UserRow } from "../common/rows.js";
 import { hashSecret } from "../common/crypto.js";
 import { DatabaseService } from "../database/database.service.js";
-import { apiTokenWithoutTeamKey } from "./api-token-scope.js";
 import type { AuthenticatedRequest } from "./current-user.decorator.js";
 import { readBearerToken } from "./bearer-token.js";
 import { SessionService } from "./session.service.js";
@@ -30,8 +28,7 @@ const readOnlyMethods = new Set(["GET", "HEAD"]);
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly sessions: SessionService,
-    private readonly database: DatabaseService,
-    private readonly reflector: Reflector
+    private readonly database: DatabaseService
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -88,9 +85,7 @@ export class AuthGuard implements CanActivate {
     const { teamId } = request.params;
     if (typeof teamId === "string") {
       if (!teamRoles.has(teamId)) throw new ForbiddenException("API token cannot access this team");
-    } else if (
-      !this.reflector.get<boolean | undefined>(apiTokenWithoutTeamKey, context.getHandler())
-    ) {
+    } else {
       throw new ForbiddenException("API tokens cannot access this endpoint");
     }
 

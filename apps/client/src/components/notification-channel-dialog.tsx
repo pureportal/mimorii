@@ -4,10 +4,10 @@ import {
   type NotificationChannelSummary,
   type NotificationChannelType,
 } from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
 import { BellRing } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { useTeamMembers } from "../api/teams";
 import { api, jsonBody } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button } from "./ui/button";
@@ -36,11 +36,7 @@ export function NotificationChannelDialog({
   const [saving, setSaving] = useState(false);
   const [webhookUrl, setWebhookUrl] = useState("");
   const webhookFormat = webhookUrl ? webhookFormatFor(webhookUrl) : null;
-  const members = useQuery({
-    queryKey: ["members", teamId],
-    queryFn: () => api<Member[]>(`/teams/${teamId}/members`),
-    enabled: open && type === "push",
-  });
+  const members = useTeamMembers(teamId, { enabled: open && type === "push" });
 
   useEffect(() => {
     if (!open) return;
@@ -211,9 +207,4 @@ export function NotificationChannelDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-interface Member {
-  id: string;
-  name: string;
 }

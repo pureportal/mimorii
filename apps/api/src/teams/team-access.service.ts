@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import type { TeamRole, TeamSummary } from "@mimorii/contracts";
+import type { TeamRole } from "@mimorii/contracts";
 import { apiTokenTeamRoles } from "../auth/api-token-scope.js";
 import type { MembershipRow } from "../common/rows.js";
 import { lowerTeamRole, teamRoleAtLeast } from "../common/team-roles.js";
@@ -73,7 +73,7 @@ export class TeamAccessService {
     return row.team_id;
   }
 
-  limitToApiTokenScope(teams: TeamSummary[]): TeamSummary[] {
+  limitToApiTokenScope<TTeam extends { id: string; role: TeamRole }>(teams: TTeam[]): TTeam[] {
     return teams.flatMap((team) => {
       const role = this.scopedRole(team.id, team.role);
       return role ? [{ ...team, role }] : [];

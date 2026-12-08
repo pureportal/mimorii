@@ -5,22 +5,24 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { TeamInvitationSummary, TeamRole, TeamSummary } from "@mimorii/contracts";
+import type { TeamRole } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { createSecret, hashSecret } from "../common/crypto.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type { Team, TeamInvitation, TeamMember } from "../contract/teams.js";
 import { DatabaseService } from "../database/database.service.js";
 import { createDefaultNotificationPolicy } from "../notifications/default-notification-policy.js";
-import type {
-  CreateTeamDto,
-  DeleteTeamDto,
-  InviteMemberDto,
-  UpdateMemberRoleDto,
-  UpdateTeamDto,
-} from "./teams.dto.js";
 import { TeamAccessService } from "./team-access.service.js";
 import { TeamLogosService } from "./team-logos.service.js";
+
+type InvitableRole = Exclude<TeamRole, "owner">;
+
+interface Paging<TCursor> {
+  limit: number;
+  after?: TCursor | null;
+}
 
 interface TeamRow {
   id: string;
@@ -29,6 +31,7 @@ interface TeamRow {
   logo_updated_at: string | null;
   logs_enabled: boolean;
   created_at: string;
+  updated_at: string;
 }
 
 interface MemberRow {
@@ -43,10 +46,19 @@ interface InviteRow {
   id: string;
   team_id: string;
   email: string;
-  role: Exclude<TeamRole, "owner">;
+  role: InvitableRole;
   expires_at: string;
   created_at: string;
 }
+
+const TEAM_QUERY = `SELECT t.id, t.name, m.role, logo.updated_at AS logo_updated_at,
+  COALESCE(logs.enabled, FALSE) AS logs_enabled, t.created_at, t.updated_at
+  FROM teams t JOIN team_members m ON m.team_id = t.id
+  LEFT JOIN team_logos logo ON logo.team_id = t.id
+  LEFT JOIN team_log_settings logs ON logs.team_id = t.id`;
+
+const MEMBER_QUERY = `SELECT u.id, u.email, u.name, m.role, m.joined_at
+  FROM team_members m JOIN users u ON u.id = m.user_id`;
 
 @Injectable()
 export class TeamsService {
@@ -58,35 +70,34 @@ export class TeamsService {
     private readonly billing: BillingService
   ) {}
 
-  async list(userId: string): Promise<TeamSummary[]> {
+  async list(
+    userId: string,
+    { limit, after }: Paging<{ title: string; id: string }>
+  ): Promise<Team[]> {
     const teams = await this.database.all<TeamRow>(
-      `SELECT t.id, t.name, m.role, logo.updated_at AS logo_updated_at,
-         COALESCE(logs.enabled, FALSE) AS logs_enabled, t.created_at
-         FROM teams t JOIN team_members m ON m.team_id = t.id
-         LEFT JOIN team_logos logo ON logo.team_id = t.id
-         LEFT JOIN team_log_settings logs ON logs.team_id = t.id
-         WHERE m.user_id = ? ORDER BY LOWER(t.name)`,
-      userId
+      `${TEAM_QUERY} WHERE m.user_id = ?
+         ${after ? "AND (LOWER(t.name), t.id) > (LOWER(?), ?)" : ""}
+         ORDER BY LOWER(t.name), t.id LIMIT ?`,
+      userId,
+      ...(after ? [after.title, after.id] : []),
+      limit
     );
     return this.access.limitToApiTokenScope(teams.map((team) => this.mapTeam(team)));
   }
 
-  async create(userId: string, input: CreateTeamDto, logoInput?: Buffer): Promise<TeamSummary> {
+  async create(userId: string, input: { title: string }): Promise<Team> {
     const teams = (await this.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM teams"
     ))!.count;
     await this.billing.requireCapacity("teams.count", "teams.multiple", teams);
-    const logo = logoInput ? await this.logos.prepare(logoInput) : null;
     const id = randomUUID();
     const now = new Date().toISOString();
-    const name = input.name.trim();
-    let logoUpdatedAt: string | null = null;
     await this.database.transaction(async () => {
       await this.database.run(
         `INSERT INTO teams (id, name, created_by, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?)`,
         id,
-        name,
+        input.title.trim(),
         userId,
         now,
         now
@@ -98,7 +109,6 @@ export class TeamsService {
         now
       );
       await createDefaultNotificationPolicy(this.database, userId, id, now);
-      if (logo) logoUpdatedAt = await this.logos.store(id, logo);
     });
     await this.audit.record({
       teamId: id,
@@ -107,37 +117,17 @@ export class TeamsService {
       subjectType: "team",
       subjectId: id,
     });
-    return { id, name, role: "owner", logoUpdatedAt, logsEnabled: false, createdAt: now };
+    return this.get(userId, id);
   }
 
-  async update(
-    userId: string,
-    teamId: string,
-    input: UpdateTeamDto,
-    logoInput?: Buffer
-  ): Promise<TeamSummary> {
+  async update(userId: string, teamId: string, input: { title: string }): Promise<Team> {
     await this.access.require(userId, teamId, "admin");
-    const logo = logoInput ? await this.logos.prepare(logoInput) : null;
-    const name = input.name.trim();
-    await this.database.transaction(async () => {
-      const result = await this.database.run(
-        "UPDATE teams SET name = ?, updated_at = ? WHERE id = ?",
-        name,
-        new Date().toISOString(),
-        teamId
-      );
-      if (result.changes === 0) throw new NotFoundException("Team not found");
-      if (logo) {
-        await this.logos.store(teamId, logo);
-        await this.audit.record({
-          teamId,
-          userId,
-          action: "team.logo_updated",
-          subjectType: "team",
-          subjectId: teamId,
-        });
-      }
-    });
+    await this.database.run(
+      "UPDATE teams SET name = ?, updated_at = ? WHERE id = ?",
+      input.title.trim(),
+      new Date().toISOString(),
+      teamId
+    );
     await this.audit.record({
       teamId,
       userId,
@@ -145,54 +135,66 @@ export class TeamsService {
       subjectType: "team",
       subjectId: teamId,
     });
-    return this.getSummary(userId, teamId);
+    return this.get(userId, teamId);
   }
 
-  async remove(userId: string, teamId: string, input: DeleteTeamDto): Promise<void> {
+  async replaceLogo(userId: string, teamId: string, input: Buffer): Promise<string> {
+    await this.access.require(userId, teamId, "admin");
+    const logoUpdatedAt = await this.logos.store(teamId, await this.logos.prepare(input));
+    await this.audit.record({
+      teamId,
+      userId,
+      action: "team.logo_updated",
+      subjectType: "team",
+      subjectId: teamId,
+    });
+    return isoTimestamp(logoUpdatedAt);
+  }
+
+  async remove(userId: string, teamId: string): Promise<void> {
     await this.access.require(userId, teamId, "owner");
-    const team = await this.database.get<{ name: string }>(
-      "SELECT name FROM teams WHERE id = ?",
-      teamId
-    );
-    if (!team) throw new NotFoundException("Team not found");
-    if (team.name !== input.name.trim()) throw new BadRequestException("Team name does not match");
     await this.database.run("DELETE FROM teams WHERE id = ?", teamId);
   }
 
-  async members(userId: string, teamId: string) {
+  async members(
+    userId: string,
+    teamId: string,
+    { limit, after }: Paging<{ name: string; id: string }>
+  ): Promise<TeamMember[]> {
     await this.access.require(userId, teamId, "viewer");
     const members = await this.database.all<MemberRow>(
-      `SELECT u.id, u.email, u.name, m.role, m.joined_at
-         FROM team_members m JOIN users u ON u.id = m.user_id
-         WHERE m.team_id = ? ORDER BY LOWER(u.name)`,
-      teamId
+      `${MEMBER_QUERY} WHERE m.team_id = ?
+         ${after ? "AND (LOWER(u.name), u.id) > (LOWER(?), ?)" : ""}
+         ORDER BY LOWER(u.name), u.id LIMIT ?`,
+      teamId,
+      ...(after ? [after.name, after.id] : []),
+      limit
     );
-    return members.map((member) => ({
-      id: member.id,
-      email: member.email,
-      name: member.name,
-      role: member.role,
-      joinedAt: member.joined_at,
-    }));
+    return members.map(mapMember);
   }
 
-  async invitations(userId: string, teamId: string): Promise<TeamInvitationSummary[]> {
+  async invitations(
+    userId: string,
+    teamId: string,
+    { limit, after }: Paging<{ createdAt: string; id: string }>
+  ): Promise<TeamInvitation[]> {
     await this.access.require(userId, teamId, "admin");
     const invites = await this.database.all<InviteRow>(
-      "SELECT * FROM team_invites WHERE team_id = ? ORDER BY created_at DESC",
-      teamId
+      `SELECT * FROM team_invites WHERE team_id = ?
+         ${after ? "AND (created_at, id) < (?, ?)" : ""}
+         ORDER BY created_at DESC, id DESC LIMIT ?`,
+      teamId,
+      ...(after ? [after.createdAt, after.id] : []),
+      limit
     );
-    return invites.map((invite) => ({
-      id: invite.id,
-      email: invite.email,
-      role: invite.role,
-      status: new Date(invite.expires_at).getTime() <= Date.now() ? "expired" : "pending",
-      expiresAt: invite.expires_at,
-      createdAt: invite.created_at,
-    }));
+    return invites.map(mapInvitation);
   }
 
-  async invite(userId: string, teamId: string, input: InviteMemberDto) {
+  async invite(
+    userId: string,
+    teamId: string,
+    input: { email: string; role: InvitableRole }
+  ): Promise<TeamInvitation & { token: string }> {
     await this.access.require(userId, teamId, "admin");
     const email = input.email.trim().toLowerCase();
     const member = await this.database.get(
@@ -203,7 +205,7 @@ export class TeamsService {
     );
     if (member) throw new ConflictException("This user is already a member");
 
-    const rawToken = createSecret("mim_invite");
+    const token = createSecret("mim_invite");
     const id = randomUUID();
     const createdAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -221,7 +223,7 @@ export class TeamsService {
         teamId,
         email,
         input.role,
-        hashSecret(rawToken),
+        hashSecret(token),
         userId,
         expiresAt,
         createdAt
@@ -235,7 +237,7 @@ export class TeamsService {
       subjectId: id,
       metadata: { role: input.role },
     });
-    return { id, email, role: input.role, token: rawToken, expiresAt, createdAt };
+    return { id, email, role: input.role, status: "pending", expiresAt, createdAt, token };
   }
 
   async revokeInvitation(userId: string, teamId: string, id: string): Promise<void> {
@@ -255,7 +257,7 @@ export class TeamsService {
     });
   }
 
-  async accept(userId: string, token: string): Promise<TeamSummary> {
+  async accept(userId: string, token: string): Promise<Team> {
     const invite = await this.database.get<InviteRow>(
       "SELECT * FROM team_invites WHERE token_hash = ?",
       hashSecret(token)
@@ -292,15 +294,15 @@ export class TeamsService {
       subjectType: "invite",
       subjectId: invite.id,
     });
-    return this.getSummary(userId, invite.team_id);
+    return this.get(userId, invite.team_id);
   }
 
   async updateRole(
     actorId: string,
     teamId: string,
     memberId: string,
-    input: UpdateMemberRoleDto
-  ): Promise<void> {
+    input: { role: TeamRole }
+  ): Promise<TeamMember> {
     await this.database.transaction(async () => {
       await this.lockTeam(teamId);
       const actor = await this.access.require(actorId, teamId, "admin");
@@ -335,6 +337,12 @@ export class TeamsService {
       subjectId: memberId,
       metadata: { role: input.role },
     });
+    const member = await this.database.get<MemberRow>(
+      `${MEMBER_QUERY} WHERE m.team_id = ? AND m.user_id = ?`,
+      teamId,
+      memberId
+    );
+    return mapMember(member!);
   }
 
   async removeMember(actorId: string, teamId: string, memberId: string): Promise<void> {
@@ -378,14 +386,9 @@ export class TeamsService {
     });
   }
 
-  private async getSummary(userId: string, teamId: string): Promise<TeamSummary> {
+  private async get(userId: string, teamId: string): Promise<Team> {
     const row = await this.database.get<TeamRow>(
-      `SELECT t.id, t.name, m.role, logo.updated_at AS logo_updated_at,
-       COALESCE(logs.enabled, FALSE) AS logs_enabled, t.created_at
-       FROM teams t JOIN team_members m ON m.team_id = t.id
-       LEFT JOIN team_logos logo ON logo.team_id = t.id
-       LEFT JOIN team_log_settings logs ON logs.team_id = t.id
-       WHERE t.id = ? AND m.user_id = ?`,
+      `${TEAM_QUERY} WHERE t.id = ? AND m.user_id = ?`,
       teamId,
       userId
     );
@@ -393,14 +396,16 @@ export class TeamsService {
     return this.mapTeam(row);
   }
 
-  private mapTeam(team: TeamRow): TeamSummary {
+  private mapTeam(team: TeamRow): Team {
     return {
       id: team.id,
-      name: team.name,
+      ...entityLinks("team", team.id),
+      title: team.name,
+      createdAt: isoTimestamp(team.created_at),
+      updatedAt: isoTimestamp(team.updated_at),
       role: team.role,
-      logoUpdatedAt: team.logo_updated_at,
+      logoUpdatedAt: isoTimestampOrNull(team.logo_updated_at),
       logsEnabled: team.logs_enabled,
-      createdAt: team.created_at,
     };
   }
 
@@ -415,4 +420,25 @@ export class TeamsService {
     const team = await this.database.get("SELECT id FROM teams WHERE id = ? FOR UPDATE", teamId);
     if (!team) throw new NotFoundException("Team not found");
   }
+}
+
+function mapMember(member: MemberRow): TeamMember {
+  return {
+    id: member.id,
+    email: member.email,
+    name: member.name,
+    role: member.role,
+    joinedAt: isoTimestamp(member.joined_at),
+  };
+}
+
+function mapInvitation(invite: InviteRow): TeamInvitation {
+  return {
+    id: invite.id,
+    email: invite.email,
+    role: invite.role,
+    status: new Date(invite.expires_at).getTime() <= Date.now() ? "expired" : "pending",
+    expiresAt: isoTimestamp(invite.expires_at),
+    createdAt: isoTimestamp(invite.created_at),
+  };
 }

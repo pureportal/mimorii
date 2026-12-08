@@ -49,7 +49,7 @@ function TeamLogoImage({
   const [source, setSource] = useState<string | null>(null);
   const logo = useQuery({
     queryKey: ["team-logo", teamId, logoUpdatedAt],
-    queryFn: () => apiBlob(`/teams/${encodeURIComponent(teamId)}/logo`),
+    queryFn: () => apiBlob(`/v1/teams/${encodeURIComponent(teamId)}/logo`),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });

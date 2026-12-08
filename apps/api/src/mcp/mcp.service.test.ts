@@ -1,9 +1,10 @@
 import { ForbiddenException } from "@nestjs/common";
 import { Script } from "node:vm";
-import type { AnalyticsReport, OverviewAnalytics, TeamSummary } from "@mimorii/contracts";
+import type { AnalyticsReport, OverviewAnalytics } from "@mimorii/contracts";
 import type { AuthInfo, McpHttpHandler } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Check } from "../checks/checks.service.js";
+import type { Team } from "../contract/teams.js";
 import type { Resource } from "../resources/resources.service.js";
 import type { Incident } from "../incidents/incidents.service.js";
 import type { Objective } from "../objectives/objectives.service.js";
@@ -511,10 +512,20 @@ describe("Mimorii MCP handler", () => {
   });
 
   it("keeps concurrent caller identities isolated", async () => {
-    const list = vi.fn(async (userId: string): Promise<TeamSummary[]> => {
+    const list = vi.fn(async (userId: string): Promise<Team[]> => {
       if (userId === "user-a") await new Promise((resolve) => setTimeout(resolve, 10));
       return [
-        { id: teamId, name: userId, role: "viewer", logsEnabled: false, createdAt: "2026-01-01" },
+        {
+          id: teamId,
+          uri: `mimorii://team/${teamId}`,
+          webUrl: `https://mimorii.test/open/team/${teamId}`,
+          title: userId,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+          role: "viewer",
+          logoUpdatedAt: null,
+          logsEnabled: false,
+        },
       ];
     });
     const handler = createHandler({ teams: { list } });
@@ -536,8 +547,8 @@ describe("Mimorii MCP handler", () => {
       ),
     ]);
 
-    expect(toolResult<{ items: TeamSummary[] }>(await json(first)).items[0]!.name).toBe("user-a");
-    expect(toolResult<{ items: TeamSummary[] }>(await json(second)).items[0]!.name).toBe("user-b");
+    expect(toolResult<{ items: Team[] }>(await json(first)).items[0]!.title).toBe("user-a");
+    expect(toolResult<{ items: Team[] }>(await json(second)).items[0]!.title).toBe("user-b");
   });
 
   it("requires write scope before invoking a mutation", async () => {

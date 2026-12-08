@@ -51,9 +51,9 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
     const ownerAuthorization = `Bearer ${owner.accessToken}`;
     const sharedTeamId = owner.teams[0]!.id;
     const soloTeam = await request(server)
-      .post("/api/teams")
+      .post("/api/v1/teams")
       .set("authorization", ownerAuthorization)
-      .send({ name: "Solo" })
+      .send({ title: "Solo" })
       .expect(201);
 
     const exported = await request(server)

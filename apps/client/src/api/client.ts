@@ -27,6 +27,12 @@ export type MobileDeviceStatus = NonNullable<Agent["deviceStatus"]>;
 export type Resource = operations["get_resource"]["responses"][200]["content"]["application/json"];
 export type ResourceAlert =
   operations["create_resource_alert"]["responses"][201]["content"]["application/json"];
+export type TeamMember =
+  operations["update_team_member"]["responses"][200]["content"]["application/json"];
+export type TeamInvitation =
+  operations["list_team_invitations"]["responses"][200]["content"]["application/json"]["items"][number];
+export type CreatedTeamInvitation =
+  operations["create_team_invitation"]["responses"][201]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

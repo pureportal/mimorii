@@ -8,6 +8,7 @@ import { MaintenanceModule } from "../maintenance/maintenance.module.js";
 import { ObjectivesModule } from "../objectives/objectives.module.js";
 import { ResourceAlertsModule } from "../resource-alerts/resource-alerts.module.js";
 import { ResourcesModule } from "../resources/resources.module.js";
+import { TeamsModule } from "../teams/teams.module.js";
 import { PurePortalService } from "./pureportal.service.js";
 
 @Module({
@@ -21,6 +22,7 @@ import { PurePortalService } from "./pureportal.service.js";
     ObjectivesModule,
     ResourceAlertsModule,
     ResourcesModule,
+    TeamsModule,
   ],
   providers: [PurePortalService],
   exports: [PurePortalService],

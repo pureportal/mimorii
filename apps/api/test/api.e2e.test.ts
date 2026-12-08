@@ -192,9 +192,9 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
 
     const nextTeam = await request(app.getHttpServer())
-      .post("/api/teams")
+      .post("/api/v1/teams")
       .set("authorization", authorization)
-      .send({ name: "Second team" })
+      .send({ title: "Second team" })
       .expect(201);
     const nextTeamRules = await request(app.getHttpServer())
       .get(`/api/teams/${nextTeam.body.id}/notifications/policies`)
@@ -254,7 +254,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(({ body }) => expect(body.name).toBe("Mimorii Owner"));
 
     const invitation = await request(app.getHttpServer())
-      .post(`/api/teams/${ownerTeamId}/invitations`)
+      .post(`/api/v1/teams/${ownerTeamId}/invitations`)
       .set("authorization", `Bearer ${owner.accessToken}`)
       .send({ email: "member@example.com", role: "member" })
       .expect(201);
@@ -262,9 +262,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const member = await register("member@example.com", "Member");
     await request(app.getHttpServer())
-      .post(`/api/team-invitations/${invitation.body.token}/accept`)
+      .post("/api/v1/team-invitations/accept")
       .set("authorization", `Bearer ${member.accessToken}`)
-      .expect(201);
+      .send({ token: invitation.body.token })
+      .expect(200)
+      .expect(({ body }) => expect(body).toMatchObject({ id: ownerTeamId, role: "member" }));
 
     expect(
       await app
@@ -273,11 +275,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     ).toBeUndefined();
 
     const members = await request(app.getHttpServer())
-      .get(`/api/teams/${ownerTeamId}/members`)
+      .get(`/api/v1/teams/${ownerTeamId}/members`)
       .set("authorization", `Bearer ${owner.accessToken}`)
       .expect(200);
-    expect(members.body).toHaveLength(2);
-    expect(members.body).toEqual(
+    expect(members.body.items).toHaveLength(2);
+    expect(members.body.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ email: "member@example.com", role: "member" }),
       ])
@@ -2388,9 +2390,9 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const teamId = account.teams[0]!.id;
     await app.get(LogSettingsService).setEnabled(account.user.id, teamId, true);
     const otherTeam = await request(app.getHttpServer())
-      .post("/api/teams")
+      .post("/api/v1/teams")
       .set("authorization", authorization)
-      .send({ name: "Automation sandbox" })
+      .send({ title: "Automation sandbox" })
       .expect(201);
     const outsider = await register("automation-outsider@example.com", "Automation outsider");
 
@@ -2465,12 +2467,9 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send(toolsListRequest)
       .expect(401);
     await request(app.getHttpServer())
-      .get("/api/teams")
+      .get(`/api/teams/${teamId}/logs/searches`)
       .set("authorization", apiAuthorization)
-      .expect(200)
-      .expect(({ body }) =>
-        expect(body).toEqual([expect.objectContaining({ id: teamId, role: "member" })])
-      );
+      .expect(200);
     await request(app.getHttpServer())
       .get(`/api/teams/${otherTeam.body.id}/logs/searches`)
       .set("authorization", apiAuthorization)
@@ -2481,15 +2480,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ name: "Automated search", query: "{}" })
       .expect(201);
     await request(app.getHttpServer())
-      .patch(`/api/teams/${teamId}`)
+      .patch(`/api/v1/teams/${teamId}`)
       .set("authorization", apiAuthorization)
-      .send({ name: "Renamed by token" })
-      .expect(403);
-    await request(app.getHttpServer())
-      .patch(`/api/teams/${teamId}/members/${account.user.id}`)
-      .set("authorization", apiAuthorization)
-      .send({ role: "member" })
-      .expect(403);
+      .send({ title: "Renamed by token" })
+      .expect(401);
     await request(app.getHttpServer())
       .get("/api/auth/me")
       .set("authorization", apiAuthorization)
@@ -2535,7 +2529,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", authorization)
       .expect(204);
     await request(app.getHttpServer())
-      .get("/api/teams")
+      .get(`/api/teams/${teamId}/logs/searches`)
       .set("authorization", apiAuthorization)
       .expect(401);
 
@@ -2545,7 +2539,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ currentPassword: "SecurePassword123", newPassword: "AnotherSecurePassword456" })
       .expect(204);
     await request(app.getHttpServer())
-      .get("/api/teams")
+      .get(`/api/teams/${teamId}/audit`)
       .set("authorization", readOnlyAuthorization)
       .expect(401);
   });
@@ -2780,37 +2774,67 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const teamId = account.teams[0]!.id;
     const authorization = `Bearer ${account.accessToken}`;
     const invitation = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/invitations`)
+      .post(`/api/v1/teams/${teamId}/invitations`)
       .set("authorization", authorization)
       .send({ email: "pending@example.com", role: "viewer" })
       .expect(201);
 
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/invitations`)
+      .get(`/api/v1/teams/${teamId}/invitations`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) =>
-        expect(body).toEqual([
+        expect(body.items).toEqual([
           expect.objectContaining({ id: invitation.body.id, status: "pending" }),
         ])
       );
 
     await request(app.getHttpServer())
-      .delete(`/api/teams/${teamId}/invitations/${invitation.body.id}`)
+      .delete(`/api/v1/teams/${teamId}/invitations/${invitation.body.id}`)
       .set("authorization", authorization)
       .expect(204);
 
     await request(app.getHttpServer())
-      .patch(`/api/teams/${teamId}`)
+      .patch(`/api/v1/teams/${teamId}`)
       .set("authorization", authorization)
-      .send({ name: "Platform operations" })
+      .send({ title: "Platform operations" })
       .expect(200)
-      .expect(({ body }) => expect(body.name).toBe("Platform operations"));
+      .expect(({ body }) => expect(body.title).toBe("Platform operations"));
+
+    const logoInput = await sharp({
+      create: {
+        width: 200,
+        height: 100,
+        channels: 4,
+        background: { r: 30, g: 160, b: 90, alpha: 1 },
+      },
+    })
+      .webp()
+      .toBuffer();
+    const logo = await request(app.getHttpServer())
+      .post(`/api/v1/teams/${teamId}/logo`)
+      .set("authorization", authorization)
+      .attach("logo", logoInput, { filename: "logo.webp", contentType: "image/webp" })
+      .expect(200);
+    const servedLogo = await request(app.getHttpServer())
+      .get(`/api/v1/teams/${teamId}/logo`)
+      .set("authorization", authorization)
+      .expect("content-type", /image\/png/)
+      .expect(200);
+    expect(await sharp(servedLogo.body).metadata()).toMatchObject({ format: "png" });
+    await request(app.getHttpServer())
+      .get("/api/v1/teams")
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body.items).toEqual([
+          expect.objectContaining({ id: teamId, logoUpdatedAt: logo.body.logoUpdatedAt }),
+        ])
+      );
 
     await request(app.getHttpServer())
-      .delete(`/api/teams/${teamId}`)
+      .delete(`/api/v1/teams/${teamId}`)
       .set("authorization", authorization)
-      .send({ name: "Platform operations" })
       .expect(204);
     await request(app.getHttpServer())
       .get("/api/auth/me")
@@ -2818,9 +2842,9 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200)
       .expect(({ body }) => expect(body.teams).toEqual([]));
     await request(app.getHttpServer())
-      .post("/api/teams")
+      .post("/api/v1/teams")
       .set("authorization", authorization)
-      .send({ name: "Recovered team" })
+      .send({ title: "Recovered team" })
       .expect(201);
   });
 

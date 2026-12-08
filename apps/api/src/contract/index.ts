@@ -8,6 +8,7 @@ import { maintenanceContract } from "./maintenance.js";
 import { objectivesContract } from "./objectives.js";
 import { resourceAlertsContract } from "./resource-alerts.js";
 import { resourcesContract } from "./resources.js";
+import { teamsContract } from "./teams.js";
 
 export const TITLE = "Mimorii";
 
@@ -20,6 +21,7 @@ export const contract = {
   objectives: objectivesContract,
   resourceAlerts: resourceAlertsContract,
   resources: resourcesContract,
+  teams: teamsContract,
 };
 
 export function mimoriiDocument() {

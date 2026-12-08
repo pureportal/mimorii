@@ -18,6 +18,7 @@ import { MaintenanceRouter } from "../maintenance/maintenance.router.js";
 import { ObjectivesRouter } from "../objectives/objectives.router.js";
 import { ResourceAlertsRouter } from "../resource-alerts/resource-alerts.router.js";
 import { ResourcesRouter } from "../resources/resources.router.js";
+import { TeamsRouter } from "../teams/teams.router.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
 
@@ -42,7 +43,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly heartbeats: HeartbeatsRouter,
     private readonly resourceAlerts: ResourceAlertsRouter,
     private readonly resources: ResourcesRouter,
-    private readonly agents: AgentsRouter
+    private readonly agents: AgentsRouter,
+    private readonly teams: TeamsRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -65,6 +67,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         resourceAlerts: this.resourceAlerts.create(),
         resources: this.resources.create(),
         agents: this.agents.create(),
+        teams: this.teams.create(),
       },
       origin,
       title: TITLE,

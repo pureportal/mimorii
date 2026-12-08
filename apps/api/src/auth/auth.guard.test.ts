@@ -1,9 +1,7 @@
 import { ForbiddenException, UnauthorizedException, type ExecutionContext } from "@nestjs/common";
-import { Reflector } from "@nestjs/core";
 import type { JwtService } from "@nestjs/jwt";
 import { describe, expect, it, vi } from "vitest";
 import type { DatabaseService } from "../database/database.service.js";
-import { AllowApiTokenWithoutTeam } from "./api-token-scope.js";
 import { AuthGuard } from "./auth.guard.js";
 import { SessionService } from "./session.service.js";
 import type { AuthenticatedRequest } from "./current-user.decorator.js";
@@ -105,23 +103,15 @@ describe("REST authentication guard", () => {
     expect(database.run).not.toHaveBeenCalled();
   });
 
-  it("limits API tokens to team routes and explicitly allowed routes", async () => {
+  it("limits API tokens to team routes", async () => {
     const database = { get: vi.fn(async () => apiTokenRow("write")), run: vi.fn() };
     const guard = createGuard(database);
 
     await expect(
       guard.canActivate(context("Bearer mim_pat_token", { method: "POST" }))
     ).rejects.toThrow("API tokens cannot access this endpoint");
-    await expect(
-      guard.canActivate(context("Bearer mim_pat_token", { handler: TeamDirectory.prototype.list }))
-    ).resolves.toBe(true);
   });
 });
-
-class TeamDirectory {
-  @AllowApiTokenWithoutTeam()
-  list(this: void) {}
-}
 
 const userRow = {
   id: "user-1",
@@ -156,12 +146,12 @@ function createGuard(
     database as unknown as DatabaseService,
     { verifyAsync } as unknown as JwtService
   );
-  return new AuthGuard(sessions, database as unknown as DatabaseService, new Reflector());
+  return new AuthGuard(sessions, database as unknown as DatabaseService);
 }
 
 function context(
   authorization: string,
-  options: { method?: string; params?: Record<string, string>; handler?: () => void } = {}
+  options: { method?: string; params?: Record<string, string> } = {}
 ): ExecutionContext {
   const request = {
     headers: { authorization },
@@ -170,6 +160,5 @@ function context(
   };
   return {
     switchToHttp: () => ({ getRequest: () => request }),
-    getHandler: () => options.handler ?? (() => undefined),
   } as unknown as ExecutionContext;
 }

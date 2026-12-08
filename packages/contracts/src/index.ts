@@ -294,15 +294,6 @@ export interface TeamSummary {
   createdAt: string;
 }
 
-export interface TeamInvitationSummary {
-  id: string;
-  email: string;
-  role: Exclude<TeamRole, "owner">;
-  status: "pending" | "expired";
-  expiresAt: string;
-  createdAt: string;
-}
-
 export interface AuthSession {
   accessToken: string;
   expiresAt: string;

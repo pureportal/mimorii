@@ -34,7 +34,7 @@ function setup(billing = billingService()) {
 }
 
 describe("TeamsService", () => {
-  it("returns logo revisions with team summaries", async () => {
+  it("returns pages of team entities with logo revisions", async () => {
     const { database, teams } = setup();
     database.all.mockResolvedValueOnce([
       {
@@ -42,49 +42,51 @@ describe("TeamsService", () => {
         name: "Operations",
         role: "admin",
         logo_updated_at: "2026-08-26T10:00:00.000Z",
+        logs_enabled: true,
         created_at: "2026-08-20T10:00:00.000Z",
-      },
-      {
-        id: "team-2",
-        name: "Platform",
-        role: "viewer",
-        logo_updated_at: null,
-        created_at: "2026-08-21T10:00:00.000Z",
+        updated_at: "2026-08-22T10:00:00.000Z",
       },
     ]);
 
-    await expect(teams.list("user-1")).resolves.toEqual([
+    await expect(
+      teams.list("user-1", { limit: 2, after: { title: "Infra", id: "team-0" } })
+    ).resolves.toEqual([
       {
         id: "team-1",
-        name: "Operations",
+        uri: "mimorii://team/team-1",
+        webUrl: expect.stringMatching(/\/open\/team\/team-1$/),
+        title: "Operations",
         role: "admin",
         logoUpdatedAt: "2026-08-26T10:00:00.000Z",
+        logsEnabled: true,
         createdAt: "2026-08-20T10:00:00.000Z",
-      },
-      {
-        id: "team-2",
-        name: "Platform",
-        role: "viewer",
-        logoUpdatedAt: null,
-        createdAt: "2026-08-21T10:00:00.000Z",
+        updatedAt: "2026-08-22T10:00:00.000Z",
       },
     ]);
-    expect(database.all.mock.calls[0]?.[0]).toContain("LEFT JOIN team_logos");
+    const [sql, ...parameters] = database.all.mock.calls[0]!;
+    expect(sql).toContain("(LOWER(t.name), t.id) > (LOWER(?), ?)");
+    expect(parameters).toEqual(["user-1", "Infra", "team-0", 2]);
   });
 
-  it("stores a prepared logo in the team creation transaction", async () => {
-    const { audit, database, logos, teams } = setup();
-    database.get.mockResolvedValueOnce({ count: 0 });
-    const input = Buffer.from("logo");
-
-    await expect(teams.create("user-1", { name: " Operations " }, input)).resolves.toMatchObject({
+  it("creates a team with the default notification policy", async () => {
+    const { audit, database, teams } = setup();
+    database.get.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({
+      id: "team-1",
       name: "Operations",
       role: "owner",
-      logoUpdatedAt: "2026-08-26T12:00:00.000Z",
+      logo_updated_at: null,
+      logs_enabled: false,
+      created_at: "2026-08-20T10:00:00.000Z",
+      updated_at: "2026-08-20T10:00:00.000Z",
     });
 
-    expect(logos.prepare).toHaveBeenCalledWith(input);
-    expect(logos.store).toHaveBeenCalledWith(expect.any(String), Buffer.from("prepared:logo"));
+    await expect(teams.create("user-1", { title: " Operations " })).resolves.toMatchObject({
+      title: "Operations",
+      role: "owner",
+      logoUpdatedAt: null,
+    });
+
+    expect(database.run.mock.calls[0]?.[2]).toBe("Operations");
     expect(database.transaction).toHaveBeenCalledOnce();
     const defaultRule = database.run.mock.calls.find(([sql]) =>
       String(sql).includes("INSERT INTO notification_policies")
@@ -93,22 +95,12 @@ describe("TeamsService", () => {
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "team.created" }));
   });
 
-  it("replaces a team logo while updating team details", async () => {
-    const { access, audit, database, logos, teams } = setup();
-    database.get.mockResolvedValueOnce({
-      id: "team-1",
-      name: "Platform",
-      role: "owner",
-      logo_updated_at: "2026-08-26T12:00:00.000Z",
-      created_at: "2026-08-20T10:00:00.000Z",
-    });
+  it("stores a prepared logo for team admins", async () => {
+    const { access, audit, logos, teams } = setup();
 
-    await expect(
-      teams.update("user-1", "team-1", { name: " Platform " }, Buffer.from("logo"))
-    ).resolves.toMatchObject({
-      name: "Platform",
-      logoUpdatedAt: "2026-08-26T12:00:00.000Z",
-    });
+    await expect(teams.replaceLogo("user-1", "team-1", Buffer.from("logo"))).resolves.toBe(
+      "2026-08-26T12:00:00.000Z"
+    );
 
     expect(access.require).toHaveBeenCalledWith("user-1", "team-1", "admin");
     expect(logos.store).toHaveBeenCalledWith("team-1", Buffer.from("prepared:logo"));
@@ -121,7 +113,7 @@ describe("TeamsService", () => {
     const { database, teams } = setup();
     database.get.mockResolvedValueOnce({ count: 1 });
 
-    await expect(teams.create("user-1", { name: "Second" })).rejects.toMatchObject({
+    await expect(teams.create("user-1", { title: "Second" })).rejects.toMatchObject({
       status: 402,
     });
     expect(database.transaction).not.toHaveBeenCalled();
@@ -129,10 +121,18 @@ describe("TeamsService", () => {
 
   it("creates further teams with Plus", async () => {
     const { database, teams } = setup(billingService({ storage: memoryStorage(plusLicence()) }));
-    database.get.mockResolvedValueOnce({ count: 3 });
-
-    await expect(teams.create("user-1", { name: "Fourth" })).resolves.toMatchObject({
+    database.get.mockResolvedValueOnce({ count: 3 }).mockResolvedValueOnce({
+      id: "team-4",
       name: "Fourth",
+      role: "owner",
+      logo_updated_at: null,
+      logs_enabled: false,
+      created_at: "2026-08-20T10:00:00.000Z",
+      updated_at: "2026-08-20T10:00:00.000Z",
+    });
+
+    await expect(teams.create("user-1", { title: "Fourth" })).resolves.toMatchObject({
+      title: "Fourth",
     });
   });
 });

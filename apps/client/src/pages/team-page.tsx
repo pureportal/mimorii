@@ -1,5 +1,5 @@
-import type { TeamInvitationSummary, TeamRole } from "@mimorii/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TeamRole } from "@mimorii/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Crown, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -12,30 +12,27 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
-import { ApiError, api, jsonBody } from "../lib/api";
+import {
+  mimoriiApi,
+  type CreatedTeamInvitation,
+  type TeamInvitation,
+  type TeamMember,
+} from "../api/client";
+import {
+  teamInvitationsKey,
+  teamMembersKey,
+  uploadTeamLogo,
+  useTeamInvitations,
+  useTeamMembers,
+} from "../api/teams";
+import { ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useEntitlement } from "../lib/billing";
 import { formatCount, formatInitials } from "../lib/format";
 
-interface Member {
-  id: string;
-  email: string;
-  name: string;
-  role: TeamRole;
-  joinedAt: string;
-}
-
-interface CreatedInvite {
-  id: string;
-  email: string;
-  role: TeamRole;
-  token: string;
-  expiresAt: string;
-}
-
 type TeamConfirmation =
-  | { action: "remove-member"; member: Member }
-  | { action: "revoke-invitation"; invitation: TeamInvitationSummary };
+  | { action: "remove-member"; member: TeamMember }
+  | { action: "revoke-invitation"; invitation: TeamInvitation };
 
 export function TeamPage() {
   const { activeTeam, refreshIdentity } = useAuth();
@@ -67,19 +64,12 @@ function TeamDetailsPage() {
   const [manageOpen, setManageOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<TeamConfirmation | null>(null);
   const [confirmationPending, setConfirmationPending] = useState(false);
-  const members = useQuery({
-    queryKey: ["members", teamId],
-    queryFn: () => api<Member[]>(`/teams/${teamId}/members`),
-  });
-  const invitations = useQuery({
-    queryKey: ["team-invitations", teamId],
-    queryFn: () => api<TeamInvitationSummary[]>(`/teams/${teamId}/invitations`),
-    enabled: canManage,
-  });
+  const members = useTeamMembers(teamId);
+  const invitations = useTeamInvitations(teamId, { enabled: canManage });
   const refresh = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["members", teamId] }),
-      queryClient.invalidateQueries({ queryKey: ["team-invitations", teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...teamMembersKey, teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...teamInvitationsKey, teamId] }),
     ]);
   };
 
@@ -95,11 +85,11 @@ function TeamDetailsPage() {
     );
   }
 
-  async function updateRole(member: Member, role: TeamRole) {
+  async function updateRole(member: TeamMember, role: TeamRole) {
     try {
-      await api(`/teams/${teamId}/members/${member.id}`, {
-        method: "PATCH",
-        ...jsonBody({ role }),
+      await mimoriiApi().client.PATCH("/teams/{teamId}/members/{memberId}", {
+        params: { path: { teamId, memberId: member.id } },
+        body: { role },
       });
       await refresh();
       toast.success("Role updated");
@@ -108,10 +98,12 @@ function TeamDetailsPage() {
     }
   }
 
-  async function remove(member: Member) {
+  async function remove(member: TeamMember) {
     setConfirmationPending(true);
     try {
-      await api(`/teams/${teamId}/members/${member.id}`, { method: "DELETE" });
+      await mimoriiApi().client.DELETE("/teams/{teamId}/members/{memberId}", {
+        params: { path: { teamId, memberId: member.id } },
+      });
       await refresh();
       await refreshIdentity();
       toast.success("Member removed");
@@ -123,10 +115,12 @@ function TeamDetailsPage() {
     }
   }
 
-  async function revokeInvitation(invitation: TeamInvitationSummary) {
+  async function revokeInvitation(invitation: TeamInvitation) {
     setConfirmationPending(true);
     try {
-      await api(`/teams/${teamId}/invitations/${invitation.id}`, { method: "DELETE" });
+      await mimoriiApi().client.DELETE("/teams/{teamId}/invitations/{invitationId}", {
+        params: { path: { teamId, invitationId: invitation.id } },
+      });
       await refresh();
       toast.success("Invitation revoked");
     } catch (error) {
@@ -416,7 +410,7 @@ function InviteDialog({
 }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Exclude<TeamRole, "owner">>("member");
-  const [invite, setInvite] = useState<CreatedInvite | null>(null);
+  const [invite, setInvite] = useState<CreatedTeamInvitation | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent) {
@@ -424,12 +418,11 @@ function InviteDialog({
     setBusy(true);
     setError("");
     try {
-      setInvite(
-        await api<CreatedInvite>(`/teams/${teamId}/invitations`, {
-          method: "POST",
-          ...jsonBody({ email, role }),
-        })
-      );
+      const { data } = await mimoriiApi().client.POST("/teams/{teamId}/invitations", {
+        params: { path: { teamId } },
+        body: { email, role },
+      });
+      setInvite(data!);
       await onCreated();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Invitation could not be created");
@@ -543,7 +536,8 @@ function CreateTeamDialog({
     setBusy(true);
     setError("");
     try {
-      await api("/teams", { method: "POST", body: teamMutationBody(name, logo) });
+      const { data: team } = await mimoriiApi().client.POST("/teams", { body: { title: name } });
+      if (logo) await uploadTeamLogo(team!.id, logo);
       await onCreated();
       toast.success("Team created");
       onOpenChange(false);
@@ -641,10 +635,11 @@ function ManageTeamDialog({
     setBusy(true);
     setError("");
     try {
-      await api(`/teams/${teamId}`, {
-        method: "PATCH",
-        body: teamMutationBody(name, logo),
+      await mimoriiApi().client.PATCH("/teams/{teamId}", {
+        params: { path: { teamId } },
+        body: { title: name },
       });
+      if (logo) await uploadTeamLogo(teamId, logo);
       await onChanged();
       toast.success("Team updated");
       onOpenChange(false);
@@ -659,10 +654,7 @@ function ManageTeamDialog({
     setBusy(true);
     setError("");
     try {
-      await api(`/teams/${teamId}`, {
-        method: "DELETE",
-        ...jsonBody({ name: initialName }),
-      });
+      await mimoriiApi().client.DELETE("/teams/{teamId}", { params: { path: { teamId } } });
       await onChanged();
       toast.success("Team deleted");
       onOpenChange(false);
@@ -750,13 +742,6 @@ function ManageTeamDialog({
       />
     </>
   );
-}
-
-function teamMutationBody(name: string, logo: File | null): FormData {
-  const body = new FormData();
-  body.set("name", name);
-  if (logo) body.set("logo", logo);
-  return body;
 }
 
 function teamMutationFailureMessage(cause: unknown, fallback: string): string {

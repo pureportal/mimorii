@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { api } from "../lib/api";
+import { mimoriiApi } from "../api/client";
 import { useAuth } from "../lib/auth";
 
 export function InvitePage() {
@@ -15,7 +15,8 @@ export function InvitePage() {
   useEffect(() => {
     if (!session || state !== "ready") return;
     setState("accepting");
-    void api(`/team-invitations/${encodeURIComponent(token)}/accept`, { method: "POST" })
+    void mimoriiApi()
+      .client.POST("/team-invitations/accept", { body: { token } })
       .then(async () => {
         await refreshIdentity();
         void navigate("/app", { replace: true });
