@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   licences:
@@ -33,6 +34,8 @@ jobs:
           tool: cargo-deny,cargo-about
       - run: pnpm install --frozen-lockfile --ignore-scripts
         working-directory: app
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm run licenses:check
         working-directory: app
       - run: cargo deny --manifest-path apps/agent-desktop/Cargo.toml check licenses

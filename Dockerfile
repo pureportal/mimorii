@@ -10,11 +10,12 @@ ENV VITE_MIMORII_TRAFFIC_SITE=$VITE_MIMORII_TRAFFIC_SITE
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json .npmrc ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/client/package.json apps/client/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
+    --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
     pnpm install --frozen-lockfile
 
 COPY apps/api apps/api
@@ -34,10 +35,12 @@ RUN apt-get update \
 ENV NODE_ENV=production
 ENV MIMORII_API_PORT=4310
 ENV MIMORII_CLIENT_DIST=/app/client
+ENV MIMORII_DATA_DIR=/var/lib/mimorii
 
 WORKDIR /app
 COPY --from=build --chown=node:node /prod/mimorii ./
 COPY --from=build --chown=node:node /app/apps/client/dist ./client
+RUN mkdir -p /var/lib/mimorii && chown node:node /var/lib/mimorii
 
 EXPOSE 4310
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

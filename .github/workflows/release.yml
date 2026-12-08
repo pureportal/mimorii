@@ -83,6 +83,7 @@ jobs:
       attestations: write
       contents: read
       id-token: write
+      packages: read
     outputs:
       artifact_name: ${{ steps.artifact.outputs.name }}
     env:
@@ -211,6 +212,8 @@ jobs:
           echo "ANDROID_SIGNING_STORE_FILE=$signing_store" >> "$GITHUB_ENV"
 
       - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
       - name: Confirm clean Android initialization
@@ -599,6 +602,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=mimorii-${{ matrix.package }}
           provenance: mode=max
           sbom: true
+          secrets: NODE_AUTH_TOKEN=${{ secrets.GITHUB_TOKEN }}
 
   publish:
     name: Publish GitHub release

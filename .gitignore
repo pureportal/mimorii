@@ -21,3 +21,5 @@ apps/client/src-tauri/gen/
 *.p12
 *.pfx
 /THIRD_PARTY_NOTICES.md
+
+pureportal-licence.json

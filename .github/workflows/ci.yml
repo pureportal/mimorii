@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 defaults:
   run:
@@ -43,6 +44,9 @@ jobs:
         uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
         with:
           args: -color
+
+      - name: Reject payment provider code
+        run: sh scripts/check-payment-providers.sh
 
   quality:
     name: Test and build
@@ -107,6 +111,8 @@ jobs:
           sudo apt-get install --yes --no-install-recommends libwebkit2gtk-4.1-dev
 
       - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
       - name: Check source
@@ -247,6 +253,7 @@ jobs:
           pull: true
           push: false
           tags: mimorii-server:local
+          secrets: NODE_AUTH_TOKEN=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha,scope=mimorii-server
 
       - name: Start Compose deployment
