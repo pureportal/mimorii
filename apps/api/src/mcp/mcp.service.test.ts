@@ -1,14 +1,10 @@
 import { ForbiddenException } from "@nestjs/common";
 import { Script } from "node:vm";
-import type {
-  AnalyticsReport,
-  OverviewAnalytics,
-  ResourceSummary,
-  TeamSummary,
-} from "@mimorii/contracts";
+import type { AnalyticsReport, OverviewAnalytics, TeamSummary } from "@mimorii/contracts";
 import type { AuthInfo, McpHttpHandler } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Check } from "../checks/checks.service.js";
+import type { Resource } from "../resources/resources.service.js";
 import type { Incident } from "../incidents/incidents.service.js";
 import type { Objective } from "../objectives/objectives.service.js";
 import type { McpToolServices } from "./mcp-tools.js";
@@ -326,7 +322,7 @@ describe("Mimorii MCP handler", () => {
     const list = vi.fn(async (userId: string, requestedTeamId: string) =>
       Array.from(
         { length: 18 },
-        (_, index): ResourceSummary => resource(`${userId}-${index}`, requestedTeamId, index)
+        (_, index): Resource => resource(`${userId}-${index}`, requestedTeamId, index)
       )
     );
     const handler = createHandler({ resources: { ...emptyServices().resources, list } });
@@ -342,16 +338,16 @@ describe("Mimorii MCP handler", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(list).toHaveBeenCalledWith("user-7", teamId);
+    expect(list).toHaveBeenCalledWith("user-7", teamId, { limit: 2_000 });
     const body = await json(response);
     const result = toolResult<{
-      items: Array<{ id: string; name: string }>;
+      items: Array<{ id: string; title: string }>;
       total: number;
       nextOffset: number | null;
     }>(body);
     expect(result).toMatchObject({ total: 18, nextOffset: 9 });
     expect(result.items).toHaveLength(4);
-    expect(result.items[0]).toMatchObject({ name: "user-7-5" });
+    expect(result.items[0]).toMatchObject({ title: "user-7-5" });
     expect(body.result!.structuredContent).toEqual(result);
   });
 
@@ -564,12 +560,12 @@ describe("Mimorii MCP handler", () => {
       "update_resource"
     );
     expect(update).toHaveBeenCalledWith("user-1", teamId, resourceId, {
-      name: "Renamed",
+      title: "Renamed",
       kind: undefined,
       description: undefined,
       tags: undefined,
     });
-    expect(toolResult<{ name: string }>(await json(allowed)).name).toBe("Renamed");
+    expect(toolResult<{ title: string }>(await json(allowed)).title).toBe("Renamed");
   });
 
   it("preserves domain role boundaries for write-scoped tokens", async () => {
@@ -951,11 +947,14 @@ function toolResult<T>(body: TestResponseBody): T {
   return JSON.parse(body.result!.content![0]!.text) as T;
 }
 
-function resource(name: string, requestedTeamId: string, index = 0): ResourceSummary {
+function resource(title: string, requestedTeamId: string, index = 0): Resource {
+  const id = `${String(index + 1).padStart(8, "0")}-0000-4000-8000-000000000000`;
   return {
-    id: `${String(index + 1).padStart(8, "0")}-0000-4000-8000-000000000000`,
+    id,
+    uri: `mimorii://resource/${id}`,
+    webUrl: `https://mimorii.test/open/resource/${id}`,
+    title,
     teamId: requestedTeamId,
-    name,
     kind: "service",
     app: null,
     description: null,
@@ -970,6 +969,7 @@ function resource(name: string, requestedTeamId: string, index = 0): ResourceSum
     inMaintenance: false,
     imageUpdatedAt: null,
     createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
   };
 }
 

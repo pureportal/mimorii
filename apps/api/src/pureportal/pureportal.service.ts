@@ -15,6 +15,8 @@ import { HeartbeatsRouter } from "../heartbeats/heartbeats.router.js";
 import { IncidentsRouter } from "../incidents/incidents.router.js";
 import { MaintenanceRouter } from "../maintenance/maintenance.router.js";
 import { ObjectivesRouter } from "../objectives/objectives.router.js";
+import { ResourceAlertsRouter } from "../resource-alerts/resource-alerts.router.js";
+import { ResourcesRouter } from "../resources/resources.router.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
 
@@ -36,7 +38,9 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly maintenance: MaintenanceRouter,
     private readonly objectives: ObjectivesRouter,
     private readonly checks: ChecksRouter,
-    private readonly heartbeats: HeartbeatsRouter
+    private readonly heartbeats: HeartbeatsRouter,
+    private readonly resourceAlerts: ResourceAlertsRouter,
+    private readonly resources: ResourcesRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -56,6 +60,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         incidents: this.incidents.create(),
         maintenance: this.maintenance.create(),
         objectives: this.objectives.create(),
+        resourceAlerts: this.resourceAlerts.create(),
+        resources: this.resources.create(),
       },
       origin,
       title: TITLE,

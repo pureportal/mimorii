@@ -36,7 +36,7 @@ export class AppIntegrationsService {
     if (definition.logSource) await this.requireLogs(teamId);
     return this.database.transaction(async () => {
       const resource = await this.resources.create(userId, teamId, {
-        name,
+        title: name,
         kind: "service",
         tags: [],
         app: definition.kind,

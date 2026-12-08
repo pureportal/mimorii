@@ -1,4 +1,3 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { Objective } from "../api/client";
 import { checksPath, page } from "../test/checks";
 import { ObjectivesPage } from "./objectives-page";
+import { resourcesPath, testResource } from "../test/resources";
 
 const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
@@ -15,17 +15,16 @@ const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
 
 vi.mock("../lib/api", async () => ({
   api: apiMock,
-  ...(await import("../test/v1-api")).v1Api(v1Mock),
+  ...(await import("../test/v1-api")).v1Api((method, path, body) =>
+    path === resourcesPath ? page([resource]) : v1Mock(method, path, body)
+  ),
 }));
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
 const FIRST_PAGE = "/objectives?teamId=team-1&limit=100&cursor=";
 
-const resource: ResourceSummary = {
-  id: "resource-1",
-  teamId: "team-1",
-  name: "Public API",
+const resource = testResource("resource-1", "Public API", {
   kind: "service",
   app: null,
   description: null,
@@ -39,8 +38,7 @@ const resource: ResourceSummary = {
   lastCheckedAt: "2026-08-24T08:00:00.000Z",
   inMaintenance: false,
   imageUpdatedAt: null,
-  createdAt: "2026-08-20T08:00:00.000Z",
-};
+});
 
 const objective: Objective = {
   id: "objective-1",
@@ -51,7 +49,7 @@ const objective: Objective = {
   updatedAt: "2026-08-24T07:00:00.000Z",
   teamId: "team-1",
   resourceId: resource.id,
-  resourceName: resource.name,
+  resourceName: resource.title,
   checkId: null,
   checkName: null,
   targetPercent: 99.9,
@@ -79,10 +77,9 @@ describe("ObjectivesPage", () => {
         createdAt: "2026-08-20T08:00:00.000Z",
       },
     });
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    apiMock.mockImplementation((path: string) =>
+      Promise.reject(new Error(`Unexpected API request: ${path}`))
+    );
   });
 
   afterEach(cleanup);

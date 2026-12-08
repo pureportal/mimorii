@@ -1,9 +1,10 @@
-import type { OverviewAnalytics, ResourceSummary, TrafficSiteSummary } from "@mimorii/contracts";
+import type { OverviewAnalytics, TrafficSiteSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { OverviewPage } from "./overview-page";
+import { resourcesPath, testResource } from "../test/resources";
 
 const { apiMock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
@@ -16,15 +17,13 @@ vi.mock("../lib/api", async () => ({
     if (path === "/incidents?teamId=team-1&status=active&limit=5") {
       return { items: [], nextCursor: null };
     }
+    if (path === resourcesPath) return { items: [resource], nextCursor: null };
     throw new Error(`Unexpected API request: ${path}`);
   }),
 }));
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
-const resource: ResourceSummary = {
-  id: "resource-1",
-  teamId: "team-1",
-  name: "Disk host",
+const resource = testResource("resource-1", "Disk host", {
   kind: "host",
   app: null,
   description: null,
@@ -38,8 +37,7 @@ const resource: ResourceSummary = {
   lastCheckedAt: "2026-08-25T12:00:00.000Z",
   inMaintenance: false,
   imageUpdatedAt: null,
-  createdAt: "2026-08-25T11:00:00.000Z",
-};
+});
 
 const analytics: OverviewAnalytics = {
   resources: 1,
@@ -80,7 +78,6 @@ describe("OverviewPage", () => {
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1", name: "Team" } });
     apiMock.mockImplementation((path: string) => {
       if (path === "/teams/team-1/analytics/overview") return Promise.resolve(analytics);
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
       if (path === "/teams/team-1/traffic/sites") return Promise.resolve([site]);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });

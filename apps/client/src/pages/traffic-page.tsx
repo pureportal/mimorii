@@ -1,4 +1,4 @@
-import type { ResourceSummary, TrafficSiteSummary } from "@mimorii/contracts";
+import type { TrafficSiteSummary } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { useCreateIntent } from "../lib/create-intent";
 import { formatRelative } from "../lib/format";
+import { useResources } from "../api/resources";
 
 export function TrafficPage() {
   const { activeTeam } = useAuth();
@@ -26,10 +27,7 @@ export function TrafficPage() {
     queryFn: () => api<TrafficSiteSummary[]>(`/teams/${teamId}/traffic/sites`),
     refetchInterval: 30_000,
   });
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   useCreateIntent(canManage && resources.isSuccess, () => setAddOpen(true));
 
   if (sites.isLoading || resources.isLoading) return <LoadingState />;

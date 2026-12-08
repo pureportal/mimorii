@@ -1,8 +1,4 @@
-import type {
-  ResourceSummary,
-  StatusPageSubscriberSummary,
-  StatusPageSummary,
-} from "@mimorii/contracts";
+import type { StatusPageSubscriberSummary, StatusPageSummary } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, ExternalLink, Globe2, Pencil, Plus, Radio, Trash2, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -27,6 +23,8 @@ import { useEntitlement, useWithinLimit } from "../lib/billing";
 import { formatCount } from "../lib/format";
 import { slugify } from "../lib/slug";
 import { statusPagePath } from "../lib/status-page-links";
+import { useResources } from "../api/resources";
+import type { Resource } from "../api/client";
 
 export function StatusPagesPage() {
   const { activeTeam } = useAuth();
@@ -41,10 +39,7 @@ export function StatusPagesPage() {
     queryKey: ["status-pages", teamId],
     queryFn: () => api<StatusPageSummary[]>(`/teams/${teamId}/status-pages`),
   });
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   const canCreate = useWithinLimit("statuspages.count", pages.data?.length);
   useCreateIntent(
     resources.isSuccess && (activeTeam!.role === "owner" || activeTeam!.role === "admin"),
@@ -338,7 +333,7 @@ function StatusPageDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   page: StatusPageSummary | null;
-  resources: ResourceSummary[];
+  resources: Resource[];
   teamId: string;
   onSaved: () => Promise<unknown>;
 }) {

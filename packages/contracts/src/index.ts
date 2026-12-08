@@ -1,11 +1,10 @@
-import type { AppKind } from "./apps.js";
-
 export * from "./account.js";
 export * from "./apps.js";
 export * from "./billing.js";
 export * from "./log-query.js";
 export * from "./logs.js";
 export * from "./password-reset.js";
+export * from "./snake-case.js";
 export * from "./traffic.js";
 export * from "./two-factor.js";
 export * from "./webhooks.js";
@@ -311,43 +310,6 @@ export interface AuthSession {
   refreshExpiresAt: string;
   user: UserSummary;
   teams: TeamSummary[];
-}
-
-export interface ResourceSummary {
-  id: string;
-  teamId: string;
-  name: string;
-  kind: ResourceKind;
-  app: AppKind | null;
-  description: string | null;
-  tags: string[];
-  logQuery: string | null;
-  agent: ResourceAgentSummary | null;
-  status: ResourceStatus;
-  problems: ResourceProblem[];
-  checksPassing: number;
-  checksTotal: number;
-  lastCheckedAt: string | null;
-  inMaintenance: boolean;
-  imageUpdatedAt: string | null;
-  createdAt: string;
-}
-
-export interface ResourceProblem {
-  source: "check" | "heartbeat";
-  id: string;
-  name: string;
-  status: "down" | "degraded";
-  message: string | null;
-}
-
-export interface ResourceAgentSummary {
-  id: string;
-  kind: AgentKind;
-  status: AgentStatus;
-  platform: string | null;
-  version: string | null;
-  lastSeenAt: string | null;
 }
 
 export interface HttpCheckTarget {
@@ -839,16 +801,6 @@ export interface DashboardView {
   updatedAt: string;
 }
 
-export interface TechnologyObservation {
-  id: string;
-  resourceId: string;
-  name: string;
-  category: "runtime" | "framework" | "database" | "proxy" | "container" | "protocol" | "other";
-  version: string | null;
-  source: "http" | "agent";
-  lastSeenAt: string;
-}
-
 export interface AnalyticsReport {
   from: string;
   to: string;
@@ -1022,7 +974,7 @@ export interface HostSnapshot {
   }>;
   technologies: Array<{
     name: string;
-    category: TechnologyObservation["category"];
+    category: "runtime" | "framework" | "database" | "proxy" | "container" | "protocol" | "other";
     version: string | null;
   }>;
   containerRuntime: ContainerRuntimeSnapshot | null;
@@ -1096,22 +1048,6 @@ export const resourceAlertOperators = [
 ] as const;
 export type ResourceAlertOperator = (typeof resourceAlertOperators)[number];
 
-export interface ResourceAlertRuleSummary {
-  id: string;
-  resourceId: string;
-  name: string;
-  metric: ResourceAlertMetric;
-  operator: ResourceAlertOperator;
-  threshold: number | boolean;
-  recoveryThreshold: number | boolean | null;
-  requiredSamples: number;
-  enabled: boolean;
-  active: boolean;
-  lastEvaluatedAt: string | null;
-  triggeredAt: string | null;
-  createdAt: string;
-}
-
 export interface AgentTask {
   id: string;
   checkId: string;
@@ -1140,25 +1076,6 @@ export interface AgentTaskResult {
   favicon?:
     | { requestId: string; status: "retrieved"; dataBase64: string }
     | { requestId: string; status: "failed"; message: string };
-}
-
-export type ResourceFaviconRefresh =
-  | { status: "updated"; imageUpdatedAt: string }
-  | { status: "queued"; imageUpdatedAt: null };
-
-export type WebsiteCheckSuggestion = { name: string; intervalSeconds: number } & (
-  | { type: "http"; config: HttpCheckConfig }
-  | { type: "tls"; config: TlsCheckConfig }
-  | { type: "domain"; config: DomainCheckConfig }
-);
-
-export interface WebsiteDiscovery {
-  url: string;
-  name: string;
-  description: string | null;
-  icon: string | null;
-  reachable: boolean;
-  checks: WebsiteCheckSuggestion[];
 }
 
 export interface AgentHeartbeatResponse {

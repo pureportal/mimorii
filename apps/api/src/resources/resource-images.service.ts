@@ -4,13 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { ResourceFaviconRefresh } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import { AuditService } from "../common/audit.service.js";
+import { isoTimestamp } from "../common/entity-links.js";
 import { optimizeImageAsset } from "../common/image-asset.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { FaviconFetcherService } from "./favicon-fetcher.service.js";
+import type { FaviconRefresh } from "../contract/resources.js";
 
 interface ResourceIdentityRow {
   id: string;
@@ -74,7 +75,7 @@ export class ResourceImagesService {
     userId: string,
     teamId: string,
     resourceId: string
-  ): Promise<ResourceFaviconRefresh> {
+  ): Promise<FaviconRefresh> {
     await this.access.require(userId, teamId, "member");
     const resource = await this.requireResource(teamId, resourceId);
     if (!resource.check_id || !resource.website_url) {
@@ -189,7 +190,7 @@ export class ResourceImagesService {
       updatedAt
     );
     if (!stored) throw new Error("Resource image could not be stored");
-    return stored.updated_at;
+    return isoTimestamp(stored.updated_at);
   }
 
   private async clearFaviconRequests(resourceId: string): Promise<void> {

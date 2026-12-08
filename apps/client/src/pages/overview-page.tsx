@@ -1,4 +1,4 @@
-import type { OverviewAnalytics, ResourceSummary, TrafficSiteSummary } from "@mimorii/contracts";
+import type { OverviewAnalytics, TrafficSiteSummary } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -30,6 +30,7 @@ import { monitorStatusPriority } from "../lib/monitor-status";
 import { formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels, resourceTypeLabel } from "../lib/resource-option-labels";
 import { useChecks } from "../api/checks";
+import { useResources } from "../api/resources";
 
 export function OverviewPage() {
   const { activeTeam } = useAuth();
@@ -39,11 +40,7 @@ export function OverviewPage() {
     queryFn: () => api<OverviewAnalytics>(`/teams/${teamId}/analytics/overview`),
     refetchInterval: 30_000,
   });
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-    refetchInterval: 30_000,
-  });
+  const resources = useResources(teamId, { refetchInterval: 30_000 });
   const activeIncidents = mimoriiApi().query.useQuery(
     "get",
     "/incidents",

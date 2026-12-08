@@ -1,16 +1,17 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { TechnologyObservation } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import { isoTimestamp } from "../common/entity-links.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
+import type { Technology } from "../contract/resources.js";
 
 interface TechnologyRow {
   id: string;
   resource_id: string;
   name: string;
-  category: TechnologyObservation["category"];
+  category: Technology["category"];
   version: string | null;
-  source: TechnologyObservation["source"];
+  source: Technology["source"];
   last_seen_at: string;
 }
 
@@ -26,7 +27,12 @@ export class TechnologiesService {
     private readonly access: TeamAccessService
   ) {}
 
-  async list(userId: string, teamId: string, resourceId: string): Promise<TechnologyObservation[]> {
+  async list(
+    userId: string,
+    teamId: string,
+    resourceId: string,
+    options: { limit: number; after?: { category: string; name: string; id: string } | null }
+  ): Promise<Technology[]> {
     await this.access.require(userId, teamId, "viewer");
     if (
       !(await this.database.get(
@@ -37,10 +43,16 @@ export class TechnologiesService {
     ) {
       throw new NotFoundException("Resource not found");
     }
+    const after = options.after
+      ? [options.after.category, options.after.name, options.after.id]
+      : [];
     const rows = await this.database.all<TechnologyRow>(
       `SELECT * FROM technology_observations WHERE resource_id = ?
-       ORDER BY category, LOWER(name)`,
-      resourceId
+       ${options.after ? "AND (category, LOWER(name), id) > (?, LOWER(?), ?)" : ""}
+       ORDER BY category, LOWER(name), id LIMIT ?`,
+      resourceId,
+      ...after,
+      options.limit
     );
     return rows.map((row) => this.map(row));
   }
@@ -57,7 +69,7 @@ export class TechnologiesService {
     if (!context) return;
     const values: Array<{
       value: unknown;
-      category: TechnologyObservation["category"];
+      category: Technology["category"];
     }> = [
       { value: metrics.server, category: "runtime" },
       { value: metrics.poweredBy, category: "framework" },
@@ -74,7 +86,7 @@ export class TechnologiesService {
     agentId: string,
     technologies: Array<{
       name: string;
-      category: TechnologyObservation["category"];
+      category: Technology["category"];
       version: string | null;
     }>,
     observedAt: string
@@ -90,7 +102,7 @@ export class TechnologiesService {
     }
   }
 
-  private parse(value: string, category: TechnologyObservation["category"]) {
+  private parse(value: string, category: Technology["category"]) {
     const normalized = value.trim().slice(0, 160);
     const match = /^([^/\s]+)[/\s]v?([0-9][^\s]*)$/i.exec(normalized);
     const name = (match?.[1] ?? normalized).slice(0, 80);
@@ -107,10 +119,10 @@ export class TechnologiesService {
     resourceId: string,
     technology: {
       name: string;
-      category: TechnologyObservation["category"];
+      category: Technology["category"];
       version: string | null;
     },
-    source: TechnologyObservation["source"],
+    source: Technology["source"],
     observedAt: string
   ): Promise<void> {
     const name = technology.name.trim().slice(0, 80);
@@ -148,7 +160,7 @@ export class TechnologiesService {
     );
   }
 
-  private map(row: TechnologyRow): TechnologyObservation {
+  private map(row: TechnologyRow): Technology {
     return {
       id: row.id,
       resourceId: row.resource_id,
@@ -156,7 +168,7 @@ export class TechnologiesService {
       category: row.category,
       version: row.version,
       source: row.source,
-      lastSeenAt: row.last_seen_at,
+      lastSeenAt: isoTimestamp(row.last_seen_at),
     };
   }
 }

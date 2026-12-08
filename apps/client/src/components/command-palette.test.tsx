@@ -1,4 +1,3 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -7,6 +6,7 @@ import type { IncidentListItem } from "../api/client";
 import { navigationGroups } from "../lib/app-navigation";
 import { CommandPalette } from "./command-palette";
 import { testCheck } from "../test/checks";
+import { testResource } from "../test/resources";
 
 const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn<(path: string) => Promise<unknown>>() }));
 
@@ -18,12 +18,10 @@ vi.mock("../lib/api", async () => ({
   })),
 }));
 
-const resource = {
-  id: "resource-1",
-  name: "Payments database",
+const resource = testResource("resource-1", "Payments database", {
   tags: ["payments"],
   status: "down",
-} as ResourceSummary;
+});
 const check = testCheck("check-1", "PostgreSQL port", {
   type: "tcp",
   status: "down",
@@ -44,7 +42,7 @@ function Location() {
 describe("CommandPalette", () => {
   beforeEach(() => {
     apiMock.mockImplementation(async (path) => {
-      if (path.endsWith("/resources")) return [resource];
+      if (path.startsWith("/resources")) return [resource];
       if (path.startsWith("/checks")) return [check];
       return [incident];
     });

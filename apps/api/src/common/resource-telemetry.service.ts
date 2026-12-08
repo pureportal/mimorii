@@ -8,6 +8,7 @@ import type {
 } from "@mimorii/contracts";
 import { resourceMetricNames } from "@mimorii/contracts";
 import { DatabaseService } from "../database/database.service.js";
+import { isoTimestamp } from "./entity-links.js";
 
 type Telemetry = HostSnapshot | MobileDeviceStatus;
 
@@ -31,7 +32,9 @@ export class ResourceTelemetryService {
       metric,
       points: rows.flatMap((row) => {
         const value = this.values(this.parse(row.payload))[metric];
-        return typeof value === "number" ? [{ observedAt: row.observed_at, value }] : [];
+        return typeof value === "number"
+          ? [{ observedAt: isoTimestamp(row.observed_at), value }]
+          : [];
       }),
     }));
   }

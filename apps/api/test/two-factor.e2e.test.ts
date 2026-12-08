@@ -12,6 +12,7 @@ import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { hashPassword } from "../src/common/crypto.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
+import { LogSettingsService } from "../src/logs/log-settings.service.js";
 import {
   authenticatorCode,
   authenticatorSecret,
@@ -282,6 +283,7 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     const target = await registerAccount(app, { name: "Target", email: targetEmail, password });
     const database = app.get(DatabaseService);
     await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
+    await app.get(LogSettingsService).setEnabled(target.user.id, target.teams[0]!.id, true);
     const adminSession = await signIn(app, administratorEmail, password);
     const adminAuthorization = `Bearer ${adminSession.accessToken}`;
     const targetToken = await request(app.getHttpServer())
@@ -296,7 +298,7 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
       .expect(201);
     const tokenAuthorization = `Bearer ${targetToken.body.token}`;
     await request(app.getHttpServer())
-      .get(`/api/teams/${target.teams[0]!.id}/resources`)
+      .get(`/api/teams/${target.teams[0]!.id}/logs/searches`)
       .set("authorization", tokenAuthorization)
       .expect(200);
 
@@ -331,7 +333,7 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
       .send({ refreshToken: target.refreshToken })
       .expect(401);
     await request(app.getHttpServer())
-      .get(`/api/teams/${target.teams[0]!.id}/resources`)
+      .get(`/api/teams/${target.teams[0]!.id}/logs/searches`)
       .set("authorization", tokenAuthorization)
       .expect(403)
       .expect(({ body }) => expect(body.message).toContain("two-factor authentication"));
@@ -346,7 +348,7 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     expect(challenge.purpose).toBe("enrollment");
     await enrollAuthenticator(app, challenge, targetEmail);
     await request(app.getHttpServer())
-      .get(`/api/teams/${target.teams[0]!.id}/resources`)
+      .get(`/api/teams/${target.teams[0]!.id}/logs/searches`)
       .set("authorization", tokenAuthorization)
       .expect(200);
   });

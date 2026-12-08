@@ -1,10 +1,5 @@
-import type {
-  IncidentImpact,
-  IncidentStatus,
-  MaintenanceRecurrence,
-  ResourceSummary,
-} from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { IncidentImpact, IncidentStatus, MaintenanceRecurrence } from "@mimorii/contracts";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarClock,
   Clock3,
@@ -24,6 +19,7 @@ import {
   mimoriiApi,
   type Incident,
   type MaintenanceWindow,
+  type Resource,
 } from "../api/client";
 import { IncidentList } from "../components/incident-list";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
@@ -37,7 +33,6 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select, Textarea } from "../components/ui/input";
-import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { formText } from "../lib/form-data";
@@ -46,6 +41,7 @@ import { useEntitlement } from "../lib/billing";
 import { formatCount, formatDateTimeRange } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { ExportMenu } from "../components/export-menu";
+import { useResources, resourcesKey } from "../api/resources";
 
 export type OperationsView = "incidents" | "maintenance";
 
@@ -83,10 +79,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
       refetchInterval: 30_000,
     }
   );
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   useCreateIntent(resources.isSuccess && activeTeam!.role !== "viewer", () => {
     if (!resources.data?.length) return;
     if (view === "incidents") {
@@ -102,7 +95,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["get", "/incidents"] }),
       queryClient.invalidateQueries({ queryKey: ["get", "/maintenance-windows"] }),
-      queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
+      queryClient.invalidateQueries({ queryKey: resourcesKey }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
   };
@@ -430,7 +423,7 @@ function IncidentDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   incident: Incident | null;
-  resources: ResourceSummary[];
+  resources: Resource[];
   onSaved: () => Promise<void>;
   teamId: string;
 }) {
@@ -670,7 +663,7 @@ function MaintenanceDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   maintenance: MaintenanceWindow | null;
-  resources: ResourceSummary[];
+  resources: Resource[];
   onSaved: () => Promise<void>;
   teamId: string;
 }) {

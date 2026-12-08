@@ -1,26 +1,27 @@
-import { appDefinitions, type ResourceSummary } from "@mimorii/contracts";
+import { appDefinitions, appKinds, fromSnakeCase } from "@mimorii/contracts";
+import type { Resource } from "../api/client";
 
-export const resourceKindLabels: Record<ResourceSummary["kind"], string> = {
+export const resourceKindLabels: Record<Resource["kind"], string> = {
   host: "Host",
   device: "Device",
   service: "Service",
 };
 
-export function resourceTypeLabel(
-  resource: Pick<ResourceSummary, "kind" | "app" | "agent">
-): string {
+export function resourceTypeLabel(resource: Pick<Resource, "kind" | "app" | "agent">): string {
   return (
     resource.agent?.platform?.trim() ||
-    (resource.app ? appDefinitions[resource.app].name : resourceKindLabels[resource.kind])
+    (resource.app
+      ? appDefinitions[fromSnakeCase(appKinds, resource.app)].name
+      : resourceKindLabels[resource.kind])
   );
 }
 
-export function resourceOptionLabels(resources: ResourceSummary[]): ReadonlyMap<string, string> {
-  const resourcesByName = new Map<string, ResourceSummary[]>();
+export function resourceOptionLabels(resources: Resource[]): ReadonlyMap<string, string> {
+  const resourcesByName = new Map<string, Resource[]>();
   for (const resource of resources) {
-    const group = resourcesByName.get(resource.name) ?? [];
+    const group = resourcesByName.get(resource.title) ?? [];
     group.push(resource);
-    resourcesByName.set(resource.name, group);
+    resourcesByName.set(resource.title, group);
   }
 
   const labels = new Map<string, string>();
@@ -31,7 +32,7 @@ export function resourceOptionLabels(resources: ResourceSummary[]): ReadonlyMap<
       continue;
     }
 
-    const resourcesByDetail = new Map<string, ResourceSummary[]>();
+    const resourcesByDetail = new Map<string, Resource[]>();
     for (const resource of group) {
       const detail = resourceTypeLabel(resource);
       const matches = resourcesByDetail.get(detail) ?? [];

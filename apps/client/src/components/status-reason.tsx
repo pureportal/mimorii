@@ -1,7 +1,7 @@
-import type { MonitorStatus, ResourceSummary } from "@mimorii/contracts";
+import type { MonitorStatus } from "@mimorii/contracts";
 import { cn } from "../lib/cn";
 import { formatRelative } from "../lib/format";
-import type { Check } from "../api/client";
+import type { Check, Resource } from "../api/client";
 
 const problemStatuses = new Set<MonitorStatus>(["down", "degraded", "warning", "critical"]);
 
@@ -19,7 +19,7 @@ export function checkReason(check: Check): string | null {
   return failedCode ?? message;
 }
 
-export function resourceReason(resource: ResourceSummary): string | null {
+export function resourceReason(resource: Resource): string | null {
   if (!problemStatuses.has(resource.status)) return null;
   if (resource.agent?.status === "offline") {
     return `Agent offline · last seen ${formatRelative(resource.agent.lastSeenAt).toLowerCase()}`;

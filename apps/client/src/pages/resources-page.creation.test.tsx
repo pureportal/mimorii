@@ -1,9 +1,4 @@
-import type {
-  AgentSummary,
-  ResourceFaviconRefresh,
-  ResourceSummary,
-  WebsiteDiscovery,
-} from "@mimorii/contracts";
+import type { AgentSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -18,11 +13,17 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResourcesPage } from "./resources-page";
+import type { Resource, WebsiteDiscovery } from "../api/client";
+import { page } from "../test/checks";
+import { resourcesPath, testResource } from "../test/resources";
+
+type FaviconRefresh = { status: "updated" | "queued"; imageUpdatedAt: string | null };
 
 const {
   apiMock,
   v1Mock,
   apiBlobMock,
+  createResourceMock,
   createCheckMock,
   discoveryMock,
   refreshFaviconMock,
@@ -32,9 +33,10 @@ const {
   apiMock: vi.fn(),
   v1Mock: vi.fn(),
   apiBlobMock: vi.fn(),
+  createResourceMock: vi.fn(),
   createCheckMock: vi.fn(),
   discoveryMock: vi.fn<() => Promise<WebsiteDiscovery>>(),
-  refreshFaviconMock: vi.fn<() => Promise<ResourceFaviconRefresh>>(),
+  refreshFaviconMock: vi.fn<() => Promise<FaviconRefresh>>(),
   successMock: vi.fn(),
   errorMock: vi.fn(),
 }));
@@ -52,25 +54,7 @@ vi.mock("../lib/auth", () => ({
 
 vi.mock("sonner", () => ({ toast: { success: successMock, error: errorMock } }));
 
-const website: ResourceSummary = {
-  id: "resource-1",
-  teamId: "team-1",
-  name: "New website",
-  kind: "service",
-  app: null,
-  description: null,
-  tags: [],
-  logQuery: null,
-  problems: [],
-  agent: null,
-  status: "pending",
-  checksPassing: 0,
-  checksTotal: 1,
-  lastCheckedAt: null,
-  inMaintenance: false,
-  imageUpdatedAt: null,
-  createdAt: "2026-09-12T10:00:00.000Z",
-};
+const website = testResource("resource-1", "New website", { status: "pending", checksTotal: 1 });
 
 const agent: AgentSummary = {
   id: "agent-1",
@@ -90,14 +74,14 @@ const agent: AgentSummary = {
 
 const discovery: WebsiteDiscovery = {
   url: "https://website.test/status",
-  name: "Website Labs",
+  title: "Website Labs",
   description: "Uptime for every team",
   icon: null,
   reachable: true,
   checks: [
     {
       type: "http",
-      name: "Website availability",
+      title: "Website availability",
       intervalSeconds: 60,
       config: {
         target: { url: "https://website.test/status", method: "GET" },
@@ -108,7 +92,7 @@ const discovery: WebsiteDiscovery = {
     },
     {
       type: "tls",
-      name: "TLS certificate",
+      title: "TLS certificate",
       intervalSeconds: 21_600,
       config: {
         target: { host: "website.test", port: 443 },
@@ -118,7 +102,7 @@ const discovery: WebsiteDiscovery = {
     },
     {
       type: "domain",
-      name: "Domain registration",
+      title: "Domain registration",
       intervalSeconds: 86_400,
       config: { target: { domain: "website.test" }, expiryWarningDays: 30 },
     },
@@ -126,7 +110,7 @@ const discovery: WebsiteDiscovery = {
 };
 
 const imageUpdatedAt = "2026-09-12T10:01:00.000Z";
-let savedResource: ResourceSummary | null;
+let savedResource: Resource | null;
 let queryClient: QueryClient;
 
 configure({ asyncUtilTimeout: 15_000 });
@@ -145,35 +129,34 @@ beforeEach(() => {
     static override revokeObjectURL = vi.fn();
   }
   vi.stubGlobal("URL", MockURL);
-  apiMock.mockImplementation(async (path: string, options?: RequestInit) => {
+  apiMock.mockImplementation(async (path: string) => {
     if (path === "/teams/team-1/agents") return [agent];
-    if (path === "/teams/team-1/resources") {
-      if (options?.method === "POST") {
-        savedResource = { ...website };
-        return savedResource;
-      }
-      return savedResource ? [{ ...savedResource }] : [];
+    throw new Error(`Unexpected API request: ${path}`);
+  });
+  v1Mock.mockImplementation(async (method: string, path: string) => {
+    if (method === "POST" && path === "/checks") {
+      await createCheckMock();
+      return { id: "check-1" };
     }
-    if (path === "/teams/team-1/resources/discover" && options?.method === "POST") {
-      return discoveryMock();
+    if (method === "GET" && path === resourcesPath) {
+      return page(savedResource ? [{ ...savedResource }] : []);
     }
-    if (path === "/teams/team-1/resources/resource-1/favicon" && options?.method === "POST") {
+    if (method === "POST" && path === "/resources") {
+      await createResourceMock();
+      savedResource = { ...website };
+      return savedResource;
+    }
+    if (method === "POST" && path === "/resources/discover") return discoveryMock();
+    if (method === "POST" && path === "/resources/resource-1/refresh-favicon") {
       const result = await refreshFaviconMock();
       if (result.status === "updated") {
         savedResource = { ...website, imageUpdatedAt: result.imageUpdatedAt };
       }
       return result;
     }
-    if (path === "/teams/team-1/resources/resource-1" && options?.method === "DELETE") {
+    if (method === "DELETE" && path === "/resources/resource-1") {
       savedResource = null;
-      return undefined;
-    }
-    throw new Error(`Unexpected API request: ${options?.method ?? "GET"} ${path}`);
-  });
-  v1Mock.mockImplementation(async (method: string, path: string) => {
-    if (method === "POST" && path === "/checks") {
-      await createCheckMock();
-      return { id: "check-1" };
+      return null;
     }
     throw new Error(`Unexpected API request: ${method} ${path}`);
   });
@@ -196,7 +179,7 @@ async function openCreation(mode: "Website" | "Port" | "Service" = "Website") {
   );
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: mode }));
-  fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: website.name } });
+  fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: website.title } });
   if (mode === "Website") {
     fireEvent.change(within(dialog).getByLabelText("URL"), {
       target: { value: "https://website.test/status" },
@@ -233,14 +216,12 @@ describe("website discovery", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add resource" }));
 
     await waitFor(() => expect(createCheckMock).toHaveBeenCalledTimes(2));
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/resources", {
-      method: "POST",
-      body: JSON.stringify({
-        name: "Website Labs",
-        kind: "service",
-        description: "Uptime for every team",
-        tags: [],
-      }),
+    expect(v1Mock).toHaveBeenCalledWith("POST", "/resources", {
+      teamId: "team-1",
+      title: "Website Labs",
+      kind: "service",
+      description: "Uptime for every team",
+      tags: [],
     });
     const checkBodies = v1Mock.mock.calls
       .filter(([method, path]) => method === "POST" && path === "/checks")
@@ -249,14 +230,14 @@ describe("website discovery", () => {
       ["http", 60],
       ["tls", 21_600],
     ]);
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/resources/discover", {
-      method: "POST",
-      body: JSON.stringify({ url: "https://website.test/status" }),
+    expect(v1Mock).toHaveBeenCalledWith("POST", "/resources/discover", {
+      teamId: "team-1",
+      url: "https://website.test/status",
     });
   });
 
   it("asks for an agent when Mimorii cannot reach the website", async () => {
-    discoveryMock.mockResolvedValueOnce({ ...discovery, reachable: false, name: "website.test" });
+    discoveryMock.mockResolvedValueOnce({ ...discovery, reachable: false, title: "website.test" });
     const dialog = await renderCreation();
     fireEvent.change(within(dialog).getByLabelText("URL"), {
       target: { value: "https://website.test" },
@@ -318,11 +299,9 @@ describe("website creation favicons", () => {
     await waitFor(() =>
       expect(card.querySelector("img")).toHaveAttribute("src", "blob:website-favicon")
     );
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/resources/resource-1/favicon", {
-      method: "POST",
-    });
+    expect(v1Mock).toHaveBeenCalledWith("POST", "/resources/resource-1/refresh-favicon", undefined);
     expect(refreshFaviconMock).toHaveBeenCalledOnce();
-    expect(apiBlobMock).toHaveBeenCalledWith("/teams/team-1/resources/resource-1/image");
+    expect(apiBlobMock).toHaveBeenCalledWith("/v1/resources/resource-1/image");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(successMock).toHaveBeenCalledWith("Resource added");
     expect(errorMock).not.toHaveBeenCalled();
@@ -341,7 +320,7 @@ describe("website creation favicons", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(card.querySelector("img")).not.toBeInTheDocument();
     expect(apiBlobMock).not.toHaveBeenCalled();
-    expect(apiMock).not.toHaveBeenCalledWith(expect.any(String), { method: "DELETE" });
+    expect(v1Mock).not.toHaveBeenCalledWith("DELETE", expect.any(String), undefined);
     expect(savedResource?.imageUpdatedAt).toBeNull();
     expect(errorMock).toHaveBeenCalledWith(
       "Favicon could not be retrieved. Use Update favicon to try again."
@@ -369,12 +348,14 @@ describe("website creation favicons", () => {
         expect.objectContaining({ execution: { kind: "agent", agentId: "agent-1" } })
       );
       if (outcome === "retrieved") savedResource = { ...website, imageUpdatedAt };
-      const requestsBeforeRefresh = apiMock.mock.calls.length;
+      const requestsBeforeRefresh = v1Mock.mock.calls.length;
 
       await act(async () => vi.advanceTimersByTimeAsync(30_000));
 
-      expect(apiMock.mock.calls.slice(requestsBeforeRefresh)).toContainEqual([
-        "/teams/team-1/resources",
+      expect(v1Mock.mock.calls.slice(requestsBeforeRefresh)).toContainEqual([
+        "GET",
+        resourcesPath,
+        undefined,
       ]);
       if (outcome === "retrieved") {
         await waitFor(() =>
@@ -406,7 +387,7 @@ describe("website creation favicons", () => {
 
   it("does not retrieve a favicon when the resource cannot be created", async () => {
     const dialog = await openCreation();
-    apiMock.mockRejectedValueOnce(new Error("Resource limit reached"));
+    createResourceMock.mockRejectedValueOnce(new Error("Resource limit reached"));
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Add resource" }));
 
@@ -423,9 +404,7 @@ describe("website creation favicons", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add resource" }));
 
     expect(await within(dialog).findByText("HTTP check could not be added")).toBeInTheDocument();
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/resources/resource-1", {
-      method: "DELETE",
-    });
+    expect(v1Mock).toHaveBeenCalledWith("DELETE", "/resources/resource-1", undefined);
     expect(refreshFaviconMock).not.toHaveBeenCalled();
     expect(successMock).not.toHaveBeenCalled();
     expect(savedResource).toBeNull();

@@ -2,17 +2,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import type { ResourceSummary } from "@mimorii/contracts";
 import { ResourcesPage } from "./resources-page";
+import { page } from "../test/checks";
+import { resourcesPath, testResource } from "../test/resources";
 
-const { apiMock, useAuthMock } = vi.hoisted(() => ({
+const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async () => ({
   api: apiMock,
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
 }));
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
@@ -22,11 +25,10 @@ describe("ResourcesPage add dialog", () => {
     apiMock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
     apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources" || path === "/teams/team-1/agents") {
-        return Promise.resolve([]);
-      }
+      if (path === "/teams/team-1/agents") return Promise.resolve([]);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });
+    showResources([]);
   });
 
   afterEach(cleanup);
@@ -53,30 +55,14 @@ describe("ResourcesPage add dialog", () => {
   });
 
   it("shows a critical resource as critical instead of down", async () => {
-    const resource: ResourceSummary = {
-      id: "resource-1",
-      teamId: "team-1",
-      name: "Disk host",
-      kind: "host",
-      app: null,
-      description: null,
-      tags: [],
-      logQuery: null,
-      problems: [],
-      agent: null,
-      status: "critical",
-      checksPassing: 0,
-      checksTotal: 1,
-      lastCheckedAt: "2026-08-25T12:00:00.000Z",
-      inMaintenance: false,
-      imageUpdatedAt: null,
-      createdAt: "2026-08-25T11:00:00.000Z",
-    };
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    showResources([
+      testResource("resource-1", "Disk host", {
+        kind: "host",
+        status: "critical",
+        checksTotal: 1,
+        lastCheckedAt: "2026-08-25T12:00:00.000Z",
+      }),
+    ]);
 
     renderPage("/");
 
@@ -88,51 +74,10 @@ describe("ResourcesPage add dialog", () => {
   });
 
   it("filters resources by kind and state and can reset the filters", async () => {
-    const resources: ResourceSummary[] = [
-      {
-        id: "host-1",
-        teamId: "team-1",
-        name: "Database host",
-        kind: "host",
-        app: null,
-        description: null,
-        tags: [],
-        logQuery: null,
-        problems: [],
-        agent: null,
-        status: "down",
-        checksPassing: 0,
-        checksTotal: 1,
-        lastCheckedAt: null,
-        inMaintenance: false,
-        imageUpdatedAt: null,
-        createdAt: "2026-08-25T11:00:00.000Z",
-      },
-      {
-        id: "service-1",
-        teamId: "team-1",
-        name: "Public API",
-        kind: "service",
-        app: null,
-        description: null,
-        tags: [],
-        logQuery: null,
-        problems: [],
-        agent: null,
-        status: "up",
-        checksPassing: 1,
-        checksTotal: 1,
-        lastCheckedAt: null,
-        inMaintenance: false,
-        imageUpdatedAt: null,
-        createdAt: "2026-08-25T11:00:00.000Z",
-      },
-    ];
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources") return Promise.resolve(resources);
-      if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    showResources([
+      testResource("host-1", "Database host", { kind: "host", status: "down", checksTotal: 1 }),
+      testResource("service-1", "Public API", { checksPassing: 1, checksTotal: 1 }),
+    ]);
 
     renderPage("/");
     await screen.findByText("Database host");
@@ -167,4 +112,11 @@ function renderPage(initialEntry = "/?new=1") {
       </QueryClientProvider>
     </MemoryRouter>
   );
+}
+
+function showResources(resources: ReturnType<typeof testResource>[]) {
+  v1Mock.mockImplementation((method: string, path: string) => {
+    if (path === resourcesPath) return page(resources);
+    throw new Error(`Unexpected API request: ${method} ${path}`);
+  });
 }

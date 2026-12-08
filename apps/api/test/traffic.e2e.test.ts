@@ -78,7 +78,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .expect(201);
     const created = machdoch.body as CreatedApp;
     expect(created.resource).toMatchObject({
-      app: "machdoch-cloud",
+      app: "machdoch_cloud",
       logQuery: '{service="machdoch-cloud"}',
     });
     expect(created.logToken).toMatch(/^mim_log_/);
@@ -174,7 +174,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .send({ kind: "lifie", name: "Lifie", address: "example.com" })
       .expect(201);
     const created = lifie.body as CreatedApp;
-    expect(created.resource).toMatchObject({ name: "Lifie", kind: "service", app: "lifie" });
+    expect(created.resource).toMatchObject({ title: "Lifie", kind: "service", app: "lifie" });
     expect(created.enrollmentCode).toBeNull();
     const checks = await request(server)
       .get(
@@ -202,10 +202,16 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .expect(403);
 
     await request(server)
-      .post(`/api/teams/${teamId}/resources/${created.resource.id}/alerts`)
+      .post("/api/v1/resource-alerts")
       .set("authorization", authorization)
-      .send({ name: "Memory", metric: "memoryPercent", operator: "greaterThan", threshold: 90 })
-      .expect(400);
+      .send({
+        resourceId: created.resource.id,
+        title: "Memory",
+        metric: "memory_percent",
+        operator: "greater_than",
+        threshold: 90,
+      })
+      .expect(422);
 
     const site = await request(server)
       .post(`/api/teams/${teamId}/traffic/sites`)

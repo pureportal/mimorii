@@ -1,16 +1,15 @@
-import { appRoutes, type ResourceSummary } from "@mimorii/contracts";
+import { appRoutes } from "@mimorii/contracts";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useQuery } from "@tanstack/react-query";
 import { Activity, CornerDownLeft, Plus, Search, Server, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState, type ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
 import { mimoriiApi } from "../api/client";
-import { api } from "../lib/api";
 import type { NavigationGroup } from "../lib/app-navigation";
 import { checkTypeLabels } from "../lib/check-types";
 import { cn } from "../lib/cn";
 import { StatusBadge } from "./ui/badge";
 import { useChecks } from "../api/checks";
+import { useResources } from "../api/resources";
 
 interface PaletteItem {
   id: string;
@@ -64,10 +63,7 @@ function PaletteBody({
   const listId = useId();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   const checks = useChecks(teamId);
   const incidents = mimoriiApi().query.useQuery("get", "/incidents", {
     params: { query: { teamId, status: "active", limit: 100 } },
@@ -106,12 +102,12 @@ function PaletteBody({
         icon: Plus,
       },
     ];
-    const resourceNames = new Map(resources.data?.map((resource) => [resource.id, resource.name]));
+    const resourceNames = new Map(resources.data?.map((resource) => [resource.id, resource.title]));
     const records: PaletteItem[] = [
       ...(resources.data ?? []).map((resource) => ({
         id: `resource:${resource.id}`,
         group: "Resources",
-        label: resource.name,
+        label: resource.title,
         detail: resource.tags.join(", ") || undefined,
         to: appRoutes.resource(resource.id),
         icon: Server,

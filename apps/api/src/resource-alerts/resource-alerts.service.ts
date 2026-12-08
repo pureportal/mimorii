@@ -1,16 +1,26 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type {
-  ResourceAlertMetric,
-  ResourceAlertOperator,
-  ResourceAlertRuleSummary,
-  AgentKind,
+import {
+  resourceAlertMetrics,
+  resourceAlertOperators,
+  fromSnakeCase,
+  snakeCase,
+  type ResourceAlertMetric,
+  type ResourceAlertOperator,
+  type AgentKind,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import type * as z from "zod";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type {
+  ResourceAlertChanges,
+  ResourceAlertSettings,
+  resourceAlert,
+} from "../contract/resource-alerts.js";
 import { DatabaseService } from "../database/database.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
-import type { CreateResourceAlertDto, UpdateResourceAlertDto } from "./resource-alerts.dto.js";
+export type ResourceAlert = z.infer<typeof resourceAlert>;
 
 interface AlertRow {
   id: string;
@@ -30,6 +40,7 @@ interface AlertRow {
   last_evaluated_at: string | null;
   triggered_at: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 @Injectable()
@@ -44,14 +55,19 @@ export class ResourceAlertsService {
   async list(
     userId: string,
     teamId: string,
-    resourceId: string
-  ): Promise<ResourceAlertRuleSummary[]> {
+    resourceId: string,
+    options: { limit: number; after?: { title: string; id: string } | null }
+  ): Promise<ResourceAlert[]> {
     await this.requireResource(userId, teamId, resourceId, "viewer");
+    const after = options.after ? [options.after.title, options.after.id] : [];
     const rows = await this.database.all<AlertRow>(
       `SELECT * FROM resource_alert_rules WHERE team_id = ? AND resource_id = ?
-       ORDER BY LOWER(name)`,
+       ${options.after ? "AND (LOWER(name), id) > (LOWER(?), ?)" : ""}
+       ORDER BY LOWER(name), id LIMIT ?`,
       teamId,
-      resourceId
+      resourceId,
+      ...after,
+      options.limit
     );
     return rows.map((row) => this.map(row));
   }
@@ -60,11 +76,13 @@ export class ResourceAlertsService {
     userId: string,
     teamId: string,
     resourceId: string,
-    input: CreateResourceAlertDto
-  ): Promise<ResourceAlertRuleSummary> {
+    input: ResourceAlertSettings
+  ): Promise<ResourceAlert> {
     const resource = await this.requireResource(userId, teamId, resourceId, "admin");
     this.requireMobileResource(resource.agent_kind);
-    this.validate(input.metric, input.operator, input.threshold, input.recoveryThreshold ?? null);
+    const metric = fromSnakeCase(resourceAlertMetrics, input.metric);
+    const operator = fromSnakeCase(resourceAlertOperators, input.operator);
+    this.validate(metric, operator, input.threshold, input.recoveryThreshold ?? null);
     const id = randomUUID();
     const now = new Date().toISOString();
     await this.database.run(
@@ -75,9 +93,9 @@ export class ResourceAlertsService {
       id,
       teamId,
       resourceId,
-      input.name.trim(),
-      input.metric,
-      input.operator,
+      input.title.trim(),
+      metric,
+      operator,
       JSON.stringify(input.threshold),
       input.recoveryThreshold === undefined || input.recoveryThreshold === null
         ? null
@@ -96,20 +114,21 @@ export class ResourceAlertsService {
       subjectId: id,
       metadata: { resourceId },
     });
-    return this.map(await this.requireRow(teamId, resourceId, id));
+    return this.map(await this.requireRow(teamId, id));
   }
 
   async update(
     userId: string,
     teamId: string,
-    resourceId: string,
     id: string,
-    input: UpdateResourceAlertDto
-  ): Promise<ResourceAlertRuleSummary> {
-    const resource = await this.requireResource(userId, teamId, resourceId, "admin");
-    const row = await this.requireRow(teamId, resourceId, id);
-    const metric = input.metric ?? row.metric;
-    const operator = input.operator ?? row.operator;
+    input: ResourceAlertChanges
+  ): Promise<ResourceAlert> {
+    const row = await this.requireRow(teamId, id);
+    const resource = await this.requireResource(userId, teamId, row.resource_id, "admin");
+    const metric = input.metric ? fromSnakeCase(resourceAlertMetrics, input.metric) : row.metric;
+    const operator = input.operator
+      ? fromSnakeCase(resourceAlertOperators, input.operator)
+      : row.operator;
     const threshold = input.threshold ?? parseValue(row.threshold_json);
     const recoveryThreshold =
       input.recoveryThreshold === undefined
@@ -124,7 +143,7 @@ export class ResourceAlertsService {
        active = CASE WHEN ? THEN active ELSE FALSE END,
        consecutive_matches = 0, consecutive_recoveries = 0, updated_at = ?
        WHERE id = ? AND team_id = ? AND resource_id = ?`,
-      (input.name ?? row.name).trim(),
+      (input.title ?? row.name).trim(),
       metric,
       operator,
       JSON.stringify(threshold),
@@ -135,7 +154,7 @@ export class ResourceAlertsService {
       new Date().toISOString(),
       id,
       teamId,
-      resourceId
+      row.resource_id
     );
     await this.audit.record({
       teamId,
@@ -144,18 +163,17 @@ export class ResourceAlertsService {
       subjectType: "resource_alert",
       subjectId: id,
     });
-    return this.map(await this.requireRow(teamId, resourceId, id));
+    return this.map(await this.requireRow(teamId, id));
   }
 
-  async remove(userId: string, teamId: string, resourceId: string, id: string): Promise<void> {
-    await this.requireResource(userId, teamId, resourceId, "admin");
-    const result = await this.database.run(
-      "DELETE FROM resource_alert_rules WHERE id = ? AND team_id = ? AND resource_id = ?",
+  async remove(userId: string, teamId: string, id: string): Promise<void> {
+    const row = await this.requireRow(teamId, id);
+    await this.requireResource(userId, teamId, row.resource_id, "admin");
+    await this.database.run(
+      "DELETE FROM resource_alert_rules WHERE id = ? AND team_id = ?",
       id,
-      teamId,
-      resourceId
+      teamId
     );
-    if (result.changes === 0) throw new NotFoundException("Alert condition not found");
     await this.audit.record({
       teamId,
       userId,
@@ -249,12 +267,11 @@ export class ResourceAlertsService {
     return row;
   }
 
-  private async requireRow(teamId: string, resourceId: string, id: string): Promise<AlertRow> {
+  private async requireRow(teamId: string, id: string): Promise<AlertRow> {
     const row = await this.database.get<AlertRow>(
-      "SELECT * FROM resource_alert_rules WHERE id = ? AND team_id = ? AND resource_id = ?",
+      "SELECT * FROM resource_alert_rules WHERE id = ? AND team_id = ?",
       id,
-      teamId,
-      resourceId
+      teamId
     );
     if (!row) throw new NotFoundException("Alert condition not found");
     return row;
@@ -302,21 +319,23 @@ export class ResourceAlertsService {
     }
   }
 
-  private map(row: AlertRow): ResourceAlertRuleSummary {
+  private map(row: AlertRow): ResourceAlert {
     return {
       id: row.id,
+      ...entityLinks("resource_alert", row.id),
+      title: row.name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       resourceId: row.resource_id,
-      name: row.name,
-      metric: row.metric,
-      operator: row.operator,
+      metric: snakeCase(row.metric),
+      operator: snakeCase(row.operator),
       threshold: parseValue(row.threshold_json),
       recoveryThreshold: parseNullableValue(row.recovery_threshold_json),
       requiredSamples: row.required_samples,
       enabled: Boolean(row.enabled),
       active: Boolean(row.active),
-      lastEvaluatedAt: row.last_evaluated_at,
-      triggeredAt: row.triggered_at,
-      createdAt: row.created_at,
+      lastEvaluatedAt: isoTimestampOrNull(row.last_evaluated_at),
+      triggeredAt: isoTimestampOrNull(row.triggered_at),
     };
   }
 }

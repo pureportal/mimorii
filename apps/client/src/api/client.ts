@@ -22,6 +22,11 @@ export type HeartbeatEvent =
   operations["get_heartbeat_history"]["responses"][200]["content"]["application/json"]["items"][number];
 export type HeartbeatWithToken =
   operations["create_heartbeat"]["responses"][201]["content"]["application/json"];
+export type Resource = operations["get_resource"]["responses"][200]["content"]["application/json"];
+export type ResourceAlert =
+  operations["create_resource_alert"]["responses"][201]["content"]["application/json"];
+export type WebsiteDiscovery =
+  operations["discover_resources"]["responses"][200]["content"]["application/json"];
 
 interface Page<TItem> {
   items: TItem[];

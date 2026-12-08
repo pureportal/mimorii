@@ -1,5 +1,5 @@
-import type { ResourceSummary } from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { appKinds, fromSnakeCase } from "@mimorii/contracts";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { History, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -14,12 +14,12 @@ import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
 import { Button } from "../components/ui/button";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Select } from "../components/ui/input";
-import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { useAuth } from "../lib/auth";
 import { formatCount } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
+import { useResources, resourcesKey } from "../api/resources";
 
 interface HeartbeatConfirmation {
   action: "rotate" | "delete";
@@ -38,10 +38,7 @@ export function HeartbeatsPage() {
   const [confirmation, setConfirmation] = useState<HeartbeatConfirmation | null>(null);
   const resourceId = searchParams.get("resourceId") ?? "";
   const heartbeats = useHeartbeats(teamId, { refetchInterval: 30_000 });
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   useCreateIntent(resources.isSuccess && activeTeam!.role !== "viewer", () => {
     if (!resources.data?.length) return;
     setSelected(null);
@@ -50,7 +47,7 @@ export function HeartbeatsPage() {
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: heartbeatsKey }),
-      queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
+      queryClient.invalidateQueries({ queryKey: resourcesKey }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
   };
@@ -97,7 +94,9 @@ export function HeartbeatsPage() {
     [];
   const resourceNames = resourceOptionLabels(resources.data ?? []);
   const resourceApps = new Map(
-    (resources.data ?? []).map((resource) => [resource.id, resource.app] as const)
+    (resources.data ?? []).map(
+      (resource) => [resource.id, resource.app && fromSnakeCase(appKinds, resource.app)] as const
+    )
   );
   const appFor = (resourceId: string | undefined) =>
     (resourceId ? resourceApps.get(resourceId) : null) ?? null;

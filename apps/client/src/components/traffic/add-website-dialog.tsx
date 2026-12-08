@@ -1,10 +1,11 @@
-import type { ResourceSummary, TrafficSiteSummary } from "@mimorii/contracts";
+import type { TrafficSiteSummary } from "@mimorii/contracts";
 import { useState, type FormEvent } from "react";
 import { api, jsonBody } from "../../lib/api";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Input, Select } from "../ui/input";
+import type { Resource } from "../../api/client";
 
 export function AddWebsiteDialog({
   open,
@@ -16,7 +17,7 @@ export function AddWebsiteDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   teamId: string;
-  resources: ResourceSummary[];
+  resources: Resource[];
   onCreated: (site: TrafficSiteSummary) => void;
 }) {
   const [resourceId, setResourceId] = useState("");
@@ -62,7 +63,7 @@ export function AddWebsiteDialog({
             >
               {resources.map((resource) => (
                 <option key={resource.id} value={resource.id}>
-                  {resource.name}
+                  {resource.title}
                 </option>
               ))}
             </Select>

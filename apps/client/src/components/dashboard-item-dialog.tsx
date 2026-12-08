@@ -7,7 +7,6 @@ import {
   type DashboardMetric,
   type DashboardWidth,
   type DashboardWindowDays,
-  type ResourceSummary,
 } from "@mimorii/contracts";
 import { useState, type FormEvent } from "react";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
@@ -15,6 +14,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
 import { Field, FieldLabel } from "./ui/field";
 import { Input, Select } from "./ui/input";
+import type { Resource } from "../api/client";
 
 const defaultTitles: Record<DashboardItemType, string> = {
   metric: "Uptime",
@@ -46,7 +46,7 @@ export function DashboardItemDialog({
 }: {
   open: boolean;
   item: DashboardItem | null;
-  resources: ResourceSummary[];
+  resources: Resource[];
   onOpenChange: (open: boolean) => void;
   onSave: (item: DashboardItem) => void;
 }) {

@@ -1,4 +1,4 @@
-import type { IncidentImpact, ResourceSummary } from "./index.js";
+import type { IncidentImpact } from "./index.js";
 
 export const appKinds = ["foxytail", "machdoch-cloud", "lifie"] as const;
 export type AppKind = (typeof appKinds)[number];
@@ -188,7 +188,7 @@ export interface CreateAppInput {
 }
 
 export interface CreatedApp {
-  resource: ResourceSummary;
+  resource: { id: string; title: string; logQuery: string | null };
   enrollmentCode: string | null;
   logToken: string | null;
 }

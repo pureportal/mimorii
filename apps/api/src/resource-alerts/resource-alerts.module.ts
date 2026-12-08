@@ -1,14 +1,12 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../auth/auth.module.js";
 import { NotificationsModule } from "../notifications/notifications.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
-import { ResourceAlertsController } from "./resource-alerts.controller.js";
+import { ResourceAlertsRouter } from "./resource-alerts.router.js";
 import { ResourceAlertsService } from "./resource-alerts.service.js";
 
 @Module({
-  imports: [AuthModule, NotificationsModule, TeamsModule],
-  controllers: [ResourceAlertsController],
-  providers: [ResourceAlertsService],
-  exports: [ResourceAlertsService],
+  imports: [NotificationsModule, TeamsModule],
+  providers: [ResourceAlertsRouter, ResourceAlertsService],
+  exports: [ResourceAlertsRouter, ResourceAlertsService],
 })
 export class ResourceAlertsModule {}

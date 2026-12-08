@@ -11,6 +11,7 @@ const CODES: Record<number, ErrorCode> = {
   412: "precondition_failed",
   422: "invalid_input",
   429: "rate_limited",
+  502: "unavailable",
   503: "unavailable",
 };
 

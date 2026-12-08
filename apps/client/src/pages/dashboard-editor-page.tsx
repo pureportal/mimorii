@@ -5,7 +5,6 @@ import type {
   DashboardMetric,
   DashboardMutationResult,
   DashboardWidth,
-  ResourceSummary,
 } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowUp, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
@@ -25,6 +24,7 @@ import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
 import { slugify } from "../lib/slug";
+import { useResources } from "../api/resources";
 
 const widthClasses = {
   1: "lg:col-span-1",
@@ -59,10 +59,7 @@ export function DashboardEditorPage() {
     queryFn: () => api<DashboardConfiguration>(`/teams/${teamId}/dashboards/${id}`),
     enabled: !isNew,
   });
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   const [initializedId, setInitializedId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -108,7 +105,7 @@ export function DashboardEditorPage() {
   }
 
   const resourceNames = new Map(
-    (resources.data ?? []).map((resource) => [resource.id, resource.name])
+    (resources.data ?? []).map((resource) => [resource.id, resource.title])
   );
 
   function changeName(value: string) {

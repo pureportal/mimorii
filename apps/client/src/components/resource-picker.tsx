@@ -1,14 +1,14 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { Check } from "lucide-react";
 import { cn } from "../lib/cn";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
+import type { Resource } from "../api/client";
 
 export function ResourcePicker({
   resources,
   value,
   onChange,
 }: {
-  resources: ResourceSummary[];
+  resources: Resource[];
   value: string[];
   onChange: (value: string[]) => void;
 }) {

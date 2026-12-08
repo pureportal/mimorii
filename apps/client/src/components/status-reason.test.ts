@@ -1,7 +1,6 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { describe, expect, it } from "vitest";
 import { checkReason, resourceReason } from "./status-reason";
-import type { Check } from "../api/client";
+import type { Check, Resource } from "../api/client";
 
 const check = {
   type: "http",
@@ -15,7 +14,7 @@ const resource = {
   status: "down",
   agent: null,
   problems: [],
-} as unknown as ResourceSummary;
+} as unknown as Resource;
 
 describe("status reasons", () => {
   it("explains why a check is failing", () => {

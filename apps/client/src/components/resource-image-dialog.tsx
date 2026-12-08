@@ -1,7 +1,7 @@
-import type { ResourceFaviconRefresh, ResourceSummary } from "@mimorii/contracts";
 import { LoaderCircle, RefreshCw, Upload } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { mimoriiApi, type Resource } from "../api/client";
 import { ApiError, api } from "../lib/api";
 import { ImageUploadField } from "./image-upload-field";
 import { ResourceImage } from "./resource-image";
@@ -19,7 +19,7 @@ export function ResourceImageDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  resource: ResourceSummary;
+  resource: Resource;
   onSaved: () => Promise<void>;
 }) {
   const [file, setFile] = useState<File | null>(null);
@@ -49,10 +49,10 @@ export function ResourceImageDialog({
     try {
       const body = new FormData();
       body.set("image", file);
-      await api(
-        `/teams/${encodeURIComponent(resource.teamId)}/resources/${encodeURIComponent(resource.id)}/image`,
-        { method: "POST", body }
-      );
+      await api(`/v1/resources/${encodeURIComponent(resource.id)}/image`, {
+        method: "POST",
+        body,
+      });
       await onSaved();
       toast.success("Resource image updated");
       onOpenChange(false);
@@ -68,11 +68,11 @@ export function ResourceImageDialog({
     setUploadError("");
     setRefreshError("");
     try {
-      const result = await api<ResourceFaviconRefresh>(
-        `/teams/${encodeURIComponent(resource.teamId)}/resources/${encodeURIComponent(resource.id)}/favicon`,
-        { method: "POST" }
+      const { data: result } = await mimoriiApi().client.POST(
+        "/resources/{resourceId}/refresh-favicon",
+        { params: { path: { resourceId: resource.id } } }
       );
-      if (result.status === "updated") {
+      if (result!.status === "updated") {
         await onSaved();
         toast.success("Favicon updated");
       } else {

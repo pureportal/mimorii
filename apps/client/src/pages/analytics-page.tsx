@@ -1,4 +1,4 @@
-import type { AnalyticsReport, ResourceSummary } from "@mimorii/contracts";
+import type { AnalyticsReport } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Clock3, Gauge, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -17,6 +17,7 @@ import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { ExportMenu } from "../components/export-menu";
 import type { Check } from "../api/client";
 import { useChecks } from "../api/checks";
+import { useResources } from "../api/resources";
 
 export function AnalyticsPage() {
   const { activeTeam } = useAuth();
@@ -26,10 +27,7 @@ export function AnalyticsPage() {
   const [to, setTo] = useState(defaults.to);
   const [resourceId, setResourceId] = useState("");
   const [checkId, setCheckId] = useState("");
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   const checks = useChecks(teamId);
   const report = useQuery({
     queryKey: ["analytics-report", teamId, from, to, resourceId, checkId],

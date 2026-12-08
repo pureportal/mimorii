@@ -47,15 +47,15 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     const teamId = owner.teams[0]!.id;
 
     await request(server)
-      .post(`/api/teams/${teamId}/resources`)
+      .post("/api/v1/resources")
       .set("authorization", authorization)
-      .send({ name: "Everything", kind: "service", logQuery: '|= "error"' })
-      .expect(400)
-      .expect(({ body }) => expect(body.message).toBe("Log query must select streams by label"));
+      .send({ teamId, title: "Everything", kind: "service", logQuery: '|= "error"' })
+      .expect(422)
+      .expect(({ body }) => expect(body.detail).toBe("Log query must select streams by label"));
     const resource = await request(server)
-      .post(`/api/teams/${teamId}/resources`)
+      .post("/api/v1/resources")
       .set("authorization", authorization)
-      .send({ name: "Mail", kind: "service", logQuery: ' {service="mail"} ' })
+      .send({ teamId, title: "Mail", kind: "service", logQuery: ' {service="mail"} ' })
       .expect(201);
     expect(resource.body.logQuery).toBe('{service="mail"}');
 

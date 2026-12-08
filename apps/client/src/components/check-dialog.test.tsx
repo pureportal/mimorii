@@ -1,32 +1,14 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CheckDialog, type CheckPayload } from "./check-dialog";
+import { testResource } from "../test/resources";
 
-const resource: ResourceSummary = {
-  id: "16b51252-64bd-4e6b-9c86-7e9a3b77a6b4",
-  teamId: "9c62089f-f515-4efe-bb21-dd146b960436",
-  name: "Nextcloud",
-  kind: "host",
-  app: null,
-  description: null,
-  tags: [],
-  logQuery: null,
-  problems: [],
-  agent: null,
-  status: "okay",
-  checksPassing: 1,
-  checksTotal: 1,
-  lastCheckedAt: null,
-  inMaintenance: false,
-  imageUpdatedAt: null,
-  createdAt: "2026-08-22T08:00:00.000Z",
-};
+const hostFields = { kind: "host", status: "okay", checksPassing: 1, checksTotal: 1 } as const;
 
-const windowsResource: ResourceSummary = {
-  ...resource,
-  id: "5a6e77e0-acde-46e9-8dde-199f470f7e8f",
-  name: "Windows server",
+const resource = testResource("16b51252-64bd-4e6b-9c86-7e9a3b77a6b4", "Nextcloud", hostFields);
+
+const windowsResource = testResource("5a6e77e0-acde-46e9-8dde-199f470f7e8f", "Windows server", {
+  ...hostFields,
   agent: {
     id: "1887e099-1fc2-40c9-8cc3-b7f58b9a4d24",
     kind: "desktop",
@@ -35,7 +17,7 @@ const windowsResource: ResourceSummary = {
     version: null,
     lastSeenAt: null,
   },
-};
+});
 
 function enterUrl() {
   fireEvent.change(screen.getByLabelText("URL"), { target: { value: "https://example.com/" } });

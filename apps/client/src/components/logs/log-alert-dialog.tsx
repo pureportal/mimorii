@@ -9,7 +9,6 @@ import {
   type LogAlertComparison,
   type LogAlertPreview,
   type LogAlertRuleSummary,
-  type ResourceSummary,
 } from "@mimorii/contracts";
 import { FlaskConical, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -23,6 +22,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog"
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Input, Select, Textarea } from "../ui/input";
 import { Switch } from "../ui/switch";
+import type { Resource } from "../../api/client";
 
 const comparisonLabels: Record<LogAlertComparison, string> = {
   atLeast: "At least",
@@ -46,7 +46,7 @@ export function LogAlertDialog({
   teamId: string;
   rule: LogAlertRuleSummary | null;
   defaultQuery: string;
-  resources: ResourceSummary[];
+  resources: Resource[];
   onOpenChange: (open: boolean) => void;
   onSaved: () => Promise<void>;
 }) {

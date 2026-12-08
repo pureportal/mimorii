@@ -1,4 +1,4 @@
-import type { LogAlertRuleSummary, ResourceSummary } from "@mimorii/contracts";
+import type { LogAlertRuleSummary } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Pause, Pencil, Play, Plus, ScrollText, Siren, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,6 +18,7 @@ import { useEntitlement } from "../lib/billing";
 import { cn } from "../lib/cn";
 import { formatCount, formatRelative } from "../lib/format";
 import { formatLogAlertCondition, formatLogAlertWindow } from "../lib/log-alert-format";
+import { useResources } from "../api/resources";
 
 const stateBadges = {
   firing: { status: "down", label: "Firing" },
@@ -48,11 +49,7 @@ export function LogAlertsPage() {
     queryFn: () => api<LogAlertRuleSummary[]>(`/teams/${teamId}/logs/alerts`),
     refetchInterval: 15_000,
   });
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-    enabled: canEdit,
-  });
+  const resources = useResources(teamId, { enabled: canEdit });
 
   useEffect(() => {
     if (searchParams.get("new") !== "1") return;

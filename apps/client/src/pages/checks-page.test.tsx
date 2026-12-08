@@ -1,4 +1,4 @@
-import type { CheckResult, ResourceSummary } from "@mimorii/contracts";
+import type { CheckResult } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { ChecksPage } from "./checks-page";
 import type { Check } from "../api/client";
 import { checksPath, historyPath, page, testCheck } from "../test/checks";
+import { resourcesPath, testResource } from "../test/resources";
 
 const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
@@ -20,10 +21,7 @@ vi.mock("../lib/api", async () => ({
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
-const resource: ResourceSummary = {
-  id: "resource-1",
-  teamId: "team-1",
-  name: "Public API",
+const resource = testResource("resource-1", "Public API", {
   kind: "service",
   app: null,
   description: null,
@@ -37,8 +35,7 @@ const resource: ResourceSummary = {
   lastCheckedAt: "2026-08-24T08:00:00.000Z",
   inMaintenance: false,
   imageUpdatedAt: null,
-  createdAt: "2026-08-20T08:00:00.000Z",
-};
+});
 
 const enabledCheck = createCheck("check-enabled", "Availability", true);
 const pausedCheck = createCheck("check-paused", "Certificate", false);
@@ -103,14 +100,12 @@ describe("ChecksPage actions", () => {
     apiMock.mockReset();
     v1Mock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      return Promise.resolve(undefined);
-    });
+    apiMock.mockResolvedValue(undefined);
     v1Mock.mockImplementation((method: string, path: string) => {
       if (path === checksPath())
         return page([enabledCheck, pausedCheck, healthCheck, diskCheck, staleCheck]);
       if (path === historyPath("check-health")) return page(healthHistory);
+      if (path === resourcesPath) return page([resource]);
       if (method === "POST") return { queued: false, taskId: null, result: null };
       return enabledCheck;
     });

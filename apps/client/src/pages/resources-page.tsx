@@ -1,4 +1,4 @@
-import type { AgentSummary, MonitorStatus, ResourceSummary } from "@mimorii/contracts";
+import type { AgentSummary, MonitorStatus } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -20,6 +20,8 @@ import { cn } from "../lib/cn";
 import { formatRelative } from "../lib/format";
 import { monitorStatusAccents, monitorStatusPriority } from "../lib/monitor-status";
 import { resourceTypeLabel } from "../lib/resource-option-labels";
+import { useResources, resourcesKey } from "../api/resources";
+import type { Resource } from "../api/client";
 
 export function ResourcesPage() {
   const { activeTeam } = useAuth();
@@ -30,11 +32,7 @@ export function ResourcesPage() {
   const [status, setStatus] = useState<ResourceStatusFilter | "all">("all");
   const [sort, setSort] = useState<ResourceSort>("attention");
   const queryClient = useQueryClient();
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-    refetchInterval: 30_000,
-  });
+  const resources = useResources(teamId, { refetchInterval: 30_000 });
   const agents = useQuery({
     queryKey: ["agents", teamId],
     queryFn: () => api<AgentSummary[]>(`/teams/${teamId}/agents`),
@@ -45,7 +43,9 @@ export function ResourcesPage() {
     return (resources.data ?? []).filter(
       (resource) =>
         (kind === "all" || resource.kind === kind) &&
-        `${resource.name} ${resource.kind} ${resource.tags.join(" ")}`.toLowerCase().includes(query)
+        `${resource.title} ${resource.kind} ${resource.tags.join(" ")}`
+          .toLowerCase()
+          .includes(query)
     );
   }, [kind, resources.data, search]);
   const filtered = useMemo(
@@ -74,7 +74,7 @@ export function ResourcesPage() {
 
   const invalidate = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
+      queryClient.invalidateQueries({ queryKey: resourcesKey }),
       queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
@@ -269,18 +269,15 @@ function StatusFilterChip({
 const resourceSorts = ["attention", "name", "checked"] as const;
 type ResourceSort = (typeof resourceSorts)[number];
 
-const resourceComparators: Record<
-  ResourceSort,
-  (left: ResourceSummary, right: ResourceSummary) => number
-> = {
+const resourceComparators: Record<ResourceSort, (left: Resource, right: Resource) => number> = {
   attention: (left, right) =>
     monitorStatusPriority[left.status] - monitorStatusPriority[right.status] ||
-    left.name.localeCompare(right.name),
-  name: (left, right) => left.name.localeCompare(right.name),
+    left.title.localeCompare(right.title),
+  name: (left, right) => left.title.localeCompare(right.title),
   checked: (left, right) => (right.lastCheckedAt ?? "").localeCompare(left.lastCheckedAt ?? ""),
 };
 
-function ResourceCard({ resource }: { resource: ResourceSummary }) {
+function ResourceCard({ resource }: { resource: Resource }) {
   const accent = monitorStatusAccents[resource.status];
   return (
     <Link
@@ -294,7 +291,7 @@ function ResourceCard({ resource }: { resource: ResourceSummary }) {
         <div className="flex items-start gap-4">
           <ResourceImage resource={resource} className="size-11" />
           <div className="min-w-0 flex-1">
-            <h2 className="line-clamp-2 break-words font-display font-bold">{resource.name}</h2>
+            <h2 className="line-clamp-2 break-words font-display font-bold">{resource.title}</h2>
             <p className="mt-1 truncate text-sm text-muted">{resourceTypeLabel(resource)}</p>
             <StatusReason
               reason={resourceReason(resource)}
@@ -318,7 +315,7 @@ function ResourceCard({ resource }: { resource: ResourceSummary }) {
             {resource.checksTotal ? (
               <div
                 role="meter"
-                aria-label={`Passing checks for ${resource.name}`}
+                aria-label={`Passing checks for ${resource.title}`}
                 aria-valuemin={0}
                 aria-valuemax={resource.checksTotal}
                 aria-valuenow={resource.checksPassing}

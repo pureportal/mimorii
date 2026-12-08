@@ -1,12 +1,12 @@
-import type {
-  AgentSummary,
-  ResourceAlertMetric,
-  ResourceAlertOperator,
-  ResourceAlertRuleSummary,
-  ResourceSummary,
-  TrafficSiteSummary,
+import {
+  appKinds,
+  fromSnakeCase,
+  resourceAlertMetrics,
+  resourceAlertOperators,
+  snakeCase,
+  type AgentSummary,
+  type TrafficSiteSummary,
 } from "@mimorii/contracts";
-import { resourceAlertMetrics, resourceAlertOperators } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -48,7 +48,7 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "../components/ui/field";
 import { Input, Select, Textarea } from "../components/ui/input";
-import { api, jsonBody } from "../lib/api";
+import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import {
@@ -58,9 +58,22 @@ import {
 } from "../lib/check-health";
 import { formatInterval, formatPercent, formatRelative } from "../lib/format";
 import { resourceTypeLabel } from "../lib/resource-option-labels";
-import type { Check } from "../api/client";
+import {
+  collectPages,
+  mimoriiApi,
+  type Check,
+  type Resource,
+  type ResourceAlert,
+} from "../api/client";
 import { useCheckHistory, useChecks } from "../api/checks";
 import { heartbeatsKey, useHeartbeats } from "../api/heartbeats";
+import { resourcesKey } from "../api/resources";
+
+type AlertMetric = ResourceAlert["metric"];
+type AlertOperator = ResourceAlert["operator"];
+
+const alertMetrics = resourceAlertMetrics.map(snakeCase);
+const alertOperators = resourceAlertOperators.map(snakeCase);
 
 export function ResourceDetailPage() {
   const { id = "" } = useParams();
@@ -75,10 +88,15 @@ export function ResourceDetailPage() {
   const [selectedCheckId, setSelectedCheckId] = useState<string | null>(null);
   const [detailsCheck, setDetailsCheck] = useState<Check | null>(null);
   const [alertOpen, setAlertOpen] = useState(false);
-  const [selectedAlert, setSelectedAlert] = useState<ResourceAlertRuleSummary | null>(null);
+  const [selectedAlert, setSelectedAlert] = useState<ResourceAlert | null>(null);
   const resource = useQuery({
     queryKey: ["resource", teamId, id],
-    queryFn: () => api<ResourceSummary>(`/teams/${teamId}/resources/${id}`),
+    queryFn: async () => {
+      const { data } = await mimoriiApi().client.GET("/resources/{resourceId}", {
+        params: { path: { resourceId: id } },
+      });
+      return data!;
+    },
     refetchInterval: 30_000,
   });
   const checks = useChecks(teamId, { resourceId: id, refetchInterval: 30_000 });
@@ -94,7 +112,13 @@ export function ResourceDetailPage() {
   const history = useCheckHistory(activeCheckId, { refetchInterval: 30_000 });
   const alerts = useQuery({
     queryKey: ["resource-alerts", teamId, id],
-    queryFn: () => api<ResourceAlertRuleSummary[]>(`/teams/${teamId}/resources/${id}/alerts`),
+    queryFn: () =>
+      collectPages(async (cursor) => {
+        const { data } = await mimoriiApi().client.GET("/resources/{resourceId}/alerts", {
+          params: { path: { resourceId: id }, query: { limit: 100, cursor } },
+        });
+        return data;
+      }),
     enabled: resource.data?.agent?.kind === "mobile",
     refetchInterval: 30_000,
   });
@@ -106,7 +130,7 @@ export function ResourceDetailPage() {
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["resource", teamId, id] }),
-      queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
+      queryClient.invalidateQueries({ queryKey: resourcesKey }),
       queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
       queryClient.invalidateQueries({ queryKey: heartbeatsKey }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
@@ -137,8 +161,10 @@ export function ResourceDetailPage() {
   async function removeResource() {
     setDeleting(true);
     try {
-      await api(`/teams/${teamId}/resources/${id}`, { method: "DELETE" });
-      await queryClient.invalidateQueries({ queryKey: ["resources", teamId] });
+      await mimoriiApi().client.DELETE("/resources/{resourceId}", {
+        params: { path: { resourceId: id } },
+      });
+      await queryClient.invalidateQueries({ queryKey: resourcesKey });
       void navigate(appRoutes.resources);
       toast.success("Resource deleted");
     } catch (error) {
@@ -170,7 +196,7 @@ export function ResourceDetailPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="font-display text-3xl font-black tracking-tight">
-                  {resource.data.name}
+                  {resource.data.title}
                 </h2>
                 <StatusBadge status={resource.data.status} />
                 {resource.data.inMaintenance ? <StatusBadge status="maintenance" /> : null}
@@ -286,7 +312,10 @@ export function ResourceDetailPage() {
               <HeartbeatTimeline timeline={historyHeartbeat.timeline} />
               <HeartbeatFacts heartbeat={historyHeartbeat} />
               {resource.data.app ? (
-                <AppHighlights app={resource.data.app} heartbeat={historyHeartbeat} />
+                <AppHighlights
+                  app={fromSnakeCase(appKinds, resource.data.app)}
+                  heartbeat={historyHeartbeat}
+                />
               ) : null}
             </CardContent>
           ) : (
@@ -410,7 +439,7 @@ export function ResourceDetailPage() {
                   >
                     <StatusBadge status={alert.active ? "down" : alert.enabled ? "up" : "paused"} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{alert.name}</p>
+                      <p className="truncate text-sm font-semibold">{alert.title}</p>
                       <p className="text-xs text-muted">
                         {metricLabel(alert.metric)} {alertOperatorSymbol(alert.operator)}{" "}
                         {String(alert.threshold)}
@@ -419,7 +448,7 @@ export function ResourceDetailPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label={`Edit ${alert.name}`}
+                      aria-label={`Edit ${alert.title}`}
                       onClick={() => {
                         setSelectedAlert(alert);
                         setAlertOpen(true);
@@ -430,11 +459,11 @@ export function ResourceDetailPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label={`Delete ${alert.name}`}
+                      aria-label={`Delete ${alert.title}`}
                       onClick={async () => {
                         try {
-                          await api(`/teams/${teamId}/resources/${id}/alerts/${alert.id}`, {
-                            method: "DELETE",
+                          await mimoriiApi().client.DELETE("/resource-alerts/{alertId}", {
+                            params: { path: { alertId: alert.id } },
                           });
                           await alerts.refetch();
                         } catch (error) {
@@ -466,7 +495,6 @@ export function ResourceDetailPage() {
       <AlertRuleDialog
         open={alertOpen}
         onOpenChange={setAlertOpen}
-        teamId={teamId}
         resourceId={id}
         rule={selectedAlert}
         onSaved={async () => {
@@ -485,12 +513,12 @@ export function ResourceDetailPage() {
           if (!open) setDetailsCheck(null);
         }}
         check={detailsCheck}
-        resourceName={resource.data.name}
+        resourceName={resource.data.title}
       />
       <ConfirmationDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Delete ${resource.data.name}?`}
+        title={`Delete ${resource.data.title}?`}
         description="Its monitoring history will also be deleted."
         confirmLabel="Delete resource"
         pending={deleting}
@@ -534,21 +562,19 @@ function HostMetric({
 function AlertRuleDialog({
   open,
   onOpenChange,
-  teamId,
   resourceId,
   rule,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  teamId: string;
   resourceId: string;
-  rule: ResourceAlertRuleSummary | null;
+  rule: ResourceAlert | null;
   onSaved: () => Promise<void>;
 }) {
   const [name, setName] = useState("Resource threshold");
-  const [metric, setMetric] = useState<ResourceAlertMetric>("storagePercent");
-  const [operator, setOperator] = useState<ResourceAlertOperator>("greaterThanOrEqual");
+  const [metric, setMetric] = useState<AlertMetric>("storage_percent");
+  const [operator, setOperator] = useState<AlertOperator>("greater_than_or_equal");
   const [threshold, setThreshold] = useState("90");
   const [recoveryThreshold, setRecoveryThreshold] = useState("80");
   const [requiredSamples, setRequiredSamples] = useState("2");
@@ -559,9 +585,9 @@ function AlertRuleDialog({
 
   useEffect(() => {
     if (!open) return;
-    setName(rule?.name ?? "Resource threshold");
-    setMetric(rule?.metric ?? "storagePercent");
-    setOperator(rule?.operator ?? "greaterThanOrEqual");
+    setName(rule?.title ?? "Resource threshold");
+    setMetric(rule?.metric ?? "storage_percent");
+    setOperator(rule?.operator ?? "greater_than_or_equal");
     setThreshold(String(rule?.threshold ?? 90));
     setRecoveryThreshold(
       rule?.recoveryThreshold === null || rule?.recoveryThreshold === undefined
@@ -578,22 +604,25 @@ function AlertRuleDialog({
     setBusy(true);
     setError("");
     try {
-      await api(`/teams/${teamId}/resources/${resourceId}/alerts${rule ? `/${rule.id}` : ""}`, {
-        method: rule ? "PATCH" : "POST",
-        ...jsonBody({
-          name,
-          metric,
-          operator: booleanMetric ? "equals" : operator,
-          threshold: booleanMetric ? threshold === "true" : Number(threshold),
-          recoveryThreshold: booleanMetric
-            ? threshold !== "true"
-            : recoveryThreshold
-              ? Number(recoveryThreshold)
-              : null,
-          requiredSamples: Number(requiredSamples),
-          enabled,
-        }),
-      });
+      const settings = {
+        title: name,
+        metric,
+        operator: booleanMetric ? ("equals" as const) : operator,
+        threshold: booleanMetric ? threshold === "true" : Number(threshold),
+        recoveryThreshold: booleanMetric
+          ? threshold !== "true"
+          : recoveryThreshold
+            ? Number(recoveryThreshold)
+            : null,
+        requiredSamples: Number(requiredSamples),
+        enabled,
+      };
+      await (rule
+        ? mimoriiApi().client.PATCH("/resource-alerts/{alertId}", {
+            params: { path: { alertId: rule.id } },
+            body: settings,
+          })
+        : mimoriiApi().client.POST("/resource-alerts", { body: { resourceId, ...settings } }));
       await onSaved();
       onOpenChange(false);
     } catch (cause) {
@@ -625,7 +654,7 @@ function AlertRuleDialog({
                 id="alert-metric"
                 value={metric}
                 onChange={(event) => {
-                  const value = resourceAlertMetrics.find((item) => item === event.target.value);
+                  const value = alertMetrics.find((item) => item === event.target.value);
                   if (value) {
                     setMetric(value);
                     setThreshold(isBooleanAlertMetric(value) ? "true" : "90");
@@ -633,7 +662,7 @@ function AlertRuleDialog({
                   }
                 }}
               >
-                {resourceAlertMetrics.map((value) => (
+                {alertMetrics.map((value) => (
                   <option key={value} value={value}>
                     {metricLabel(value)}
                   </option>
@@ -647,16 +676,14 @@ function AlertRuleDialog({
                   id="alert-operator"
                   value={operator}
                   onChange={(event) => {
-                    const value = resourceAlertOperators.find(
-                      (item) => item === event.target.value
-                    );
+                    const value = alertOperators.find((item) => item === event.target.value);
                     if (value) {
                       setOperator(value);
                       const trigger = Number(threshold);
                       if (Number.isFinite(trigger)) {
                         setRecoveryThreshold(
                           String(
-                            value === "lessThan" || value === "lessThanOrEqual"
+                            value === "less_than" || value === "less_than_or_equal"
                               ? trigger + 10
                               : trigger - 10
                           )
@@ -665,7 +692,7 @@ function AlertRuleDialog({
                     }
                   }}
                 >
-                  {resourceAlertOperators
+                  {alertOperators
                     .filter((value) => value !== "equals")
                     .map((value) => (
                       <option key={value} value={value}>
@@ -743,34 +770,34 @@ function AlertRuleDialog({
   );
 }
 
-function metricLabel(metric: ResourceAlertMetric): string {
-  const labels: Record<ResourceAlertMetric, string> = {
-    batteryPercent: "Battery",
-    batteryTemperatureCelsius: "Battery temperature",
-    memoryPercent: "Memory",
-    storagePercent: "Storage",
-    internetAvailable: "Internet available",
-    lowMemory: "Low memory",
-    backgroundRestricted: "Background restricted",
+function metricLabel(metric: AlertMetric): string {
+  const labels: Record<AlertMetric, string> = {
+    battery_percent: "Battery",
+    battery_temperature_celsius: "Battery temperature",
+    memory_percent: "Memory",
+    storage_percent: "Storage",
+    internet_available: "Internet available",
+    low_memory: "Low memory",
+    background_restricted: "Background restricted",
   };
   return labels[metric];
 }
 
-function alertOperatorSymbol(operator: ResourceAlertOperator): string {
+function alertOperatorSymbol(operator: AlertOperator): string {
   return (
     {
-      greaterThan: ">",
-      greaterThanOrEqual: "≥",
-      lessThan: "<",
-      lessThanOrEqual: "≤",
+      greater_than: ">",
+      greater_than_or_equal: "≥",
+      less_than: "<",
+      less_than_or_equal: "≤",
       equals: "=",
     } as const
   )[operator];
 }
 
-function isBooleanAlertMetric(metric: ResourceAlertMetric): boolean {
+function isBooleanAlertMetric(metric: AlertMetric): boolean {
   return (
-    metric === "internetAvailable" || metric === "lowMemory" || metric === "backgroundRestricted"
+    metric === "internet_available" || metric === "low_memory" || metric === "background_restricted"
   );
 }
 
@@ -782,11 +809,11 @@ function EditResourceDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  resource: ResourceSummary;
+  resource: Resource;
   onSaved: () => Promise<void>;
 }) {
   const { activeTeam } = useAuth();
-  const [name, setName] = useState(resource.name);
+  const [name, setName] = useState(resource.title);
   const [description, setDescription] = useState(resource.description ?? "");
   const [tags, setTags] = useState(resource.tags.join(", "));
   const [logQuery, setLogQuery] = useState(resource.logQuery ?? "");
@@ -794,7 +821,7 @@ function EditResourceDialog({
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (open) {
-      setName(resource.name);
+      setName(resource.title);
       setDescription(resource.description ?? "");
       setTags(resource.tags.join(", "));
       setLogQuery(resource.logQuery ?? "");
@@ -806,17 +833,17 @@ function EditResourceDialog({
     setBusy(true);
     setError("");
     try {
-      await api(`/teams/${activeTeam!.id}/resources/${resource.id}`, {
-        method: "PATCH",
-        ...jsonBody({
-          name,
+      await mimoriiApi().client.PATCH("/resources/{resourceId}", {
+        params: { path: { resourceId: resource.id } },
+        body: {
+          title: name,
           description,
           tags: tags
             .split(",")
             .map((tag) => tag.trim())
             .filter(Boolean),
           ...(activeTeam!.logsEnabled ? { logQuery: logQuery.trim() || null } : {}),
-        }),
+        },
       });
       await onSaved();
       toast.success("Resource updated");

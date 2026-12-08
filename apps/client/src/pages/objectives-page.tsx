@@ -1,5 +1,4 @@
-import type { ResourceSummary } from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Gauge, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -13,8 +12,7 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
-import { mimoriiApi, type Objective } from "../api/client";
-import { api } from "../lib/api";
+import { mimoriiApi, type Objective, type Resource } from "../api/client";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { useEntitlement } from "../lib/billing";
@@ -24,6 +22,7 @@ import { formatCount, formatDuration, formatLatency, formatPercent } from "../li
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import type { Check } from "../api/client";
 import { useChecks } from "../api/checks";
+import { useResources } from "../api/resources";
 
 export function ObjectivesPage() {
   const { activeTeam } = useAuth();
@@ -44,10 +43,7 @@ export function ObjectivesPage() {
       refetchInterval: 60_000,
     }
   );
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
   const checks = useChecks(teamId);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["get", "/objectives"] });
   const remove = useMutation({
@@ -277,7 +273,7 @@ function ObjectiveDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   objective: Objective | null;
-  resources: ResourceSummary[];
+  resources: Resource[];
   checks: Check[];
   teamId: string;
   onSaved: () => Promise<unknown>;

@@ -189,26 +189,33 @@ function configSchemas<Input extends boolean>(input: Input) {
       .optional(),
   });
 
-  return z.union([
+  return {
     http,
-    tcp,
-    dns,
-    icmp,
-    wan,
     tls,
-    smtp,
-    grpc,
-    ntp,
     domain,
-    hostHealth,
-    disk,
-    docker,
-    database,
-  ]);
+    all: z.union([
+      http,
+      tcp,
+      dns,
+      icmp,
+      wan,
+      tls,
+      smtp,
+      grpc,
+      ntp,
+      domain,
+      hostHealth,
+      disk,
+      docker,
+      database,
+    ]),
+  };
 }
 
-export const checkConfig = configSchemas(false).describe("Settings for the check type.");
+export const checkConfigs = configSchemas(false);
 
-export const checkConfigInput = configSchemas(true).describe(
+export const checkConfig = checkConfigs.all.describe("Settings for the check type.");
+
+export const checkConfigInput = configSchemas(true).all.describe(
   "Settings for the check type. Omitted settings use defaults; get_check shows the settings of an existing check."
 );

@@ -9,7 +9,7 @@ export function v1Api(handler: V1Handler) {
       const text = request.method === "GET" ? "" : await request.text();
       const result = await handler(
         request.method,
-        `${url.pathname.replace("/api/v1", "")}${url.search}`,
+        `${url.pathname.replace(/^.*?\/v1(?=\/)/, "")}${url.search}`,
         text ? JSON.parse(text) : undefined
       );
       return Response.json(result, { status: request.method === "POST" ? 201 : 200 });

@@ -1,8 +1,10 @@
-import type { WebsiteCheckSuggestion, WebsiteDiscovery } from "@mimorii/contracts";
 import { Injectable } from "@nestjs/common";
 import { isIP } from "node:net";
+import type { WebsiteDiscovery } from "../contract/resources.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { FaviconFetcherService } from "./favicon-fetcher.service.js";
+
+type WebsiteCheckSuggestion = WebsiteDiscovery["checks"][number];
 
 const secondLevelLabels = new Set(["ac", "co", "com", "edu", "gov", "net", "org"]);
 const expiryWarningDays = 30;
@@ -19,7 +21,7 @@ export class WebsiteDiscoveryService {
     const inspection = await this.favicons.inspect(url);
     return {
       url: inspection.finalUrl.toString(),
-      name: inspection.name ?? inspection.finalUrl.hostname.replace(/^www\./, ""),
+      title: inspection.name ?? inspection.finalUrl.hostname.replace(/^www\./, ""),
       description: inspection.description,
       icon: inspection.icon ? `data:image/png;base64,${inspection.icon.toString("base64")}` : null,
       reachable: inspection.reachable,
@@ -32,7 +34,7 @@ export function websiteChecks(requestedUrl: URL, finalUrl: URL): WebsiteCheckSug
   const checks: WebsiteCheckSuggestion[] = [
     {
       type: "http",
-      name: "Website availability",
+      title: "Website availability",
       intervalSeconds: 60,
       config: {
         target: { url: requestedUrl.toString(), method: "GET" },
@@ -47,7 +49,7 @@ export function websiteChecks(requestedUrl: URL, finalUrl: URL): WebsiteCheckSug
   if (finalUrl.protocol === "https:") {
     checks.push({
       type: "tls",
-      name: "TLS certificate",
+      title: "TLS certificate",
       intervalSeconds: 21_600,
       config: {
         target: { host, port: Number(finalUrl.port || 443) },
@@ -60,7 +62,7 @@ export function websiteChecks(requestedUrl: URL, finalUrl: URL): WebsiteCheckSug
   if (domain) {
     checks.push({
       type: "domain",
-      name: "Domain registration",
+      title: "Domain registration",
       intervalSeconds: 86_400,
       config: { target: { domain }, expiryWarningDays },
     });

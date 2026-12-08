@@ -1,11 +1,6 @@
-import {
-  checkTypes,
-  type CheckBulkAction,
-  type MonitorStatus,
-  type ResourceSummary,
-} from "@mimorii/contracts";
+import { checkTypes, type CheckBulkAction, type MonitorStatus } from "@mimorii/contracts";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
   MoreHorizontal,
@@ -33,7 +28,6 @@ import { Card, CardContent } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Input, Select } from "../components/ui/input";
 import { mimoriiApi } from "../api/client";
-import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { useAuth } from "../lib/auth";
@@ -44,6 +38,7 @@ import { monitorStatusPriority } from "../lib/monitor-status";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import type { Check } from "../api/client";
 import { useChecks } from "../api/checks";
+import { useResources, resourcesKey } from "../api/resources";
 
 export function ChecksPage() {
   const { activeTeam } = useAuth();
@@ -63,15 +58,12 @@ export function ChecksPage() {
   const resourceId = searchParams.get("resourceId") ?? "";
   const detailsCheckId = searchParams.get("checkId");
   const checks = useChecks(teamId, { refetchInterval: 30_000 });
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-  });
+  const resources = useResources(teamId);
 
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
-      queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
+      queryClient.invalidateQueries({ queryKey: resourcesKey }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
   };

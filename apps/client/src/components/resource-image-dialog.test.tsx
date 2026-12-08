@@ -1,31 +1,23 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../lib/api";
 import { ResourceImageDialog } from "./resource-image-dialog";
+import { testResource } from "../test/resources";
 
-vi.mock("../lib/api", () => ({ api: vi.fn(), apiBlob: vi.fn() }));
+const { v1Mock } = vi.hoisted(() => ({ v1Mock: vi.fn() }));
 
-const website: ResourceSummary = {
-  id: "resource-1",
-  teamId: "team-1",
-  name: "Website",
-  kind: "service",
-  app: null,
-  description: null,
-  tags: [],
-  logQuery: null,
-  problems: [],
-  agent: null,
+vi.mock("../lib/api", async () => ({
+  api: vi.fn(),
+  apiBlob: vi.fn(),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
+}));
+
+const website = testResource("resource-1", "Website", {
   status: "okay",
   checksPassing: 1,
   checksTotal: 1,
-  lastCheckedAt: null,
-  inMaintenance: false,
-  imageUpdatedAt: null,
-  createdAt: "2026-08-21T10:00:00.000Z",
-};
+});
 
 function renderDialog(resource = website) {
   const onOpenChange = vi.fn();
@@ -42,6 +34,7 @@ function renderDialog(resource = website) {
 describe("resource image dialog", () => {
   beforeEach(() => {
     vi.mocked(api).mockReset().mockResolvedValue(undefined);
+    v1Mock.mockReset();
     vi.stubGlobal(
       "createImageBitmap",
       vi.fn(async () => ({ width: 300, height: 200, close: vi.fn() }))
@@ -67,7 +60,7 @@ describe("resource image dialog", () => {
     await waitFor(() => expect(api).toHaveBeenCalledOnce());
     const [path, options] = vi.mocked(api).mock.calls[0]!;
     if (!options) throw new Error("Expected request options");
-    expect(path).toBe("/teams/team-1/resources/resource-1/image");
+    expect(path).toBe("/v1/resources/resource-1/image");
     expect(options).toMatchObject({ method: "POST" });
     const body = options.body;
     expect(body).toBeInstanceOf(FormData);
@@ -78,7 +71,7 @@ describe("resource image dialog", () => {
   });
 
   it("retrieves and replaces a website favicon", async () => {
-    vi.mocked(api).mockResolvedValueOnce({
+    v1Mock.mockResolvedValueOnce({
       status: "updated",
       imageUpdatedAt: "2026-08-21T12:00:00.000Z",
     });
@@ -87,15 +80,17 @@ describe("resource image dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update favicon" }));
 
     await waitFor(() =>
-      expect(api).toHaveBeenCalledWith("/teams/team-1/resources/resource-1/favicon", {
-        method: "POST",
-      })
+      expect(v1Mock).toHaveBeenCalledWith(
+        "POST",
+        "/resources/resource-1/refresh-favicon",
+        undefined
+      )
     );
     expect(onSaved).toHaveBeenCalledOnce();
   });
 
   it("closes after queueing agent favicon retrieval", async () => {
-    vi.mocked(api).mockResolvedValueOnce({ status: "queued", imageUpdatedAt: null });
+    v1Mock.mockResolvedValueOnce({ status: "queued", imageUpdatedAt: null });
     const { onOpenChange, onSaved } = renderDialog();
 
     fireEvent.click(screen.getByRole("button", { name: "Update favicon" }));

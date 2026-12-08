@@ -1,26 +1,24 @@
-import type { ResourceKind, ResourceSummary } from "@mimorii/contracts";
+import type { ResourceKind } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Network, Server, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiBlob } from "../lib/api";
 import { cn } from "../lib/cn";
+import type { Resource } from "../api/client";
 
 export function ResourceImage({
   resource,
   className,
   iconClassName,
 }: {
-  resource: Pick<ResourceSummary, "id" | "teamId" | "kind" | "imageUpdatedAt">;
+  resource: Pick<Resource, "id" | "kind" | "imageUpdatedAt">;
   className?: string;
   iconClassName?: string;
 }) {
   const [source, setSource] = useState<string | null>(null);
   const image = useQuery({
-    queryKey: ["resource-image", resource.teamId, resource.id, resource.imageUpdatedAt],
-    queryFn: () =>
-      apiBlob(
-        `/teams/${encodeURIComponent(resource.teamId)}/resources/${encodeURIComponent(resource.id)}/image`
-      ),
+    queryKey: ["resource-image", resource.id, resource.imageUpdatedAt],
+    queryFn: () => apiBlob(`/v1/resources/${encodeURIComponent(resource.id)}/image`),
     enabled: resource.imageUpdatedAt !== null,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,

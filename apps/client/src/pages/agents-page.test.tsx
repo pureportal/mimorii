@@ -5,17 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { createAgentEnrollmentCode, parseAgentEnrollmentCode } from "../lib/agent-enrollment";
 import { AgentsPage } from "./agents-page";
+import { page } from "../test/checks";
+import { resourcesPath, testResource } from "../test/resources";
 
-const { apiMock, useAuthMock, writeTextMock } = vi.hoisted(() => ({
+const { apiMock, v1Mock, useAuthMock, writeTextMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  v1Mock: vi.fn(),
   useAuthMock: vi.fn(),
   writeTextMock: vi.fn(),
 }));
 
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async () => ({
   api: apiMock,
-  getServerUrl: () => "https://monitor.example",
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
+  getServerUrl: () => "https://monitor.example",
 }));
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
@@ -266,27 +270,19 @@ describe("AgentsPage confirmations", () => {
         return Promise.resolve({ ...warehouseRelay, resourceName: "Homeserver", enrollmentKey });
       }
       if (path === "/teams/team-1/agents") return Promise.resolve([]);
-      if (path === "/teams/team-1/resources") {
-        return Promise.resolve([
-          {
-            id: "11111111-1111-4111-8111-111111111111",
-            teamId: "team-1",
-            name: "Homeserver",
+      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+    });
+    v1Mock.mockImplementation((method: string, path: string) => {
+      if (path === resourcesPath) {
+        return page([
+          testResource("11111111-1111-4111-8111-111111111111", "Homeserver", {
             kind: "host",
-            description: null,
-            tags: [],
-            agent: null,
             status: "pending",
-            checksPassing: 0,
             checksTotal: 2,
-            lastCheckedAt: null,
-            inMaintenance: false,
-            imageUpdatedAt: null,
-            createdAt: "2026-08-13T07:00:00.000Z",
-          },
+          }),
         ]);
       }
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
+      throw new Error(`Unexpected API request: ${method} ${path}`);
     });
 
     renderPage();

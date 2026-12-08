@@ -14,7 +14,7 @@ describe("website discovery", () => {
     ).toEqual([
       {
         type: "http",
-        name: "Website availability",
+        title: "Website availability",
         intervalSeconds: 60,
         config: {
           target: { url: "http://shop.example.co.uk/", method: "GET" },
@@ -25,7 +25,7 @@ describe("website discovery", () => {
       },
       {
         type: "tls",
-        name: "TLS certificate",
+        title: "TLS certificate",
         intervalSeconds: 21_600,
         config: {
           target: { host: "www.example.co.uk", port: 443 },
@@ -35,7 +35,7 @@ describe("website discovery", () => {
       },
       {
         type: "domain",
-        name: "Domain registration",
+        title: "Domain registration",
         intervalSeconds: 86_400,
         config: { target: { domain: "example.co.uk" }, expiryWarningDays: 30 },
       },
@@ -83,7 +83,7 @@ describe("website discovery", () => {
       )
     ).resolves.toMatchObject({
       url: "https://www.example.com/",
-      name: "example.com",
+      title: "example.com",
       icon: null,
       reachable: false,
     });

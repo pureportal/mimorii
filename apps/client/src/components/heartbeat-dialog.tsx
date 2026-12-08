@@ -1,8 +1,7 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { Radio } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { mimoriiApi, type Heartbeat, type HeartbeatWithToken } from "../api/client";
+import { mimoriiApi, type Heartbeat, type HeartbeatWithToken, type Resource } from "../api/client";
 import { formText } from "../lib/form-data";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { Button } from "./ui/button";
@@ -23,7 +22,7 @@ export function HeartbeatDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   heartbeat: Heartbeat | null;
-  resources: ResourceSummary[];
+  resources: Resource[];
   defaultResourceId?: string;
   teamId: string;
   onSaved: (created?: HeartbeatWithToken) => Promise<void>;

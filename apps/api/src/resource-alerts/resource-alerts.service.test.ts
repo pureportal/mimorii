@@ -106,9 +106,9 @@ describe("ResourceAlertsService", () => {
 
     await expect(
       service.create("user-1", "team-1", "resource-1", {
-        name: "Internet",
-        metric: "internetAvailable",
-        operator: "greaterThan",
+        title: "Internet",
+        metric: "internet_available",
+        operator: "greater_than",
         threshold: true,
       })
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -126,18 +126,18 @@ describe("ResourceAlertsService", () => {
 
     await expect(
       service.create("user-1", "team-1", "resource-1", {
-        name: "Memory",
-        metric: "memoryPercent",
-        operator: "greaterThanOrEqual",
+        title: "Memory",
+        metric: "memory_percent",
+        operator: "greater_than_or_equal",
         threshold: 90,
         recoveryThreshold: 95,
       })
     ).rejects.toThrow("Recovery threshold must return the metric past the trigger");
     await expect(
       service.create("user-1", "team-1", "resource-1", {
-        name: "Battery",
-        metric: "storagePercent",
-        operator: "lessThan",
+        title: "Battery",
+        metric: "storage_percent",
+        operator: "less_than",
         threshold: 20,
         recoveryThreshold: 10,
       })
@@ -156,9 +156,9 @@ describe("ResourceAlertsService", () => {
 
     await expect(
       service.create("user-1", "team-1", "resource-1", {
-        name: "Memory",
-        metric: "memoryPercent",
-        operator: "greaterThan",
+        title: "Memory",
+        metric: "memory_percent",
+        operator: "greater_than",
         threshold: 90,
       })
     ).rejects.toThrow("Alert rules are available for Android devices");

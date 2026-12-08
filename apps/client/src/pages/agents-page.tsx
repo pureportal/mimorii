@@ -4,7 +4,6 @@ import {
   type DesktopAgentPlatform,
   type AgentSummary,
   type AgentKind,
-  type ResourceSummary,
 } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Copy, KeyRound, Pencil, Plus, Smartphone, Trash2 } from "lucide-react";
@@ -28,6 +27,7 @@ import { useCreateIntent } from "../lib/create-intent";
 import { useAuth } from "../lib/auth";
 import { formatRelative } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
+import { useResources, resourcesKey } from "../api/resources";
 
 interface CreatedAgent extends AgentSummary {
   enrollmentKey: string;
@@ -72,7 +72,7 @@ export function AgentsPage() {
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["agents", teamId] }),
-      queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
+      queryClient.invalidateQueries({ queryKey: resourcesKey }),
     ]);
 
   if (agents.isLoading) return <LoadingState />;
@@ -345,11 +345,7 @@ function CreateAgentDialog({
   const [created, setCreated] = useState<CreatedAgent | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const resources = useQuery({
-    queryKey: ["resources", teamId],
-    queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
-    enabled: open,
-  });
+  const resources = useResources(teamId, { enabled: open });
   const availableResources = (resources.data ?? []).filter(
     (resource) => !resource.agent && resource.kind === (kind === "mobile" ? "device" : "host")
   );

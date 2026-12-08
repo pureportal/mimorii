@@ -33,6 +33,7 @@ const row = {
   name: "Website",
   kind: "service",
   description: null,
+  app: null,
   tags_json: "[]",
   log_query: null,
   agent_id: null,
@@ -46,6 +47,7 @@ const row = {
   last_checked_at: null,
   image_updated_at: null,
   created_at: "2026-08-21T12:00:00.000Z",
+  updated_at: "2026-08-21T12:00:00.000Z",
 } as const;
 
 describe("ResourcesService", () => {
@@ -116,8 +118,8 @@ describe("ResourcesService", () => {
     const resources = service(database);
 
     await expect(
-      resources.create("user-1", "team-1", { name: "Website", kind: "service" })
-    ).resolves.toMatchObject({ name: "Website", kind: "service", agent: null });
+      resources.create("user-1", "team-1", { title: "Website", kind: "service" })
+    ).resolves.toMatchObject({ title: "Website", kind: "service", agent: null });
     expect(database.run).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO resources"),
       expect.any(String),
@@ -136,7 +138,7 @@ describe("ResourcesService", () => {
   it("enforces the resource limit", async () => {
     const resources = service({ get: vi.fn(async () => ({ count: 1_000 })) });
     await expect(
-      resources.create("user-1", "team-1", { name: "Website", kind: "service" })
+      resources.create("user-1", "team-1", { title: "Website", kind: "service" })
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 

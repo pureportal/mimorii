@@ -1,16 +1,9 @@
-import type {
-  AgentSummary,
-  CheckType,
-  ResourceSummary,
-  WebsiteCheckSuggestion,
-  WebsiteDiscovery,
-} from "@mimorii/contracts";
+import type { AgentSummary, CheckType } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { AppWindow, Boxes, Globe2, LoaderCircle, Waypoints } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { mimoriiApi, type CheckConfig } from "../api/client";
-import { api, jsonBody } from "../lib/api";
+import { mimoriiApi, type CheckConfig, type WebsiteDiscovery } from "../api/client";
 import { cn } from "../lib/cn";
 import { formatInterval } from "../lib/format";
 import { AppSetupForm } from "./app-setup-form";
@@ -21,9 +14,10 @@ import { Field, FieldError, FieldLabel } from "./ui/field";
 import { Input, Select } from "./ui/input";
 
 type SetupMode = "website" | "port" | "service" | "app";
+type WebsiteCheckSuggestion = WebsiteDiscovery["checks"][number];
 
 interface PlannedCheck {
-  name: string;
+  title: string;
   type: CheckType;
   config: CheckConfig;
   intervalSeconds: number;
@@ -60,11 +54,12 @@ export function AddResourceDialog({
   const [discoveryUrl, setDiscoveryUrl] = useState<string | null>(null);
   const discovery = useQuery({
     queryKey: ["website-discovery", teamId, discoveryUrl],
-    queryFn: () =>
-      api<WebsiteDiscovery>(`/teams/${teamId}/resources/discover`, {
-        method: "POST",
-        ...jsonBody({ url: discoveryUrl }),
-      }),
+    queryFn: async () => {
+      const { data } = await mimoriiApi().client.POST("/resources/discover", {
+        body: { teamId, url: discoveryUrl! },
+      });
+      return data!;
+    },
     enabled: open && discoveryUrl !== null,
     staleTime: 5 * 60_000,
     retry: false,
@@ -84,7 +79,7 @@ export function AddResourceDialog({
   }, [websiteUrl]);
 
   const suggestedName =
-    discovered?.name ?? (websiteUrl ? new URL(websiteUrl).hostname.replace(/^www\./, "") : "");
+    discovered?.title ?? (websiteUrl ? new URL(websiteUrl).hostname.replace(/^www\./, "") : "");
   const suggestedChecks =
     mode === "website" && websiteUrl
       ? websiteChecks(websiteUrl, discovered, statusCode, content, Number(interval))
@@ -95,7 +90,7 @@ export function AddResourceDialog({
       : mode === "port" && target.trim()
         ? [
             {
-              name: `TCP ${port}`,
+              title: `TCP ${port}`,
               type: "tcp",
               config: { target: { host: target.trim(), port: Number(port) } },
               intervalSeconds: Number(interval),
@@ -116,23 +111,23 @@ export function AddResourceDialog({
     setError("");
     let resourceId: string | null = null;
     try {
-      const resource = await api<ResourceSummary>(`/teams/${teamId}/resources`, {
-        method: "POST",
-        ...jsonBody({
-          name:
+      const { data: resource } = await mimoriiApi().client.POST("/resources", {
+        body: {
+          teamId,
+          title:
             name.trim() || (mode === "port" ? `${target.trim()}:${port}` : suggestedName.trim()),
           kind: "service",
           ...(discovered?.description ? { description: discovered.description } : {}),
           tags: [],
-        }),
+        },
       });
-      resourceId = resource.id;
+      resourceId = resource!.id;
       for (const check of plannedChecks) {
         await mimoriiApi().client.POST("/checks", {
           body: {
             teamId,
             resourceId,
-            title: check.name,
+            title: check.title,
             type: check.type,
             config: check.config,
             execution: agentId ? { kind: "agent", agentId } : { kind: "direct" },
@@ -146,7 +141,9 @@ export function AddResourceDialog({
       }
       if (plannedChecks.some((check) => check.type === "http")) {
         try {
-          await api(`/teams/${teamId}/resources/${resourceId}/favicon`, { method: "POST" });
+          await mimoriiApi().client.POST("/resources/{resourceId}/refresh-favicon", {
+            params: { path: { resourceId } },
+          });
         } catch {
           toast.error("Favicon could not be retrieved. Use Update favicon to try again.");
         }
@@ -158,9 +155,9 @@ export function AddResourceDialog({
       setSkippedChecks(new Set());
     } catch (cause) {
       if (resourceId)
-        await api(`/teams/${teamId}/resources/${resourceId}`, { method: "DELETE" }).catch(
-          () => undefined
-        );
+        await mimoriiApi()
+          .client.DELETE("/resources/{resourceId}", { params: { path: { resourceId } } })
+          .catch(() => undefined);
       setError(cause instanceof Error ? cause.message : "Resource could not be added");
     } finally {
       setBusy(false);
@@ -415,7 +412,7 @@ function WebsitePreview({
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{discovery?.name ?? address.hostname}</p>
+        <p className="truncate font-semibold">{discovery?.title ?? address.hostname}</p>
         <p className="truncate text-xs text-muted">
           {[displayAddress(address), discovery?.description].filter(Boolean).join(" · ")}
         </p>
@@ -453,7 +450,7 @@ function SuggestedCheck({
       />
       <CheckTypeIcon type={check.type} className="size-4 shrink-0 text-violet-strong" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{check.name}</span>
+        <span className="block truncate text-sm font-semibold">{check.title}</span>
         <span className="block truncate text-xs text-muted">{checkTarget(check)}</span>
       </span>
       <span className="shrink-0 text-xs text-muted">
@@ -510,7 +507,7 @@ function websiteChecks(
   const suggestions: WebsiteCheckSuggestion[] = discovery?.checks ?? [
     {
       type: "http",
-      name: "Website availability",
+      title: "Website availability",
       intervalSeconds: 60,
       config: {
         target: { url, method: "GET" },
@@ -523,7 +520,7 @@ function websiteChecks(
   return suggestions.map((check) =>
     check.type === "http"
       ? {
-          name: check.name,
+          title: check.title,
           type: check.type,
           intervalSeconds,
           config: {

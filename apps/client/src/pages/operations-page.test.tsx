@@ -1,10 +1,10 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { Incident, MaintenanceWindow } from "../api/client";
 import { OperationsPage } from "./operations-page";
+import { resourcesPath, testResource } from "../test/resources";
 
 const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
@@ -15,7 +15,9 @@ const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
 vi.mock("../lib/api", async () => ({
   api: apiMock,
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
-  ...(await import("../test/v1-api")).v1Api(v1Mock),
+  ...(await import("../test/v1-api")).v1Api((method, path, body) =>
+    path === resourcesPath ? page([resource]) : v1Mock(method, path, body)
+  ),
 }));
 
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
@@ -23,10 +25,7 @@ vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 const INCIDENTS = "/incidents?teamId=team-1&limit=100&responseFormat=detailed";
 const FIRST_PAGE = `${INCIDENTS}&cursor=`;
 
-const resource: ResourceSummary = {
-  id: "resource-1",
-  teamId: "team-1",
-  name: "Public API",
+const resource = testResource("resource-1", "Public API", {
   kind: "service",
   app: null,
   description: null,
@@ -40,8 +39,7 @@ const resource: ResourceSummary = {
   lastCheckedAt: "2026-08-24T08:00:00.000Z",
   inMaintenance: false,
   imageUpdatedAt: null,
-  createdAt: "2026-08-20T08:00:00.000Z",
-};
+});
 
 const incident: Incident = {
   id: "incident-1",
@@ -64,7 +62,7 @@ const incident: Incident = {
   acknowledgedByName: null,
   resolvedAt: null,
   durationSeconds: 300,
-  resources: [{ id: resource.id, name: resource.name }],
+  resources: [{ id: resource.id, name: resource.title }],
   updates: [
     {
       id: "update-1",
@@ -95,7 +93,7 @@ const maintenanceWindow: MaintenanceWindow = {
   nextStartsAt: "2026-08-24T09:00:00.000Z",
   nextEndsAt: "2026-08-24T10:00:00.000Z",
   suppressNotifications: true,
-  resources: [{ id: resource.id, name: resource.name }],
+  resources: [{ id: resource.id, name: resource.title }],
 };
 
 function page<TItem>(items: TItem[], nextCursor: string | null = null) {
@@ -118,10 +116,9 @@ describe("OperationsPage incident updates", () => {
         createdAt: "2026-08-20T08:00:00.000Z",
       },
     });
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    apiMock.mockImplementation((path: string) =>
+      Promise.reject(new Error(`Unexpected API request: ${path}`))
+    );
     v1Mock.mockImplementation(
       (method: string, path: string, body?: { status: Incident["status"]; message: string }) => {
         if (method === "GET" && path === MAINTENANCE_PAGE) return page([]);
@@ -290,10 +287,9 @@ describe("OperationsPage maintenance", () => {
         createdAt: "2026-08-20T08:00:00.000Z",
       },
     });
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources") return Promise.resolve([resource]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    apiMock.mockImplementation((path: string) =>
+      Promise.reject(new Error(`Unexpected API request: ${path}`))
+    );
   });
 
   afterEach(cleanup);

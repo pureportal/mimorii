@@ -1,15 +1,16 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type {
-  AgentKind,
-  AppKind,
-  AgentStatus,
-  MonitorStatus,
-  ResourceKind,
-  ResourceProblem,
-  ResourceSummary,
+import {
+  snakeCase,
+  type AgentKind,
+  type AppKind,
+  type AgentStatus,
+  type MonitorStatus,
+  type ResourceKind,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import type * as z from "zod";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
 import { resolveAgentStatus } from "../common/agent-status.js";
 import { ResourceHealthService } from "../common/resource-health.service.js";
 import { DatabaseService } from "../database/database.service.js";
@@ -17,7 +18,17 @@ import { TeamAccessService } from "../teams/team-access.service.js";
 import { MaintenanceService } from "../maintenance/maintenance.service.js";
 import { logStreamMatchers, parseLogQueryInput } from "../logs/log-query-sql.js";
 import { LogSearchService } from "../logs/log-search.service.js";
-import type { CreateResourceDto, UpdateResourceDto } from "./resources.dto.js";
+import type { ResourceChanges, ResourceSettings, resource } from "../contract/resources.js";
+
+export type Resource = z.infer<typeof resource>;
+type ResourceProblem = Resource["problems"][number];
+
+export interface ResourceListOptions {
+  kind?: ResourceKind;
+  query?: string;
+  limit: number;
+  after?: { title: string; id: string } | null;
+}
 
 interface ProblemRow {
   resource_id: string;
@@ -48,6 +59,7 @@ interface ResourceRow {
   last_checked_at: string | null;
   image_updated_at: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 @Injectable()
@@ -61,11 +73,26 @@ export class ResourcesService {
     private readonly logSearch: LogSearchService
   ) {}
 
-  async list(userId: string, teamId: string): Promise<ResourceSummary[]> {
+  async list(userId: string, teamId: string, options: ResourceListOptions): Promise<Resource[]> {
     await this.access.require(userId, teamId, "viewer");
+    const clauses = ["r.team_id = ?"];
+    const parameters: Array<string | number> = [teamId];
+    if (options.kind) {
+      clauses.push("r.kind = ?");
+      parameters.push(options.kind);
+    }
+    if (options.query) {
+      clauses.push("r.name ILIKE ?");
+      parameters.push(`%${options.query.replace(/[\\%_]/g, "\\$&")}%`);
+    }
+    if (options.after) {
+      clauses.push("(LOWER(r.name), r.id) > (LOWER(?), ?)");
+      parameters.push(options.after.title, options.after.id);
+    }
     const rows = await this.database.all<ResourceRow>(
-      this.selectSql("WHERE r.team_id = ?"),
-      teamId
+      `${this.selectSql(`WHERE ${clauses.join(" AND ")}`)} LIMIT ?`,
+      ...parameters,
+      options.limit
     );
     const ids = rows.map((resource) => resource.id);
     const [statuses, problems] = await Promise.all([
@@ -79,7 +106,7 @@ export class ResourcesService {
     );
   }
 
-  async get(userId: string, teamId: string, id: string): Promise<ResourceSummary> {
+  async get(userId: string, teamId: string, id: string): Promise<Resource> {
     await this.access.require(userId, teamId, "viewer");
     const row = await this.database.get<ResourceRow>(
       this.selectSql("WHERE r.team_id = ? AND r.id = ?"),
@@ -97,8 +124,8 @@ export class ResourcesService {
   async create(
     userId: string,
     teamId: string,
-    input: CreateResourceDto & { app?: AppKind }
-  ): Promise<ResourceSummary> {
+    input: ResourceSettings & { app?: AppKind }
+  ): Promise<Resource> {
     await this.access.require(userId, teamId, "member");
     const count = (await this.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM resources WHERE team_id = ?",
@@ -115,7 +142,7 @@ export class ResourcesService {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       teamId,
-      input.name.trim(),
+      input.title.trim(),
       input.kind,
       input.app ?? null,
       input.description?.trim() || null,
@@ -138,8 +165,8 @@ export class ResourcesService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateResourceDto
-  ): Promise<ResourceSummary> {
+    input: ResourceChanges
+  ): Promise<Resource> {
     await this.access.require(userId, teamId, "member");
     const current = await this.database.get<{
       name: string;
@@ -154,7 +181,7 @@ export class ResourcesService {
     await this.database.run(
       `UPDATE resources SET name = ?, kind = ?, description = ?, tags_json = ?, log_query = ?,
        updated_at = ? WHERE id = ? AND team_id = ?`,
-      input.name?.trim() ?? current.name,
+      input.title?.trim() ?? current.name,
       input.kind ?? current.kind,
       input.description === undefined ? current.description : input.description.trim() || null,
       input.tags === undefined ? current.tags_json : JSON.stringify(this.tags(input.tags)),
@@ -234,7 +261,7 @@ export class ResourcesService {
       LEFT JOIN checks c ON c.resource_id = r.id
       ${where}
       GROUP BY r.id, a.id
-      ORDER BY LOWER(r.name)`;
+      ORDER BY LOWER(r.name), r.id`;
   }
 
   private async problems(
@@ -282,13 +309,16 @@ export class ResourcesService {
     row: ResourceRow,
     status: MonitorStatus,
     problems: ResourceProblem[]
-  ): Promise<ResourceSummary> {
+  ): Promise<Resource> {
     return {
       id: row.id,
+      ...entityLinks("resource", row.id),
+      title: row.name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       teamId: row.team_id,
-      name: row.name,
       kind: row.kind,
-      app: row.app,
+      app: row.app === null ? null : snakeCase(row.app),
       description: row.description,
       tags: JSON.parse(row.tags_json) as string[],
       logQuery: row.log_query,
@@ -299,17 +329,16 @@ export class ResourcesService {
             status: this.agentStatus(row),
             platform: row.agent_platform,
             version: row.agent_version,
-            lastSeenAt: row.agent_last_seen_at,
+            lastSeenAt: isoTimestampOrNull(row.agent_last_seen_at),
           }
         : null,
       status,
       problems,
       checksPassing: row.checks_passing,
       checksTotal: row.checks_total,
-      lastCheckedAt: row.last_checked_at,
+      lastCheckedAt: isoTimestampOrNull(row.last_checked_at),
       inMaintenance: await this.maintenance.isResourceActive(row.id),
-      imageUpdatedAt: row.image_updated_at,
-      createdAt: row.created_at,
+      imageUpdatedAt: isoTimestampOrNull(row.image_updated_at),
     };
   }
 

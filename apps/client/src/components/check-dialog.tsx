@@ -3,7 +3,6 @@ import {
   checkTypes,
   type CheckExecution,
   type CheckType,
-  type ResourceSummary,
 } from "@mimorii/contracts";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -38,7 +37,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
 import { Field, FieldError, FieldLabel } from "./ui/field";
 import { Input, PasswordInput, Select } from "./ui/input";
-import type { Check, CheckConfig } from "../api/client";
+import type { Check, CheckConfig, Resource } from "../api/client";
 
 export interface CheckPayload {
   resourceId: string;
@@ -57,13 +56,13 @@ export interface CheckPayload {
 interface CheckDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  resources: ResourceSummary[];
+  resources: Resource[];
   initial?: Check | null;
   defaultResourceId?: string;
   onSubmit: (payload: CheckPayload) => Promise<void>;
 }
 
-function localFieldsForResource(fields: CheckFields, resource: ResourceSummary): CheckFields {
+function localFieldsForResource(fields: CheckFields, resource: Resource): CheckFields {
   const windows = resource.agent?.platform?.toLowerCase().includes("windows") === true;
   return {
     ...fields,

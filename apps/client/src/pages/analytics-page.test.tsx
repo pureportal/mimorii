@@ -1,10 +1,11 @@
-import type { AnalyticsReport, ResourceSummary } from "@mimorii/contracts";
+import type { AnalyticsReport } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsPage } from "./analytics-page";
-import type { Check } from "../api/client";
+import type { Check, Resource } from "../api/client";
 import { checksPath, page, testCheck } from "../test/checks";
+import { resourcesPath, testResource } from "../test/resources";
 
 const { apiMock, v1Mock, useAuthMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
@@ -54,10 +55,10 @@ describe("AnalyticsPage", () => {
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
     v1Mock.mockImplementation((method: string, path: string) => {
       if (path === checksPath()) return page(checks);
+      if (path === resourcesPath) return page(resources);
       throw new Error(`Unexpected API request: ${method} ${path}`);
     });
     apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/resources") return Promise.resolve(resources);
       if (path.startsWith("/teams/team-1/analytics/report?")) return Promise.resolve(report);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });
@@ -116,26 +117,13 @@ function renderPage() {
   );
 }
 
-function resource(id: string, name: string): ResourceSummary {
-  return {
-    id,
-    teamId: "team-1",
-    name,
-    kind: "service",
-    app: null,
-    description: null,
-    tags: [],
-    logQuery: null,
-    problems: [],
-    agent: null,
+function resource(id: string, title: string): Resource {
+  return testResource(id, title, {
     status: "okay",
     checksPassing: 1,
     checksTotal: 1,
     lastCheckedAt: "2026-08-28T12:00:00.000Z",
-    inMaintenance: false,
-    imageUpdatedAt: null,
-    createdAt: "2026-08-01T12:00:00.000Z",
-  };
+  });
 }
 
 function check(id: string, resourceId: string): Check {

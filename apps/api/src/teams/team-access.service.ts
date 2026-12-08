@@ -11,6 +11,8 @@ const OWNED_TABLES = {
   objective: "service_level_objectives",
   check: "checks",
   heartbeat: "heartbeat_monitors",
+  resource: "resources",
+  resource_alert: "resource_alert_rules",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

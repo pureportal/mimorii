@@ -156,7 +156,9 @@ export function registerMcpTools(
       annotations: readOnlyAnnotations,
     },
     ({ teamId, offset, limit }) =>
-      executeTool(async () => page(await services.resources.list(userId, teamId), offset, limit))
+      executeTool(async () =>
+        page(await services.resources.list(userId, teamId, { limit: 2_000 }), offset, limit)
+      )
   );
 
   server.registerTool(
@@ -202,7 +204,7 @@ export function registerMcpTools(
     ({ teamId, resourceId, name, kind, description, tags, logQuery }) =>
       executeMutation(scopes, () =>
         services.resources.update(userId, teamId, resourceId, {
-          name,
+          title: name,
           kind,
           description,
           tags,

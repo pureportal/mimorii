@@ -1,19 +1,20 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { describe, expect, it } from "vitest";
 import { resourceOptionLabels, resourceTypeLabel } from "./resource-option-labels";
+import type { Resource } from "../api/client";
+import { testResource } from "../test/resources";
 
 describe("resourceTypeLabel", () => {
   it("names connected apps by their app type", () => {
-    const lifie = { ...createResource({ id: "app-1", name: "Family" }), app: "lifie" as const };
+    const lifie = { ...createResource({ id: "app-1", title: "Family" }), app: "lifie" as const };
 
     expect(resourceTypeLabel(lifie)).toBe("Lifie");
-    expect(resourceTypeLabel(createResource({ id: "host-1", name: "Database" }))).toBe("Host");
+    expect(resourceTypeLabel(createResource({ id: "host-1", title: "Database" }))).toBe("Host");
   });
 });
 
 describe("resourceOptionLabels", () => {
   it("keeps unique resource names concise", () => {
-    const resource = createResource({ id: "host-1", name: "Database" });
+    const resource = createResource({ id: "host-1", title: "Database" });
 
     expect(resourceOptionLabels([resource]).get(resource.id)).toBe("Database");
   });
@@ -21,12 +22,12 @@ describe("resourceOptionLabels", () => {
   it("uses the platform to distinguish resources with the same name", () => {
     const linux = createResource({
       id: "host-1",
-      name: "Application server",
+      title: "Application server",
       agent: { platform: "Linux" },
     });
     const windows = createResource({
       id: "host-2",
-      name: "Application server",
+      title: "Application server",
       agent: { platform: "Windows 11" },
     });
 
@@ -39,12 +40,12 @@ describe("resourceOptionLabels", () => {
   it("numbers otherwise identical choices in creation order", () => {
     const newer = createResource({
       id: "host-2",
-      name: "Archive server",
+      title: "Archive server",
       createdAt: "2026-08-26T12:00:00.000Z",
     });
     const older = createResource({
       id: "host-1",
-      name: "Archive server",
+      title: "Archive server",
       createdAt: "2026-08-25T12:00:00.000Z",
     });
 
@@ -56,21 +57,13 @@ describe("resourceOptionLabels", () => {
 });
 
 function createResource(
-  overrides: Pick<ResourceSummary, "id" | "name"> & {
+  overrides: Pick<Resource, "id" | "title"> & {
     agent?: { platform: string };
     createdAt?: string;
   }
-): ResourceSummary {
-  return {
-    id: overrides.id,
-    teamId: "team-1",
-    name: overrides.name,
+): Resource {
+  return testResource(overrides.id, overrides.title, {
     kind: "host",
-    app: null,
-    description: null,
-    tags: [],
-    logQuery: null,
-    problems: [],
     agent: overrides.agent
       ? {
           id: `agent-${overrides.id}`,
@@ -81,12 +74,8 @@ function createResource(
           lastSeenAt: null,
         }
       : null,
-    status: "up",
     checksPassing: 1,
     checksTotal: 1,
-    lastCheckedAt: null,
-    inMaintenance: false,
-    imageUpdatedAt: null,
     createdAt: overrides.createdAt ?? "2026-08-25T12:00:00.000Z",
-  };
+  });
 }

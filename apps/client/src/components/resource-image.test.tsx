@@ -1,31 +1,15 @@
-import type { ResourceSummary } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiBlob } from "../lib/api";
 import { ResourceImage } from "./resource-image";
+import { testResource } from "../test/resources";
 
 vi.mock("../lib/api", () => ({ apiBlob: vi.fn() }));
 
-const resource: ResourceSummary = {
-  id: "resource-1",
-  teamId: "team-1",
-  name: "Website",
-  kind: "service",
-  app: null,
-  description: null,
-  tags: [],
-  logQuery: null,
-  problems: [],
-  agent: null,
-  status: "okay",
-  checksPassing: 1,
-  checksTotal: 1,
-  lastCheckedAt: null,
-  inMaintenance: false,
+const resource = testResource("resource-1", "Website", {
   imageUpdatedAt: "2026-08-21T12:00:00.000Z",
-  createdAt: "2026-08-21T10:00:00.000Z",
-};
+});
 
 describe("resource image", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -50,7 +34,7 @@ describe("resource image", () => {
     await waitFor(() =>
       expect(view.container.querySelector("img")).toHaveAttribute("src", "blob:resource-image")
     );
-    expect(apiBlob).toHaveBeenCalledWith("/teams/team-1/resources/resource-1/image");
+    expect(apiBlob).toHaveBeenCalledWith("/v1/resources/resource-1/image");
     view.unmount();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:resource-image");
   });
