@@ -15,7 +15,11 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.5", features = [] }
 
 [features]
-client-app = ["dep:tauri-plugin-push", "dep:pureportal-billing", "dep:tauri-plugin-pureportal-play-billing"]
+client-app = [
+  "dep:tauri-plugin-push",
+  "dep:pureportal-billing",
+  "dep:tauri-plugin-pureportal-play-billing",
+]
 mobile-agent = ["dep:tauri-plugin-agent-mobile", "dep:tauri-plugin-barcode-scanner"]
 
 [dependencies]

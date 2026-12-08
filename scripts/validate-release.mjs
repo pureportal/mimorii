@@ -284,13 +284,11 @@ if (
   !clientCargo.includes(
     'tauri-plugin-agent-mobile = { path = "../../agent-mobile", optional = true }'
   ) ||
-  !clientCargo.includes(
-    'mobile-agent = ["dep:tauri-plugin-agent-mobile", "dep:tauri-plugin-barcode-scanner"]'
-  ) ||
+  cargoFeature(clientCargo, "mobile-agent") !==
+    "dep:tauri-plugin-agent-mobile,dep:tauri-plugin-barcode-scanner" ||
   !clientCargo.includes('tauri-plugin-barcode-scanner = { version = "2.4", optional = true }') ||
-  !clientCargo.includes(
-    'client-app = ["dep:tauri-plugin-push", "dep:pureportal-billing", "dep:tauri-plugin-pureportal-play-billing"]'
-  ) ||
+  cargoFeature(clientCargo, "client-app") !==
+    "dep:tauri-plugin-push,dep:pureportal-billing,dep:tauri-plugin-pureportal-play-billing" ||
   !clientCargo.includes('tauri-plugin-push = { path = "plugins/push", optional = true }')
 ) {
   throw new Error("Android Client and Agent native plugins must use separate Cargo features");
@@ -453,6 +451,11 @@ function cargoPackageValue(manifest, name) {
   const value = packageSection.match(new RegExp(`^${name}\\s*=\\s*"([^"]+)"`, "m"))?.[1];
   if (!value) throw new Error(`Cargo package field is missing: ${name}`);
   return value;
+}
+
+function cargoFeature(manifest, name) {
+  const match = manifest.match(new RegExp(`^${name}\\s*=\\s*\\[([^\\]]*)\\]`, "m"));
+  return match ? [...match[1].matchAll(/"([^"]+)"/g)].map((entry) => entry[1]).join(",") : null;
 }
 
 function cargoLockPackageVersion(lockFile, packageName) {
