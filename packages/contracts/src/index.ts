@@ -2,6 +2,7 @@ import type { AppKind } from "./apps.js";
 
 export * from "./account.js";
 export * from "./apps.js";
+export * from "./billing.js";
 export * from "./log-query.js";
 export * from "./logs.js";
 export * from "./password-reset.js";
@@ -50,6 +51,7 @@ export const appRoutes = {
   team: "/app/team",
   auditLog: "/app/team/audit-log",
   account: "/app/account",
+  plan: "/app/settings/plan",
   platform: "/app/platform",
   platformUsers: "/app/platform/users",
   platformTeams: "/app/platform/teams",

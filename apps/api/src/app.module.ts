@@ -9,6 +9,7 @@ import { AnalyticsModule } from "./analytics/analytics.module.js";
 import { AppIntegrationsModule } from "./app-integrations/app-integrations.module.js";
 import { AuditModule } from "./audit/audit.module.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { BillingModule } from "./billing/billing.module.js";
 import { ChecksModule } from "./checks/checks.module.js";
 import { CommonModule } from "./common/common.module.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -38,6 +39,7 @@ import { TrafficModule } from "./traffic/traffic.module.js";
     DatabaseModule,
     CommonModule,
     PlatformSettingsModule,
+    BillingModule,
     ThrottlerModule.forRoot({
       skipIf: () => process.env.NODE_ENV === "test",
       throttlers: [
