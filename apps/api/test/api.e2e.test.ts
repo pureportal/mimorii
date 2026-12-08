@@ -14,7 +14,12 @@ import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { HeartbeatsService } from "../src/heartbeats/heartbeats.service.js";
 import { LogSettingsService } from "../src/logs/log-settings.service.js";
 import { NotificationsService } from "../src/notifications/notifications.service.js";
-import { enrollAuthenticator, registerAccount, signIn } from "./fixtures/two-factor.js";
+import {
+  enrollAuthenticator,
+  registerAccount,
+  signIn,
+  clientAddress,
+} from "./fixtures/two-factor.js";
 
 interface Registration {
   accessToken: string;
@@ -22,7 +27,7 @@ interface Registration {
   refreshToken: string;
   refreshExpiresAt: string;
   user: { id: string; email: string; name: string };
-  teams: Array<{ id: string; name: string; role: string }>;
+  teams: Array<{ id: string; title: string; role: string }>;
 }
 
 function mcpRequest(method: string, parameters: Record<string, unknown>, name?: string) {
@@ -225,13 +230,14 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
   it("registers, signs in, updates a user, and accepts a team invitation", async () => {
     await request(app.getHttpServer())
-      .post("/api/auth/register")
+      .post("/api/v1/users")
+      .set("x-forwarded-for", clientAddress())
       .send({
         name: "Terms Required",
         email: "terms-required@example.com",
         password: "SecurePassword123",
       })
-      .expect(400);
+      .expect(422);
 
     const owner = await register(seededUser.email, "Owner");
     const termsAcceptance = await app.get(DatabaseService).get<{
@@ -252,7 +258,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(login.accessToken).toBeTypeOf("string");
 
     await request(app.getHttpServer())
-      .patch("/api/auth/profile")
+      .patch("/api/v1/me")
       .set("authorization", `Bearer ${owner.accessToken}`)
       .send({ name: "Mimorii Owner" })
       .expect(200)
@@ -306,7 +312,8 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     );
 
     const renewed = await request(app.getHttpServer())
-      .post("/api/auth/refresh")
+      .post("/api/v1/sessions/refresh")
+      .set("x-forwarded-for", clientAddress())
       .send({ refreshToken: account.refreshToken })
       .expect(200);
     expect(renewed.headers["cache-control"]).toContain("no-store");
@@ -318,20 +325,22 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(renewed.body.accessToken).not.toBe(account.accessToken);
 
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${renewed.body.accessToken}`)
       .expect(200);
 
     await request(app.getHttpServer())
-      .post("/api/auth/logout")
+      .post("/api/v1/sessions/revoke")
+      .set("x-forwarded-for", clientAddress())
       .send({ refreshToken: account.refreshToken })
-      .expect(204);
+      .expect(200);
     await request(app.getHttpServer())
-      .post("/api/auth/refresh")
+      .post("/api/v1/sessions/refresh")
+      .set("x-forwarded-for", clientAddress())
       .send({ refreshToken: account.refreshToken })
       .expect(401);
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${renewed.body.accessToken}`)
       .expect(401);
   });
@@ -345,30 +354,34 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(account.user).toMatchObject({ acknowledgedTourIds: [] });
 
     const overview = await request(app.getHttpServer())
-      .put("/api/auth/profile/tour-acknowledgements/overview")
+      .post("/api/v1/tour-acknowledgements")
       .set("authorization", authorization)
+      .send({ tourId: "overview" })
       .expect(200);
     expect(overview.body.acknowledgedTourIds).toEqual(["overview"]);
 
     await request(app.getHttpServer())
-      .put("/api/auth/profile/tour-acknowledgements/overview")
+      .post("/api/v1/tour-acknowledgements")
       .set("authorization", authorization)
+      .send({ tourId: "overview" })
       .expect(200)
       .expect(({ body }) => expect(body.acknowledgedTourIds).toEqual(["overview"]));
 
     await request(app.getHttpServer())
-      .put("/api/auth/profile/tour-acknowledgements/checks")
+      .post("/api/v1/tour-acknowledgements")
       .set("authorization", authorization)
+      .send({ tourId: "checks" })
       .expect(200)
       .expect(({ body }) => expect(body.acknowledgedTourIds).toEqual(["overview", "checks"]));
 
     await request(app.getHttpServer())
-      .put("/api/auth/profile/tour-acknowledgements/Invalid tour")
+      .post("/api/v1/tour-acknowledgements")
       .set("authorization", authorization)
-      .expect(400);
+      .send({ tourId: "Invalid tour" })
+      .expect(422);
 
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => expect(body.user.acknowledgedTourIds).toEqual(["overview", "checks"]));
@@ -388,13 +401,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
   it("allows client applications to save tour progress through CORS", async () => {
     const preflight = await request(app.getHttpServer())
-      .options("/api/auth/profile/tour-acknowledgements/overview")
+      .options("/api/v1/tour-acknowledgements")
       .set("origin", "http://localhost:5180")
-      .set("access-control-request-method", "PUT")
+      .set("access-control-request-method", "POST")
       .set("access-control-request-headers", "authorization")
       .expect(204);
 
-    expect(preflight.headers["access-control-allow-methods"]).toContain("PUT");
+    expect(preflight.headers["access-control-allow-methods"]).toContain("POST");
   });
 
   it("runs direct checks and persists availability history", async () => {
@@ -1964,7 +1977,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     ]);
     const firstTeam = firstAccount.teams[0]!;
     const secondTeam = secondAccount.teams[0]!;
-    expect(firstTeam.name).toBe(secondTeam.name);
+    expect(firstTeam.title).toBe(secondTeam.title);
     expect(firstTeam.id).not.toBe(secondTeam.id);
     expect(firstTeam).not.toHaveProperty("slug");
     expect(secondTeam).not.toHaveProperty("slug");
@@ -2591,7 +2604,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       apiToken: {
         name: "Deployment automation",
         access: "write",
-        teams: [{ id: teamId, name: account.teams[0]!.name, role: "member" }],
+        teams: [{ id: teamId, name: account.teams[0]!.title, role: "member" }],
         expiresAt: expect.any(String),
       },
       token: expect.stringMatching(/^mim_pat_/),
@@ -2651,9 +2664,9 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ title: "Renamed by token" })
       .expect(401);
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", apiAuthorization)
-      .expect(403);
+      .expect(401);
     await request(app.getHttpServer())
       .post("/api/auth/api-tokens")
       .set("authorization", apiAuthorization)
@@ -2700,10 +2713,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(401);
 
     await request(app.getHttpServer())
-      .post("/api/auth/password")
+      .post("/api/v1/password-changes")
       .set("authorization", authorization)
       .send({ currentPassword: "SecurePassword123", newPassword: "AnotherSecurePassword456" })
-      .expect(204);
+      .expect(200);
     await request(app.getHttpServer())
       .get(`/api/teams/${teamId}/logs/searches`)
       .set("authorization", readOnlyAuthorization)
@@ -2852,7 +2865,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
           expect(JSON.parse(body.result.content[0].text)).toMatchObject({ resources: 1 })
         );
       await request(app.getHttpServer())
-        .get("/api/auth/me")
+        .get("/api/v1/me")
         .set("authorization", `Bearer ${readTokens.body.access_token}`)
         .expect(401);
       await callMcp(
@@ -3020,7 +3033,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", authorization)
       .expect(204);
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => expect(body.teams).toEqual([]));
@@ -3040,29 +3053,36 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       acceptedTerms: true,
     };
     const duplicateResponses = await Promise.all([
-      request(app.getHttpServer()).post("/api/auth/register").send(registration),
-      request(app.getHttpServer()).post("/api/auth/register").send(registration),
+      request(app.getHttpServer())
+        .post("/api/v1/users")
+        .set("x-forwarded-for", clientAddress())
+        .send(registration),
+      request(app.getHttpServer())
+        .post("/api/v1/users")
+        .set("x-forwarded-for", clientAddress())
+        .send(registration),
     ]);
     expect(duplicateResponses.map((response) => response.status).toSorted((a, b) => a - b)).toEqual(
-      [201, 409]
+      [200, 409]
     );
 
     const sameNameEmails = [`slug-a-${suffix}@example.com`, `slug-b-${suffix}@example.com`];
     const sameNameResponses = await Promise.all(
       sameNameEmails.map((email) =>
         request(app.getHttpServer())
-          .post("/api/auth/register")
+          .post("/api/v1/users")
+          .set("x-forwarded-for", clientAddress())
           .send({ ...registration, email })
       )
     );
-    expect(sameNameResponses.map((response) => response.status)).toEqual([201, 201]);
+    expect(sameNameResponses.map((response) => response.status)).toEqual([200, 200]);
     const [firstSameName, secondSameName] = await Promise.all(
       sameNameResponses.map(
         async (response, index) =>
           (await enrollAuthenticator(app, response.body, sameNameEmails[index]!)).session
       )
     );
-    expect(firstSameName!.teams[0]!.name).toBe(secondSameName!.teams[0]!.name);
+    expect(firstSameName!.teams[0]!.title).toBe(secondSameName!.teams[0]!.title);
     expect(firstSameName!.teams[0]!.id).not.toBe(secondSameName!.teams[0]!.id);
   });
 
@@ -3159,15 +3179,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200)
       .expect(({ body }) => expect(body.disabledAt).toEqual(expect.any(String)));
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${ordinary.accessToken}`)
       .expect(401);
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${ordinaryPersonalToken.body.token}`)
       .expect(401);
     await request(app.getHttpServer())
-      .post("/api/auth/login")
+      .post("/api/v1/sessions")
+      .set("x-forwarded-for", clientAddress())
       .send({ email: ordinaryEmail, password: "SecurePassword123" })
       .expect(401);
 
@@ -3207,7 +3228,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", adminAuthorization)
       .expect(204);
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${ordinaryLogin.accessToken}`)
       .expect(401);
     await request(app.getHttpServer())
@@ -3243,7 +3264,8 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         })
         .expect(409);
       await request(app.getHttpServer())
-        .post("/api/auth/register")
+        .post("/api/v1/users")
+        .set("x-forwarded-for", clientAddress())
         .send({
           name: "Closed registration",
           email: `closed-${suffix}@example.com`,

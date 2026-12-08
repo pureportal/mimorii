@@ -1,4 +1,4 @@
-import type { AuthSession } from "@mimorii/contracts";
+import type { AuthSession } from "../api/client";
 import { getAuthSession, isAuthSession, storeAuthSession } from "./auth-session";
 import { applicationRuntime, type ApplicationRuntime } from "./runtime";
 
@@ -76,7 +76,7 @@ export async function apiBlob(path: string, options: RequestInit = {}): Promise<
 }
 
 export async function revokeAuthSession(refreshToken: string): Promise<void> {
-  const response = await fetch(`${getServerUrl()}/auth/logout`, {
+  const response = await fetch(`${getServerUrl()}/v1/sessions/revoke`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ refreshToken }),
@@ -165,7 +165,7 @@ async function refreshAuthSession(): Promise<AuthSession> {
 }
 
 async function exchangeRefreshToken(refreshToken: string): Promise<AuthSession> {
-  const response = await fetch(`${getServerUrl()}/auth/refresh`, {
+  const response = await fetch(`${getServerUrl()}/v1/sessions/refresh`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ refreshToken }),

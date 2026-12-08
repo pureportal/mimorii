@@ -1,4 +1,4 @@
-import type { TeamSummary } from "@mimorii/contracts";
+import type { Team } from "../api/client";
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -11,11 +11,11 @@ export function TeamLogo({
   className,
   iconClassName,
 }: {
-  team: Pick<TeamSummary, "id" | "name" | "logoUpdatedAt">;
+  team: Pick<Team, "id" | "title" | "logoUpdatedAt">;
   className?: string;
   iconClassName?: string;
 }) {
-  const initials = formatInitials(team.name);
+  const initials = formatInitials(team.title);
 
   return (
     <span

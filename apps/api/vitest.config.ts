@@ -3,6 +3,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    env: { MIMORII_TRUST_PROXY: "loopback" },
     exclude: [...configDefaults.exclude, "dist/**"],
     fileParallelism: false,
     hookTimeout: 20_000,

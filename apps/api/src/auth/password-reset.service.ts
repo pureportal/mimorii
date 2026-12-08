@@ -1,4 +1,4 @@
-import type { AdminPasswordReset, PasswordResetInspection } from "@mimorii/contracts";
+import type { AdminPasswordReset } from "@mimorii/contracts";
 import {
   BadRequestException,
   ForbiddenException,
@@ -75,7 +75,9 @@ export class PasswordResetService {
     });
   }
 
-  async inspect(token: string): Promise<PasswordResetInspection> {
+  async inspect(
+    token: string
+  ): Promise<{ email: string; twoFactorRequired: boolean; expiresAt: string }> {
     const row = await this.tokenRow(token, false);
     if (!usable(row)) throw new GoneException(expiredMessage);
     return {

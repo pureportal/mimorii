@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
 import { PlatformSettingsModule } from "../platform-settings/platform-settings.module.js";
+import { AccountRouter } from "./account.router.js";
 import { AccountService } from "./account.service.js";
 import { ApiTokenScopeInterceptor } from "./api-token-scope.interceptor.js";
 import { ApiTokensService } from "./api-tokens.service.js";
@@ -17,7 +18,6 @@ import { OAuthService } from "./oauth.service.js";
 import { PasswordResetService } from "./password-reset.service.js";
 import { SessionService } from "./session.service.js";
 import { TwoFactorSettingsService } from "./two-factor-settings.service.js";
-import { TwoFactorController } from "./two-factor.controller.js";
 import { TwoFactorService } from "./two-factor.service.js";
 
 @Module({
@@ -29,8 +29,9 @@ import { TwoFactorService } from "./two-factor.service.js";
       verifyOptions: { issuer: "mimorii", audience: "mimorii-web", algorithms: ["HS256"] },
     }),
   ],
-  controllers: [AuthController, OAuthController, TwoFactorController],
+  controllers: [AuthController, OAuthController],
   providers: [
+    AccountRouter,
     AccountService,
     AuthService,
     AuthGuard,
@@ -46,6 +47,7 @@ import { TwoFactorService } from "./two-factor.service.js";
     { provide: APP_INTERCEPTOR, useClass: ApiTokenScopeInterceptor },
   ],
   exports: [
+    AccountRouter,
     AuthService,
     AuthGuard,
     OptionalAuthGuard,

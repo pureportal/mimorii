@@ -101,11 +101,11 @@ function ApiTokenForm({ onCreated }: { onCreated: (token: CreatedApiToken) => vo
                     }
                     className="size-4 shrink-0 accent-violet-strong"
                   />
-                  <span className="truncate">{team.name}</span>
+                  <span className="truncate">{team.title}</span>
                 </label>
                 {role ? (
                   <Select
-                    aria-label={`${team.name} role`}
+                    aria-label={`${team.title} role`}
                     value={role}
                     onChange={(event) => selectTeam(team.id, event.target.value as TeamRole)}
                     className="w-32"

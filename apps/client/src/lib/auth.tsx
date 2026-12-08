@@ -1,4 +1,4 @@
-import type { AuthSession, SignInChallenge, TeamSummary, UserSummary } from "@mimorii/contracts";
+import type { AuthSession, SignInChallenge, Team, User } from "../api/client";
 import {
   createContext,
   useCallback,
@@ -24,7 +24,7 @@ const TEAM_KEY = "mimorii.team";
 interface AuthContextValue {
   session: AuthSession | null;
   profileReady: boolean;
-  activeTeam: TeamSummary | null;
+  activeTeam: Team | null;
   setActiveTeamId: (id: string) => void;
   login: (email: string, password: string) => Promise<SignInChallenge>;
   register: (
@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfileStatus("ready");
       return;
     }
-    const identity = await api<{ user: UserSummary; teams: TeamSummary[] }>("/auth/me");
+    const identity = await api<{ user: User; teams: Team[] }>("/v1/me");
     const currentSession = getAuthSession();
     if (!currentSession || currentSession.user.id !== requestedSession.user.id) return;
     const next = { ...currentSession, ...identity };
@@ -108,10 +108,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const acknowledgeTour = useCallback(
     async (tourId: string) => {
       if (!getAuthSession()) return;
-      const user = await api<UserSummary>(
-        `/auth/profile/tour-acknowledgements/${encodeURIComponent(tourId)}`,
-        { method: "PUT" }
-      );
+      const user = await api<User>("/v1/tour-acknowledgements", {
+        method: "POST",
+        ...jsonBody({ tourId }),
+      });
       const activeSession = getAuthSession();
       if (!activeSession || activeSession.user.id !== user.id) return;
       storeSession({ ...activeSession, user });
@@ -149,9 +149,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setActiveTeamIdState(id);
       },
       login: (email, password) =>
-        api<SignInChallenge>("/auth/login", { method: "POST", ...jsonBody({ email, password }) }),
+        api<SignInChallenge>("/v1/sessions", { method: "POST", ...jsonBody({ email, password }) }),
       register: async (name, email, password, acceptedTerms) => {
-        const challenge = await api<SignInChallenge>("/auth/register", {
+        const challenge = await api<SignInChallenge>("/v1/users", {
           method: "POST",
           ...jsonBody({ name, email, password, acceptedTerms }),
         });

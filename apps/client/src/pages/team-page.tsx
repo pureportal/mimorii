@@ -138,7 +138,7 @@ function TeamDetailsPage() {
         className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
       >
         <div>
-          <h2 className="font-display text-2xl font-black tracking-tight">{activeTeam?.name}</h2>
+          <h2 className="font-display text-2xl font-black tracking-tight">{activeTeam?.title}</h2>
           <p className="mt-1 text-sm text-muted">
             {formatCount(members.data?.length ?? 0, "member")}
           </p>
@@ -364,11 +364,11 @@ function TeamDetailsPage() {
       />
       <CreateTeamDialog open={teamOpen} onOpenChange={setTeamOpen} onCreated={refreshIdentity} />
       <ManageTeamDialog
-        key={`${teamId}-${activeTeam!.name}-${activeTeam!.logoUpdatedAt ?? "no-logo"}`}
+        key={`${teamId}-${activeTeam!.title}-${activeTeam!.logoUpdatedAt ?? "no-logo"}`}
         open={manageOpen}
         onOpenChange={setManageOpen}
         teamId={teamId}
-        name={activeTeam!.name}
+        name={activeTeam!.title}
         logoUpdatedAt={activeTeam!.logoUpdatedAt ?? null}
         canDelete={activeTeam!.role === "owner"}
         onChanged={refreshIdentity}
@@ -380,7 +380,7 @@ function TeamDetailsPage() {
         }}
         title={
           confirmation?.action === "remove-member"
-            ? `Remove ${confirmation.member.name} from ${activeTeam!.name}?`
+            ? `Remove ${confirmation.member.name} from ${activeTeam!.title}?`
             : `Revoke the invitation for ${confirmation?.invitation.email ?? "this address"}?`
         }
         confirmLabel={
@@ -683,7 +683,7 @@ function ManageTeamDialog({
               />
             </Field>
             <TeamLogoField
-              team={{ id: teamId, name, logoUpdatedAt }}
+              team={{ id: teamId, title: name, logoUpdatedAt }}
               name={name}
               file={logo}
               disabled={busy}

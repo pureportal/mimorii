@@ -31,7 +31,7 @@ export function SettingsPage() {
     event.preventDefault();
     setProfileError("");
     try {
-      await api("/auth/profile", { method: "PATCH", ...jsonBody({ name }) });
+      await api("/v1/me", { method: "PATCH", ...jsonBody({ name }) });
       await refreshIdentity();
       toast.success("Profile updated");
     } catch (error) {
@@ -43,7 +43,7 @@ export function SettingsPage() {
     event.preventDefault();
     setPasswordError("");
     try {
-      await api("/auth/password", {
+      await api("/v1/password-changes", {
         method: "POST",
         ...jsonBody({ currentPassword, newPassword }),
       });

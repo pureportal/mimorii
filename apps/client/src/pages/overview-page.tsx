@@ -97,7 +97,7 @@ export function OverviewPage() {
                     : `${data.pending} monitor${data.pending === 1 ? " is" : "s are"} awaiting results`}
             </h2>
           </div>
-          <p className="mt-1 text-xs text-muted">{activeTeam?.name}</p>
+          <p className="mt-1 text-xs text-muted">{activeTeam?.title}</p>
         </div>
         <Button asChild variant="coral" size="sm" className="self-start sm:self-auto">
           <Link to={appRoutes.newResource}>

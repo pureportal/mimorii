@@ -1,11 +1,11 @@
 import type { INestApplication } from "@nestjs/common";
-import type { PersonalDataExport } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
+import type { PersonalDataExport } from "../src/auth/account.service.js";
 import { DatabaseService } from "../src/database/database.service.js";
-import { registerAccount } from "./fixtures/two-factor.js";
+import { registerAccount, clientAddress } from "./fixtures/two-factor.js";
 
 const databaseConfigured = [
   "MIMORII_DB_HOST",
@@ -57,17 +57,17 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
       .expect(201);
 
     const exported = await request(server)
-      .get("/api/auth/account/export")
+      .get("/api/v1/personal-data-exports")
       .set("authorization", ownerAuthorization)
       .expect(200);
     expect(exported.headers["content-disposition"]).toContain("mimorii-personal-data.json");
-    const data = exported.body as PersonalDataExport;
+    const data = JSON.parse(exported.text) as PersonalDataExport;
     expect(data.profile).toMatchObject({ name: "Account Owner", email: ownerEmail });
     expect(data.teams.map((team) => team.role)).toEqual(["owner", "owner"]);
     expect(JSON.stringify(data)).not.toContain("password");
 
     await request(server)
-      .delete("/api/auth/account")
+      .delete("/api/v1/me")
       .set("authorization", ownerAuthorization)
       .send({ password: "WrongPassword123" })
       .expect(401);
@@ -79,11 +79,11 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
       new Date().toISOString()
     );
     const refused = await request(server)
-      .delete("/api/auth/account")
+      .delete("/api/v1/me")
       .set("authorization", ownerAuthorization)
       .send({ password: "SecurePassword123" })
       .expect(409);
-    expect(refused.body.message).toContain("Make another member an owner");
+    expect(refused.body.detail).toContain("Make another member an owner");
 
     await database.run(
       "UPDATE team_members SET role = 'owner' WHERE team_id = ? AND user_id = ?",
@@ -91,7 +91,7 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
       colleague.user.id
     );
     await request(server)
-      .delete("/api/auth/account")
+      .delete("/api/v1/me")
       .set("authorization", ownerAuthorization)
       .send({ password: "SecurePassword123" })
       .expect(204);
@@ -107,7 +107,8 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
       )
     ).toEqual({ created_by: null });
     await request(server)
-      .post("/api/auth/login")
+      .post("/api/v1/sessions")
+      .set("x-forwarded-for", clientAddress())
       .send({ email: ownerEmail, password: "SecurePassword123" })
       .expect(401);
   });

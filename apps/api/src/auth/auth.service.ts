@@ -4,39 +4,35 @@ import {
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
-import {
-  termsVersion,
-  type AuthSession,
-  type SignInChallenge,
-  type TeamSummary,
-  type TwoFactorEnrollment,
-  type UserSummary,
-} from "@mimorii/contracts";
+import { termsVersion } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { hashPassword, verifyPassword } from "../common/crypto.js";
+import { isoTimestamp } from "../common/entity-links.js";
 import type { AuthenticatedUser, UserRow } from "../common/rows.js";
+import type { AuthSession, SignInChallenge, User } from "../contract/account.js";
+import type { Team } from "../contract/teams.js";
 import { DatabaseService } from "../database/database.service.js";
 import { createDefaultNotificationPolicy } from "../notifications/default-notification-policy.js";
 import { PlatformSettingsService } from "../platform-settings/platform-settings.service.js";
-import type { ChangePasswordDto, LoginDto, RegisterDto, UpdateProfileDto } from "./auth.dto.js";
 import { SessionService } from "./session.service.js";
-import type { TwoFactorChallengeDto } from "./two-factor.dto.js";
-import { TwoFactorService } from "./two-factor.service.js";
-
-interface TeamRow {
-  id: string;
-  name: string;
-  role: TeamSummary["role"];
-  logo_updated_at: string | null;
-  logs_enabled: boolean;
-  created_at: string;
-}
+import { TEAM_QUERY, toApiTeam, type TeamRow } from "../teams/team-rows.js";
+import { TwoFactorService, type TwoFactorChallenge } from "./two-factor.service.js";
 
 interface UserProfileRow {
+  id: string;
+  email: string;
+  name: string;
+  is_global_admin: boolean;
   created_at: string;
   acknowledged_tour_ids: string;
+}
+
+interface RegistrationInput {
+  name: string;
+  email: string;
+  password: string;
 }
 
 @Injectable()
@@ -52,7 +48,7 @@ export class AuthService {
     private readonly billing: BillingService
   ) {}
 
-  async register(input: RegisterDto): Promise<SignInChallenge> {
+  async register(input: RegistrationInput): Promise<SignInChallenge> {
     if (!(await this.settings.registrationEnabled())) {
       throw new ForbiddenException("Registration is closed");
     }
@@ -116,7 +112,7 @@ export class AuthService {
     return this.twoFactor.createSignInChallenge({ id: userId, email, tokenVersion: 0 });
   }
 
-  async login(input: LoginDto): Promise<SignInChallenge> {
+  async login(input: { email: string; password: string }): Promise<SignInChallenge> {
     const email = input.email.trim().toLowerCase();
     const user = await this.database.get<UserRow>("SELECT * FROM users WHERE email = ?", email);
     const passwordMatches = await verifyPassword(
@@ -133,17 +129,19 @@ export class AuthService {
     });
   }
 
-  async verifyTwoFactor(input: TwoFactorChallengeDto): Promise<AuthSession> {
+  async verifyTwoFactor(input: TwoFactorChallenge): Promise<AuthSession> {
     return this.signIn(await this.twoFactor.verifySignIn(input.challengeToken, input.code));
   }
 
-  async enrollTwoFactor(input: TwoFactorChallengeDto): Promise<TwoFactorEnrollment> {
+  async enrollTwoFactor(
+    input: TwoFactorChallenge
+  ): Promise<{ session: AuthSession; recoveryCodes: string[] }> {
     const { user, recoveryCodes } = await this.twoFactor.enroll(input.challengeToken, input.code);
     return { session: await this.signIn(user), recoveryCodes };
   }
 
-  async current(user: AuthenticatedUser): Promise<{ user: UserSummary; teams: TeamSummary[] }> {
-    return { user: await this.userSummary(user), teams: await this.listTeams(user.id) };
+  async current(userId: string): Promise<{ user: User; teams: Team[] }> {
+    return { user: await this.userSummary(userId), teams: await this.listTeams(userId) };
   }
 
   async refreshSession(refreshToken: string): Promise<AuthSession> {
@@ -155,25 +153,25 @@ export class AuthService {
     await this.sessions.revoke(refreshToken);
   }
 
-  async updateProfile(user: AuthenticatedUser, input: UpdateProfileDto): Promise<UserSummary> {
+  async updateProfile(userId: string, input: { name: string }): Promise<User> {
     const name = input.name.trim();
     const updatedAt = new Date().toISOString();
     await this.database.run(
       "UPDATE users SET name = ?, updated_at = ? WHERE id = ?",
       name,
       updatedAt,
-      user.id
+      userId
     );
     await this.audit.record({
-      userId: user.id,
+      userId,
       action: "account.profile_updated",
       subjectType: "user",
-      subjectId: user.id,
+      subjectId: userId,
     });
-    return this.userSummary({ ...user, name });
+    return this.userSummary(userId);
   }
 
-  async acknowledgeTour(user: AuthenticatedUser, tourId: string): Promise<UserSummary> {
+  async acknowledgeTour(userId: string, tourId: string): Promise<User> {
     const acknowledgedAt = new Date().toISOString();
     await this.database.run(
       `UPDATE users
@@ -183,14 +181,17 @@ export class AuthService {
        AND NOT acknowledged_tour_ids @> jsonb_build_array(CAST(? AS TEXT))`,
       tourId,
       acknowledgedAt,
-      user.id,
+      userId,
       tourId
     );
-    return this.userSummary(user);
+    return this.userSummary(userId);
   }
 
-  async changePassword(user: AuthenticatedUser, input: ChangePasswordDto): Promise<void> {
-    const row = await this.database.get<UserRow>("SELECT * FROM users WHERE id = ?", user.id);
+  async changePassword(
+    userId: string,
+    input: { currentPassword: string; newPassword: string }
+  ): Promise<void> {
+    const row = await this.database.get<UserRow>("SELECT * FROM users WHERE id = ?", userId);
     if (!row || !(await verifyPassword(input.currentPassword, row.password_hash))) {
       throw new UnauthorizedException("Current password is incorrect");
     }
@@ -199,15 +200,15 @@ export class AuthService {
       `UPDATE users SET password_hash = ?, token_version = token_version + 1, updated_at = ? WHERE id = ?`,
       passwordHash,
       new Date().toISOString(),
-      user.id
+      userId
     );
-    await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", user.id);
-    await this.database.run("DELETE FROM api_tokens WHERE user_id = ?", user.id);
+    await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", userId);
+    await this.database.run("DELETE FROM api_tokens WHERE user_id = ?", userId);
     await this.audit.record({
-      userId: user.id,
+      userId,
       action: "account.password_changed",
       subjectType: "user",
-      subjectId: user.id,
+      subjectId: userId,
     });
   }
 
@@ -237,45 +238,34 @@ export class AuthService {
   ): Promise<AuthSession> {
     return {
       ...credentials,
-      user: await this.userSummary(user),
+      user: await this.userSummary(user.id),
       teams: await this.listTeams(user.id),
     };
   }
 
-  private async listTeams(userId: string): Promise<TeamSummary[]> {
+  private async listTeams(userId: string): Promise<Team[]> {
     const rows = await this.database.all<TeamRow>(
-      `SELECT t.id, t.name, m.role, logo.updated_at AS logo_updated_at,
-       COALESCE(logs.enabled, FALSE) AS logs_enabled, t.created_at
-       FROM teams t JOIN team_members m ON m.team_id = t.id
-       LEFT JOIN team_logos logo ON logo.team_id = t.id
-       LEFT JOIN team_log_settings logs ON logs.team_id = t.id
-       WHERE m.user_id = ? ORDER BY LOWER(t.name)`,
+      `${TEAM_QUERY} WHERE m.user_id = ? ORDER BY LOWER(t.name), t.id`,
       userId
     );
-    return rows.map((team) => ({
-      id: team.id,
-      name: team.name,
-      role: team.role,
-      logoUpdatedAt: team.logo_updated_at,
-      logsEnabled: team.logs_enabled,
-      createdAt: team.created_at,
-    }));
+    return rows.map(toApiTeam);
   }
 
-  private async userSummary(user: AuthenticatedUser): Promise<UserSummary> {
+  private async userSummary(userId: string): Promise<User> {
     const profile = await this.database.get<UserProfileRow>(
-      `SELECT created_at, acknowledged_tour_ids::TEXT AS acknowledged_tour_ids
+      `SELECT id, email, name, is_global_admin, created_at,
+         acknowledged_tour_ids::TEXT AS acknowledged_tour_ids
        FROM users WHERE id = ?`,
-      user.id
+      userId
     );
     if (!profile) throw new UnauthorizedException("Account no longer exists");
     return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      isGlobalAdmin: user.isGlobalAdmin,
+      id: profile.id,
+      email: profile.email,
+      name: profile.name,
+      isGlobalAdmin: profile.is_global_admin,
       acknowledgedTourIds: parseAcknowledgedTourIds(profile.acknowledged_tour_ids),
-      createdAt: profile.created_at,
+      createdAt: isoTimestamp(profile.created_at),
     };
   }
 }

@@ -1,4 +1,4 @@
-import type { TwoFactorSetup } from "@mimorii/contracts";
+import type { TwoFactorReplacement } from "../../api/client";
 import { Check, Copy } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 
-export function AuthenticatorSetup({ setup }: { setup: TwoFactorSetup }) {
+export function AuthenticatorSetup({ setup }: { setup: TwoFactorReplacement["setup"] }) {
   const [copied, setCopied] = useState(false);
 
   async function copySecret() {

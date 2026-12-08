@@ -9,6 +9,7 @@ const CODES: Record<number, ErrorCode> = {
   403: "forbidden",
   404: "not_found",
   409: "conflict",
+  410: "not_found",
   412: "precondition_failed",
   422: "invalid_input",
   429: "rate_limited",

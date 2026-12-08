@@ -43,7 +43,7 @@ describe("PersonalDataCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download my data" }));
 
     await waitFor(() => expect(click).toHaveBeenCalled());
-    expect(apiBlobMock).toHaveBeenCalledWith("/auth/account/export");
+    expect(apiBlobMock).toHaveBeenCalledWith("/v1/personal-data-exports");
   });
 
   it("deletes the account after password confirmation and signs out", async () => {
@@ -55,7 +55,7 @@ describe("PersonalDataCard", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Delete account" }).at(-1)!);
 
     await waitFor(() => expect(logoutMock).toHaveBeenCalled());
-    expect(apiMock).toHaveBeenCalledWith("/auth/account", {
+    expect(apiMock).toHaveBeenCalledWith("/v1/me", {
       method: "DELETE",
       body: JSON.stringify({ password: "SecurePassword123" }),
     });

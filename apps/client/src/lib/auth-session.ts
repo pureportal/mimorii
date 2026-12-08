@@ -1,4 +1,4 @@
-import type { AuthSession, TeamSummary, UserSummary } from "@mimorii/contracts";
+import type { AuthSession, Team, User } from "../api/client";
 
 const SESSION_KEY = "mimorii.session";
 const TEAM_KEY = "mimorii.team";
@@ -52,9 +52,9 @@ export function isAuthSession(value: unknown): value is AuthSession {
     isTimestamp(value.expiresAt) &&
     typeof value.refreshToken === "string" &&
     isTimestamp(value.refreshExpiresAt) &&
-    isUserSummary(value.user) &&
+    isUser(value.user) &&
     Array.isArray(value.teams) &&
-    value.teams.every(isTeamSummary)
+    value.teams.every(isTeam)
   );
 }
 
@@ -91,7 +91,7 @@ function notifyListeners(): void {
   for (const listener of listeners) listener(currentSession);
 }
 
-function isUserSummary(value: unknown): value is UserSummary {
+function isUser(value: unknown): value is User {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
@@ -104,16 +104,15 @@ function isUserSummary(value: unknown): value is UserSummary {
   );
 }
 
-function isTeamSummary(value: unknown): value is TeamSummary {
+function isTeam(value: unknown): value is Team {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
-    typeof value.name === "string" &&
+    typeof value.title === "string" &&
     typeof value.role === "string" &&
     teamRoles.has(value.role) &&
-    (value.logoUpdatedAt === undefined ||
-      typeof value.logoUpdatedAt === "string" ||
-      value.logoUpdatedAt === null) &&
+    (typeof value.logoUpdatedAt === "string" || value.logoUpdatedAt === null) &&
+    typeof value.logsEnabled === "boolean" &&
     isTimestamp(value.createdAt)
   );
 }

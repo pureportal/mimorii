@@ -1,5 +1,4 @@
 import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
-import type { PersonalDataExport } from "@mimorii/contracts";
 import { verifyPassword } from "../common/crypto.js";
 import type { AuthenticatedUser, UserRow } from "../common/rows.js";
 import { DatabaseService } from "../database/database.service.js";
@@ -9,6 +8,34 @@ interface OwnedTeamRow {
   name: string;
   members: number;
   owners: number;
+}
+
+export interface PersonalDataExport {
+  exportedAt: string;
+  profile: {
+    name: string;
+    email: string;
+    createdAt: string;
+    lastSignedInAt: string | null;
+    termsVersion: string;
+    termsAcceptedAt: string;
+  };
+  teams: Array<{ name: string; role: string; joinedAt: string }>;
+  apiTokens: Array<{
+    name: string;
+    createdAt: string;
+    lastUsedAt: string | null;
+    expiresAt: string | null;
+  }>;
+  connectedApps: Array<{
+    name: string;
+    scopes: string[];
+    createdAt: string;
+    lastUsedAt: string | null;
+    revokedAt: string | null;
+  }>;
+  notificationDevices: Array<{ platform: string; status: string; lastSeenAt: string }>;
+  activity: Array<{ action: string; subject: string; at: string }>;
 }
 
 @Injectable()

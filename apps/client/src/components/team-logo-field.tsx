@@ -1,4 +1,4 @@
-import type { TeamSummary } from "@mimorii/contracts";
+import type { Team } from "../api/client";
 import { ImageUploadField } from "./image-upload-field";
 import { TeamLogo } from "./team-logo";
 
@@ -14,7 +14,7 @@ export function TeamLogoField({
   onReadyChange,
   onValidationErrorChange,
 }: {
-  team?: Pick<TeamSummary, "id" | "name" | "logoUpdatedAt">;
+  team?: Pick<Team, "id" | "title" | "logoUpdatedAt">;
   name: string;
   file: File | null;
   disabled: boolean;
@@ -33,7 +33,7 @@ export function TeamLogoField({
       file={file}
       currentPreview={
         <TeamLogo
-          team={team ?? { id: "", name, logoUpdatedAt: null }}
+          team={team ?? { id: "", title: name, logoUpdatedAt: null }}
           className="size-full rounded-xl text-lg"
           iconClassName="size-7"
         />

@@ -5,7 +5,6 @@ import {
   HttpStatus,
   Injectable,
 } from "@nestjs/common";
-import type { SignInChallenge } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import { AuditService } from "../common/audit.service.js";
 import {
@@ -17,6 +16,7 @@ import {
   verifyRecoveryCode,
 } from "../common/crypto.js";
 import type { AuthenticatedUser, UserRow } from "../common/rows.js";
+import type { SignInChallenge } from "../contract/account.js";
 import { DatabaseService } from "../database/database.service.js";
 import { createRecoveryCodes, normalizeRecoveryCode } from "./recovery-codes.js";
 import { createTotpSecret, matchTotpStep, totpCodePattern, totpSetup } from "./totp.js";
@@ -77,6 +77,16 @@ type FactorMatch =
   | { method: "authenticator"; step: number }
   | { method: "recovery-code"; recoveryCodeId: string };
 
+export interface TwoFactorChallenge {
+  challengeToken: string;
+  code: string;
+}
+
+export interface TwoFactorStepUp {
+  password: string;
+  code: string;
+}
+
 @Injectable()
 export class TwoFactorService {
   constructor(
@@ -92,7 +102,7 @@ export class TwoFactorService {
       user.id
     );
     if (enrolled) {
-      return { purpose: "sign-in", ...(await this.issueChallenge(user, "sign-in", null)) };
+      return { purpose: "sign_in", ...(await this.issueChallenge(user, "sign-in", null)) };
     }
     const secret = createTotpSecret();
     return {

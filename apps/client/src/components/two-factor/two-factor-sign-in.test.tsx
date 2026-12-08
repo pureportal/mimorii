@@ -1,4 +1,4 @@
-import type { AuthSession, SignInChallenge } from "@mimorii/contracts";
+import type { AuthSession, SignInChallenge } from "../../api/client";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -19,7 +19,7 @@ vi.mock("../../lib/two-factor", async (importOriginal) => ({
 
 const session = { accessToken: "access-token" } as AuthSession;
 const signInChallenge: SignInChallenge = {
-  purpose: "sign-in",
+  purpose: "sign_in",
   challengeToken: "mim_tfc_sign_in",
   expiresAt: "2026-11-11T12:05:00.000Z",
 };
@@ -119,7 +119,7 @@ describe("two-factor sign-in", () => {
   });
 
   it("returns to the password step when the challenge has ended", async () => {
-    verifyTwoFactorMock.mockRejectedValue(new ApiError(410, "Sign-in expired. Sign in again."));
+    verifyTwoFactorMock.mockRejectedValue(new ApiError(404, "Sign-in expired. Sign in again."));
     const handlers = renderSignIn();
 
     fireEvent.change(screen.getByLabelText("Authentication code"), {

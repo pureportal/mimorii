@@ -1,15 +1,15 @@
 import type { INestApplication } from "@nestjs/common";
-import type {
-  AuthSession,
-  RecoveryCodes,
-  SignInChallenge,
-  TwoFactorReplacement,
-} from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { hashPassword } from "../src/common/crypto.js";
+import type {
+  AuthSession,
+  RecoveryCodes,
+  SignInChallenge,
+  TwoFactorReplacement,
+} from "../src/contract/account.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { LogSettingsService } from "../src/logs/log-settings.service.js";
@@ -20,6 +20,7 @@ import {
   enrollAuthenticator,
   registerAccount,
   signIn,
+  clientAddress,
 } from "./fixtures/two-factor.js";
 
 const password = "SecurePassword123";
@@ -55,7 +56,8 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
 
   async function login(address: string): Promise<SignInChallenge> {
     const response = await request(app.getHttpServer())
-      .post("/api/auth/login")
+      .post("/api/v1/sessions")
+      .set("x-forwarded-for", clientAddress())
       .send({ email: address, password })
       .expect(200);
     return response.body as SignInChallenge;
@@ -63,16 +65,18 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
 
   function verify(challengeToken: string, code: string) {
     return request(app.getHttpServer())
-      .post("/api/auth/two-factor/verify")
+      .post("/api/v1/two-factor-challenges/verify")
+      .set("x-forwarded-for", clientAddress())
       .send({ challengeToken, code });
   }
 
   it("requires authenticator enrollment before registration issues a session", async () => {
     const address = email("register");
     const registration = await request(app.getHttpServer())
-      .post("/api/auth/register")
+      .post("/api/v1/users")
+      .set("x-forwarded-for", clientAddress())
       .send({ name: "Enrolling user", email: address, password, acceptedTerms: true })
-      .expect(201);
+      .expect(200);
     const challenge = registration.body as SignInChallenge;
     expect(registration.headers["cache-control"]).toContain("no-store");
     expect(challenge).toMatchObject({
@@ -85,7 +89,8 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     expect(challenge.setup.uri).toContain(`secret=${challenge.setup.secret}`);
 
     await request(app.getHttpServer())
-      .post("/api/auth/two-factor/enroll")
+      .post("/api/v1/two-factor-challenges/enroll")
+      .set("x-forwarded-for", clientAddress())
       .send({ challengeToken: challenge.challengeToken, code: "000000" })
       .expect(403);
     const enrollment = await enrollAuthenticator(app, challenge, address);
@@ -93,15 +98,16 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     expect(enrollment.session.user.email).toBe(address);
 
     await request(app.getHttpServer())
-      .post("/api/auth/two-factor/enroll")
+      .post("/api/v1/two-factor-challenges/enroll")
+      .set("x-forwarded-for", clientAddress())
       .send({
         challengeToken: challenge.challengeToken,
         code: authenticatorCode(decodeBase32(challenge.setup.secret)),
       })
-      .expect(410);
+      .expect(404);
 
     const status = await request(app.getHttpServer())
-      .get("/api/auth/two-factor")
+      .get("/api/v1/two-factor-settings")
       .set("authorization", `Bearer ${enrollment.session.accessToken}`)
       .expect(200);
     expect(status.body).toEqual({ recoveryCodesRemaining: 10 });
@@ -127,7 +133,7 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     expect(challenge.purpose).toBe("enrollment");
     const enrollment = await enrollAuthenticator(app, challenge, address);
     expect(enrollment.session.user.id).toBe(userId);
-    expect((await login(address)).purpose).toBe("sign-in");
+    expect((await login(address)).purpose).toBe("sign_in");
   });
 
   it("verifies each authenticator code only once", async () => {
@@ -136,30 +142,32 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     const secret = authenticatorSecret(address);
 
     const challenge = await login(address);
-    expect(challenge).toMatchObject({ purpose: "sign-in" });
+    expect(challenge).toMatchObject({ purpose: "sign_in" });
     expect(challenge).not.toHaveProperty("setup");
     await verify(challenge.challengeToken, "not-a-code").expect(403);
     const code = authenticatorCode(secret, 1);
     const session = await verify(challenge.challengeToken, code).expect(200);
     expect((session.body as AuthSession).user.email).toBe(address);
-    await verify(challenge.challengeToken, code).expect(410);
+    await verify(challenge.challengeToken, code).expect(404);
 
     const replay = await login(address);
     await verify(replay.challengeToken, code)
       .expect(403)
-      .expect(({ body }) => expect(body.message).toBe("Code is incorrect"));
+      .expect(({ body }) => expect(body.detail).toBe("Code is incorrect"));
   });
 
   it("keeps the scanned enrollment secret valid after incorrect codes", async () => {
     const address = email("retry");
     const registration = await request(app.getHttpServer())
-      .post("/api/auth/register")
+      .post("/api/v1/users")
+      .set("x-forwarded-for", clientAddress())
       .send({ name: "Retrying user", email: address, password, acceptedTerms: true })
-      .expect(201);
+      .expect(200);
     const challenge = registration.body as SignInChallenge;
     const enroll = (code: string) =>
       request(app.getHttpServer())
-        .post("/api/auth/two-factor/enroll")
+        .post("/api/v1/two-factor-challenges/enroll")
+        .set("x-forwarded-for", clientAddress())
         .send({ challengeToken: challenge.challengeToken, code });
 
     for (let attempt = 1; attempt <= 6; attempt += 1) await enroll("000000").expect(403);
@@ -179,15 +187,16 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     await verify(final.challengeToken, "000000").expect(429);
     await verify(final.challengeToken, authenticatorCode(authenticatorSecret(address)))
       .expect(429)
-      .expect(({ body }) => expect(body.message).toContain("Try again in 1 minute"));
+      .expect(({ body }) => expect(body.detail).toContain("Try again in 1 minute"));
   });
 
   it("signs in once with each recovery code and regenerates codes after step-up", async () => {
     const address = email("recovery");
     const challenge = await request(app.getHttpServer())
-      .post("/api/auth/register")
+      .post("/api/v1/users")
+      .set("x-forwarded-for", clientAddress())
       .send({ name: "Recovering user", email: address, password, acceptedTerms: true })
-      .expect(201);
+      .expect(200);
     const { recoveryCodes, session } = await enrollAuthenticator(app, challenge.body, address);
     const recoveryCode = recoveryCodes[0]!.toUpperCase().replace("-", " ");
 
@@ -198,19 +207,19 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
 
     const authorization = `Bearer ${session.accessToken}`;
     await request(app.getHttpServer())
-      .get("/api/auth/two-factor")
+      .get("/api/v1/two-factor-settings")
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => expect(body.recoveryCodesRemaining).toBe(9));
 
     await request(app.getHttpServer())
-      .post("/api/auth/two-factor/recovery-codes")
+      .post("/api/v1/recovery-codes")
       .set("authorization", authorization)
       .send({ password: "WrongPassword123", code: recoveryCodes[1] })
       .expect(403)
-      .expect(({ body }) => expect(body.message).toBe("Password is incorrect"));
+      .expect(({ body }) => expect(body.detail).toBe("Password is incorrect"));
     const regenerated = await request(app.getHttpServer())
-      .post("/api/auth/two-factor/recovery-codes")
+      .post("/api/v1/recovery-codes")
       .set("authorization", authorization)
       .send({ password, code: recoveryCodes[1] })
       .expect(200);
@@ -235,7 +244,7 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     const otherDevice = await signIn(app, address, password);
 
     const started = await request(app.getHttpServer())
-      .post("/api/auth/two-factor/replacement")
+      .post("/api/v1/authenticator-replacements")
       .set("authorization", authorization)
       .send({ password, code: authenticatorCode(oldSecret, 1) })
       .expect(200);
@@ -244,25 +253,26 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     expect(newSecret.equals(oldSecret)).toBe(false);
 
     await request(app.getHttpServer())
-      .post("/api/auth/two-factor/replacement/confirm")
+      .post("/api/v1/authenticator-replacements/confirm")
       .set("authorization", authorization)
       .send({ challengeToken: replacement.challengeToken, code: "000000" })
       .expect(403);
     await request(app.getHttpServer())
-      .post("/api/auth/two-factor/replacement/confirm")
+      .post("/api/v1/authenticator-replacements/confirm")
       .set("authorization", authorization)
       .send({ challengeToken: replacement.challengeToken, code: authenticatorCode(newSecret) })
-      .expect(204);
+      .expect(200);
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", authorization)
       .expect(200);
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${otherDevice.accessToken}`)
       .expect(401);
     await request(app.getHttpServer())
-      .post("/api/auth/refresh")
+      .post("/api/v1/sessions/refresh")
+      .set("x-forwarded-for", clientAddress())
       .send({ refreshToken: otherDevice.refreshToken })
       .expect(401);
 
@@ -325,11 +335,12 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
       .expect(400);
 
     await request(app.getHttpServer())
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${target.accessToken}`)
       .expect(401);
     await request(app.getHttpServer())
-      .post("/api/auth/refresh")
+      .post("/api/v1/sessions/refresh")
+      .set("x-forwarded-for", clientAddress())
       .send({ refreshToken: target.refreshToken })
       .expect(401);
     await request(app.getHttpServer())

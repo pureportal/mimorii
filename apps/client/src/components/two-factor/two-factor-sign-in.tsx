@@ -1,12 +1,8 @@
-import {
-  appRoutes,
-  type AuthSession,
-  type SignInChallenge,
-  type TwoFactorEnrollment,
-} from "@mimorii/contracts";
+import { appRoutes } from "@mimorii/contracts";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import type { AuthSession, SignInChallenge, TwoFactorEnrollment } from "../../api/client";
 import { enrollTwoFactor, isEndedChallenge, verifyTwoFactor } from "../../lib/two-factor";
 import { Button } from "../ui/button";
 import { FieldError } from "../ui/field";

@@ -1,4 +1,4 @@
-import type { SignInChallenge } from "@mimorii/contracts";
+import type { SignInChallenge } from "../api/client";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,7 +48,7 @@ describe("authentication page two-factor steps", () => {
 
   it("moves from the password to the code step and resumes it after a reload", async () => {
     loginMock.mockResolvedValue({
-      purpose: "sign-in",
+      purpose: "sign_in",
       challengeToken: "mim_tfc_sign_in",
       expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
     } satisfies SignInChallenge);

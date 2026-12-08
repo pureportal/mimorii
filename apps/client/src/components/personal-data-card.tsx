@@ -20,7 +20,7 @@ export function PersonalDataCard() {
   async function download() {
     setDownloading(true);
     try {
-      const file = await apiBlob("/auth/account/export");
+      const file = await apiBlob("/v1/personal-data-exports");
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
@@ -39,7 +39,7 @@ export function PersonalDataCard() {
     setDeleteError("");
     setDeleting(true);
     try {
-      await api("/auth/account", { method: "DELETE", ...jsonBody({ password }) });
+      await api("/v1/me", { method: "DELETE", ...jsonBody({ password }) });
       logout();
       toast.success("Account deleted");
     } catch (error) {

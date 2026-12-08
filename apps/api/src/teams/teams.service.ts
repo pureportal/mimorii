@@ -10,28 +10,19 @@ import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { createSecret, hashSecret } from "../common/crypto.js";
-import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import { isoTimestamp } from "../common/entity-links.js";
 import type { Team, TeamInvitation, TeamMember } from "../contract/teams.js";
 import { DatabaseService } from "../database/database.service.js";
 import { createDefaultNotificationPolicy } from "../notifications/default-notification-policy.js";
 import { TeamAccessService } from "./team-access.service.js";
 import { TeamLogosService } from "./team-logos.service.js";
+import { TEAM_QUERY, toApiTeam, type TeamRow } from "./team-rows.js";
 
 type InvitableRole = Exclude<TeamRole, "owner">;
 
 interface Paging<TCursor> {
   limit: number;
   after?: TCursor | null;
-}
-
-interface TeamRow {
-  id: string;
-  name: string;
-  role: TeamRole;
-  logo_updated_at: string | null;
-  logs_enabled: boolean;
-  created_at: string;
-  updated_at: string;
 }
 
 interface MemberRow {
@@ -50,12 +41,6 @@ interface InviteRow {
   expires_at: string;
   created_at: string;
 }
-
-const TEAM_QUERY = `SELECT t.id, t.name, m.role, logo.updated_at AS logo_updated_at,
-  COALESCE(logs.enabled, FALSE) AS logs_enabled, t.created_at, t.updated_at
-  FROM teams t JOIN team_members m ON m.team_id = t.id
-  LEFT JOIN team_logos logo ON logo.team_id = t.id
-  LEFT JOIN team_log_settings logs ON logs.team_id = t.id`;
 
 const MEMBER_QUERY = `SELECT u.id, u.email, u.name, m.role, m.joined_at
   FROM team_members m JOIN users u ON u.id = m.user_id`;
@@ -82,7 +67,7 @@ export class TeamsService {
       ...(after ? [after.title, after.id] : []),
       limit
     );
-    return this.access.limitToApiTokenScope(teams.map((team) => this.mapTeam(team)));
+    return this.access.limitToApiTokenScope(teams.map(toApiTeam));
   }
 
   async create(userId: string, input: { title: string }): Promise<Team> {
@@ -393,20 +378,7 @@ export class TeamsService {
       userId
     );
     if (!row) throw new NotFoundException("Team not found");
-    return this.mapTeam(row);
-  }
-
-  private mapTeam(team: TeamRow): Team {
-    return {
-      id: team.id,
-      ...entityLinks("team", team.id),
-      title: team.name,
-      createdAt: isoTimestamp(team.created_at),
-      updatedAt: isoTimestamp(team.updated_at),
-      role: team.role,
-      logoUpdatedAt: isoTimestampOrNull(team.logo_updated_at),
-      logsEnabled: team.logs_enabled,
-    };
+    return toApiTeam(row);
   }
 
   private async ownerCount(teamId: string): Promise<number> {

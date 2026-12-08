@@ -1,4 +1,4 @@
-import type { TwoFactorReplacement } from "@mimorii/contracts";
+import type { TwoFactorReplacement } from "../../api/client";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {

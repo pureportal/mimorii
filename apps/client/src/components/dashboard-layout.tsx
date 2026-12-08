@@ -1,4 +1,3 @@
-import type { TeamSummary } from "@mimorii/contracts";
 import {
   Activity,
   BarChart3,
@@ -29,6 +28,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import type { Team } from "../api/client";
 import { useTeamOverview } from "../api/reports";
 import { useAuth } from "../lib/auth";
 import {
@@ -443,7 +443,7 @@ function MobileNavigation({
   groups: NavigationGroup[];
   badges: NavigationBadges;
   activeTeamId: string;
-  teams: TeamSummary[];
+  teams: Team[];
   onTeamChange: (id: string) => void;
   onSignOut: () => void;
   onGuideOpen: () => void;

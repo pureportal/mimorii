@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import type {
   AuthSession,
   RecoveryCodes,
@@ -5,8 +6,7 @@ import type {
   TwoFactorEnrollment,
   TwoFactorReplacement,
   TwoFactorStatus,
-} from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
+} from "../api/client";
 import { api, ApiError, jsonBody } from "./api";
 
 export const twoFactorStatusQueryKey = ["auth", "two-factor"] as const;
@@ -21,12 +21,12 @@ export interface PendingSignIn {
 export function useTwoFactorStatus() {
   return useQuery({
     queryKey: twoFactorStatusQueryKey,
-    queryFn: () => api<TwoFactorStatus>("/auth/two-factor"),
+    queryFn: () => api<TwoFactorStatus>("/v1/two-factor-settings"),
   });
 }
 
 export function verifyTwoFactor(challengeToken: string, code: string): Promise<AuthSession> {
-  return api<AuthSession>("/auth/two-factor/verify", {
+  return api<AuthSession>("/v1/two-factor-challenges/verify", {
     method: "POST",
     ...jsonBody({ challengeToken, code }),
   });
@@ -36,14 +36,14 @@ export function enrollTwoFactor(
   challengeToken: string,
   code: string
 ): Promise<TwoFactorEnrollment> {
-  return api<TwoFactorEnrollment>("/auth/two-factor/enroll", {
+  return api<TwoFactorEnrollment>("/v1/two-factor-challenges/enroll", {
     method: "POST",
     ...jsonBody({ challengeToken, code }),
   });
 }
 
 export function regenerateRecoveryCodes(password: string, code: string): Promise<RecoveryCodes> {
-  return api<RecoveryCodes>("/auth/two-factor/recovery-codes", {
+  return api<RecoveryCodes>("/v1/recovery-codes", {
     method: "POST",
     ...jsonBody({ password, code }),
   });
@@ -53,24 +53,24 @@ export function startAuthenticatorReplacement(
   password: string,
   code: string
 ): Promise<TwoFactorReplacement> {
-  return api<TwoFactorReplacement>("/auth/two-factor/replacement", {
+  return api<TwoFactorReplacement>("/v1/authenticator-replacements", {
     method: "POST",
     ...jsonBody({ password, code }),
   });
 }
 
-export function confirmAuthenticatorReplacement(
+export async function confirmAuthenticatorReplacement(
   challengeToken: string,
   code: string
 ): Promise<void> {
-  return api<void>("/auth/two-factor/replacement/confirm", {
+  await api("/v1/authenticator-replacements/confirm", {
     method: "POST",
     ...jsonBody({ challengeToken, code }),
   });
 }
 
 export function isEndedChallenge(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 410;
+  return error instanceof ApiError && error.status === 404;
 }
 
 export function loadPendingSignIn(): PendingSignIn | null {
@@ -102,7 +102,7 @@ function isPendingSignIn(value: unknown): value is PendingSignIn {
   if (typeof challenge.challengeToken !== "string" || typeof challenge.expiresAt !== "string") {
     return false;
   }
-  if (challenge.purpose === "sign-in") return true;
+  if (challenge.purpose === "sign_in") return true;
   return (
     challenge.purpose === "enrollment" &&
     isRecord(challenge.setup) &&

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, defaultApiUrl, getServerUrl, normalizeServerUrl, setServerUrl } from "./api";
 import { getAuthSession, storeAuthSession } from "./auth-session";
+import { testTeam } from "../test/teams";
 
 describe("server URL configuration", () => {
   beforeEach(() => {
@@ -72,7 +73,7 @@ describe("server URL configuration", () => {
       )
     );
 
-    await expect(api("/auth/login", { method: "POST", body: JSON.stringify({}) })).rejects.toThrow(
+    await expect(api("/v1/sessions", { method: "POST", body: JSON.stringify({}) })).rejects.toThrow(
       "Server returned an invalid response. Check the server URL."
     );
   });
@@ -86,9 +87,9 @@ describe("server URL configuration", () => {
       .mockResolvedValueOnce(jsonResponse({ user: renewed.user, teams: renewed.teams }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(api("/auth/me")).resolves.toMatchObject({ user: renewed.user });
+    await expect(api("/v1/me")).resolves.toMatchObject({ user: renewed.user });
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://localhost:3000/api/auth/refresh");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://localhost:3000/api/v1/sessions/refresh");
     const refreshBody = fetchMock.mock.calls[0]?.[1]?.body;
     if (typeof refreshBody !== "string") throw new Error("Expected a JSON refresh request");
     expect(JSON.parse(refreshBody)).toEqual({
@@ -115,7 +116,7 @@ describe("server URL configuration", () => {
     expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("authorization")).toBe(
       "Bearer rejected-access"
     );
-    expect(fetchMock.mock.calls[1]?.[0]).toBe("http://localhost:3000/api/auth/refresh");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("http://localhost:3000/api/v1/sessions/refresh");
     expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get("authorization")).toBe(
       "Bearer renewed-access"
     );
@@ -128,7 +129,7 @@ describe("server URL configuration", () => {
       vi.fn().mockResolvedValue(jsonResponse({ message: "Session expired" }, 401))
     );
 
-    await expect(api("/auth/me")).rejects.toThrow("Session expired");
+    await expect(api("/v1/me")).rejects.toThrow("Session expired");
     expect(getAuthSession()).toBeNull();
     expect(localStorage.getItem("mimorii.session")).toBeNull();
   });
@@ -146,7 +147,7 @@ describe("server URL configuration", () => {
     );
 
     await expect(
-      api("/auth/password", { method: "POST", body: JSON.stringify({}) })
+      api("/v1/password-changes", { method: "POST", body: JSON.stringify({}) })
     ).rejects.toThrow("Current password is incorrect");
     expect(getAuthSession()?.accessToken).toBe("renewed-access");
   });
@@ -166,15 +167,7 @@ function authSession(accessToken: string, expiresAt: number) {
       acknowledgedTourIds: [],
       createdAt: "2026-08-14T08:00:00.000Z",
     },
-    teams: [
-      {
-        id: "team-1",
-        name: "Operations",
-        role: "owner" as const,
-        logsEnabled: false,
-        createdAt: "2026-08-14T08:00:00.000Z",
-      },
-    ],
+    teams: [testTeam("team-1", "Operations", "owner")],
   };
 }
 

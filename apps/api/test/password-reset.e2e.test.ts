@@ -10,6 +10,7 @@ import {
   authenticatorSecret,
   registerAccount,
   signIn,
+  clientAddress,
 } from "./fixtures/two-factor.js";
 
 const password = "SecurePassword123";
@@ -60,10 +61,11 @@ describe.skipIf(!databaseConfigured)("Password reset", () => {
     const admin = `Bearer ${(await signIn(app, administratorEmail, password)).accessToken}`;
 
     const unavailable = await request(server)
-      .post("/api/auth/password-reset")
+      .post("/api/v1/password-resets")
+      .set("x-forwarded-for", clientAddress())
       .send({ email: userEmail })
       .expect(503);
-    expect(unavailable.body.message).toContain("Ask an administrator");
+    expect(unavailable.body.detail).toContain("Ask an administrator");
     await request(server)
       .post(`/api/admin/users/${administrator.user.id}/password-reset`)
       .set("authorization", admin)
@@ -87,50 +89,61 @@ describe.skipIf(!databaseConfigured)("Password reset", () => {
     const token = new URL(issued.body.url).hash.slice("#token=".length);
 
     const inspected = await request(server)
-      .post("/api/auth/password-reset/inspect")
+      .post("/api/v1/password-resets/inspect")
+      .set("x-forwarded-for", clientAddress())
       .send({ token })
       .expect(200);
     expect(inspected.body).toMatchObject({ email: userEmail, twoFactorRequired: true });
     await request(server)
-      .post("/api/auth/password-reset/inspect")
+      .post("/api/v1/password-resets/inspect")
+      .set("x-forwarded-for", clientAddress())
       .send({ token: "mim_pwr_unknown-token-value-0000" })
-      .expect(410);
+      .expect(404);
 
     await request(server)
-      .post("/api/auth/password-reset/complete")
+      .post("/api/v1/password-resets/complete")
+      .set("x-forwarded-for", clientAddress())
       .send({ token, password: newPassword })
-      .expect(400);
+      .expect(422);
     await request(server)
-      .post("/api/auth/password-reset/complete")
+      .post("/api/v1/password-resets/complete")
+      .set("x-forwarded-for", clientAddress())
       .send({ token, password: newPassword, code: "000000" })
       .expect(403);
     await request(server)
-      .post("/api/auth/password-reset/complete")
+      .post("/api/v1/password-resets/complete")
+      .set("x-forwarded-for", clientAddress())
       .send({ token, password: "short" })
-      .expect(400);
+      .expect(422);
 
     await database.run(
       "UPDATE user_two_factor SET last_used_step = NULL WHERE user_id = ?",
       account.user.id
     );
     await request(server)
-      .post("/api/auth/password-reset/complete")
+      .post("/api/v1/password-resets/complete")
+      .set("x-forwarded-for", clientAddress())
       .send({
         token,
         password: newPassword,
         code: authenticatorCode(authenticatorSecret(userEmail)),
       })
-      .expect(204);
+      .expect(200);
 
     await request(server)
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", `Bearer ${account.accessToken}`)
       .expect(401);
     await request(server)
-      .post("/api/auth/password-reset/complete")
+      .post("/api/v1/password-resets/complete")
+      .set("x-forwarded-for", clientAddress())
       .send({ token, password: newPassword, code: "123456" })
-      .expect(410);
-    await request(server).post("/api/auth/login").send({ email: userEmail, password }).expect(401);
+      .expect(404);
+    await request(server)
+      .post("/api/v1/sessions")
+      .set("x-forwarded-for", clientAddress())
+      .send({ email: userEmail, password })
+      .expect(401);
     const session = await signIn(app, userEmail, newPassword);
     expect(session.user.email).toBe(userEmail);
   });

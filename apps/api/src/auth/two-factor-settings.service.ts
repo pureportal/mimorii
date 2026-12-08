@@ -1,13 +1,18 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import type { RecoveryCodes, TwoFactorReplacement, TwoFactorStatus } from "@mimorii/contracts";
 import { AuditService } from "../common/audit.service.js";
 import { verifyPassword } from "../common/crypto.js";
 import type { AuthenticatedUser } from "../common/rows.js";
+import type { RecoveryCodes, TwoFactorReplacement } from "../contract/account.js";
 import { DatabaseService } from "../database/database.service.js";
 import { createRecoveryCodes } from "./recovery-codes.js";
 import { createTotpSecret, totpSetup } from "./totp.js";
-import type { TwoFactorChallengeDto, TwoFactorStepUpDto } from "./two-factor.dto.js";
-import { TwoFactorService, unwrapVerification, type Verification } from "./two-factor.service.js";
+import {
+  TwoFactorService,
+  unwrapVerification,
+  type TwoFactorChallenge,
+  type TwoFactorStepUp,
+  type Verification,
+} from "./two-factor.service.js";
 
 interface StatusRow {
   recovery_codes_remaining: number;
@@ -21,7 +26,7 @@ export class TwoFactorSettingsService {
     private readonly twoFactor: TwoFactorService
   ) {}
 
-  async status(userId: string): Promise<TwoFactorStatus> {
+  async status(userId: string): Promise<{ recoveryCodesRemaining: number }> {
     const row = await this.database.get<StatusRow>(
       `SELECT (SELECT COUNT(*) FROM user_recovery_codes rc
         WHERE rc.user_id = tf.user_id AND rc.used_at IS NULL) AS recovery_codes_remaining
@@ -34,7 +39,7 @@ export class TwoFactorSettingsService {
 
   async regenerateRecoveryCodes(
     user: AuthenticatedUser,
-    input: TwoFactorStepUpDto
+    input: TwoFactorStepUp
   ): Promise<RecoveryCodes> {
     await this.verifyPassword(user.id, input.password);
     const recoveryCodes = createRecoveryCodes();
@@ -57,7 +62,7 @@ export class TwoFactorSettingsService {
 
   async startReplacement(
     user: AuthenticatedUser,
-    input: TwoFactorStepUpDto
+    input: TwoFactorStepUp
   ): Promise<TwoFactorReplacement> {
     await this.verifyPassword(user.id, input.password);
     const secret = createTotpSecret();
@@ -78,7 +83,7 @@ export class TwoFactorSettingsService {
   async confirmReplacement(
     user: AuthenticatedUser,
     sessionId: string,
-    input: TwoFactorChallengeDto
+    input: TwoFactorChallenge
   ): Promise<void> {
     const outcome = await this.database.transaction(async (): Promise<Verification<void>> => {
       const challenge = await this.twoFactor.lockChallenge(input.challengeToken, "replacement");

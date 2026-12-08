@@ -1,4 +1,4 @@
-import type { PasswordResetInspection } from "@mimorii/contracts";
+import type { PasswordResetInspection } from "../api/client";
 import { CircleCheck, MailCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -19,7 +19,7 @@ export function ForgotPasswordPage() {
     setBusy(true);
     setError("");
     try {
-      await api<void>("/auth/password-reset", { method: "POST", ...jsonBody({ email }) });
+      await api("/v1/password-resets", { method: "POST", ...jsonBody({ email }) });
       setSent(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Request failed");
@@ -91,7 +91,7 @@ export function ResetPasswordPage() {
   useEffect(() => {
     if (!token) return;
     let active = true;
-    api<PasswordResetInspection>("/auth/password-reset/inspect", {
+    api<PasswordResetInspection>("/v1/password-resets/inspect", {
       method: "POST",
       ...jsonBody({ token }),
     })
@@ -115,7 +115,7 @@ export function ResetPasswordPage() {
     setBusy(true);
     setError("");
     try {
-      await api<void>("/auth/password-reset/complete", {
+      await api("/v1/password-resets/complete", {
         method: "POST",
         ...jsonBody({ token, password, ...(inspection?.twoFactorRequired ? { code } : {}) }),
       });

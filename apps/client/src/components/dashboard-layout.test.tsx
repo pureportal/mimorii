@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appPaths, appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { ProtectedLayout } from "./dashboard-layout";
+import { testTeam } from "../test/teams";
 
 const { v1Mock } = vi.hoisted(() => ({ v1Mock: vi.fn() }));
 
@@ -34,24 +35,10 @@ describe("ProtectedLayout navigation", () => {
           acknowledgedTourIds: [],
           createdAt: "2026-08-13T08:00:00.000Z",
         },
-        teams: [
-          {
-            id: "team-1",
-            name: "Operations",
-            role: "owner",
-            logsEnabled: false,
-            createdAt: "2026-08-13T08:00:00.000Z",
-          },
-        ],
+        teams: [testTeam("team-1", "Operations", "owner")],
       },
       profileReady: true,
-      activeTeam: {
-        id: "team-1",
-        name: "Operations",
-        role: "owner",
-        logsEnabled: false,
-        createdAt: "2026-08-13T08:00:00.000Z",
-      },
+      activeTeam: testTeam("team-1", "Operations", "owner"),
       setActiveTeamId: vi.fn(),
       login: vi.fn(),
       register: vi.fn(),

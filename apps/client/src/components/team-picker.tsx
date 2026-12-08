@@ -1,4 +1,4 @@
-import type { TeamSummary } from "@mimorii/contracts";
+import type { Team } from "../api/client";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/cn";
@@ -11,7 +11,7 @@ export function TeamPicker({
   className,
 }: {
   activeTeamId: string;
-  teams: TeamSummary[];
+  teams: Team[];
   onTeamChange: (id: string) => void;
   className?: string;
 }) {
@@ -31,7 +31,7 @@ export function TeamPicker({
           )}
         >
           <TeamLogo team={activeTeam} className="size-6" />
-          <span className="min-w-0 flex-1 truncate">{activeTeam.name}</span>
+          <span className="min-w-0 flex-1 truncate">{activeTeam.title}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted" />
         </button>
       </DropdownMenu.Trigger>
@@ -49,7 +49,7 @@ export function TeamPicker({
                 className="flex cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none data-[highlighted]:bg-ink/5"
               >
                 <TeamLogo team={team} className="size-7" />
-                <span className="min-w-0 flex-1 truncate">{team.name}</span>
+                <span className="min-w-0 flex-1 truncate">{team.title}</span>
                 <DropdownMenu.ItemIndicator>
                   <Check className="size-4 text-violet-strong" />
                 </DropdownMenu.ItemIndicator>

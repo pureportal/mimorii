@@ -1,7 +1,8 @@
-import type { UserSummary } from "@mimorii/contracts";
+import type { User } from "../api/client";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./auth";
+import { testTeam } from "../test/teams";
 
 const { apiMock, revokeAuthSessionMock, revokePushOnLogoutMock } = vi.hoisted(() => ({
   apiMock: vi.fn(),
@@ -17,13 +18,7 @@ vi.mock("./api", () => ({
 
 vi.mock("./push-notifications", () => ({ revokePushOnLogout: revokePushOnLogoutMock }));
 
-const team = {
-  id: "team-1",
-  name: "Operations",
-  role: "owner" as const,
-  logsEnabled: false,
-  createdAt: "2026-08-14T08:00:00.000Z",
-};
+const team = testTeam("team-1", "Operations", "owner");
 
 describe("AuthProvider profile synchronization", () => {
   beforeEach(() => {
@@ -37,7 +32,7 @@ describe("AuthProvider profile synchronization", () => {
 
   it("uses the refreshed server profile before exposing tour acknowledgements", async () => {
     const serverUser = user(["overview"]);
-    const refreshed = deferred<{ user: UserSummary; teams: [typeof team] }>();
+    const refreshed = deferred<{ user: User; teams: [typeof team] }>();
     apiMock
       .mockReturnValueOnce(refreshed.promise)
       .mockResolvedValueOnce(user(["overview", "checks"]));
@@ -65,12 +60,13 @@ describe("AuthProvider profile synchronization", () => {
     refreshed.resolve({ user: serverUser, teams: [team] });
     await waitFor(() => expect(screen.getByTestId("profile-ready")).toHaveTextContent("true"));
     expect(screen.getByTestId("acknowledged-tours")).toHaveTextContent("overview");
-    expect(apiMock).toHaveBeenNthCalledWith(1, "/auth/me");
+    expect(apiMock).toHaveBeenNthCalledWith(1, "/v1/me");
 
     fireEvent.click(screen.getByRole("button", { name: "Acknowledge checks" }));
     await waitFor(() =>
-      expect(apiMock).toHaveBeenNthCalledWith(2, "/auth/profile/tour-acknowledgements/checks", {
-        method: "PUT",
+      expect(apiMock).toHaveBeenNthCalledWith(2, "/v1/tour-acknowledgements", {
+        method: "POST",
+        body: JSON.stringify({ tourId: "checks" }),
       })
     );
     await waitFor(() =>
@@ -134,7 +130,7 @@ function SignOut() {
   );
 }
 
-function user(acknowledgedTourIds: string[]): UserSummary {
+function user(acknowledgedTourIds: string[]): User {
   return {
     id: "user-1",
     email: "user@example.com",

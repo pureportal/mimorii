@@ -1,4 +1,3 @@
-export * from "./account.js";
 export * from "./apps.js";
 export * from "./billing.js";
 export * from "./dashboard-items.js";
@@ -8,7 +7,6 @@ export * from "./notification-conditions.js";
 export * from "./password-reset.js";
 export * from "./snake-case.js";
 export * from "./traffic.js";
-export * from "./two-factor.js";
 export * from "./webhooks.js";
 
 export const teamRoles = ["owner", "admin", "member", "viewer"] as const;
@@ -236,15 +234,6 @@ export const imageAssetMimeTypes = ["image/png", "image/jpeg", "image/webp", "im
 export const imageAssetMaxBytes = 5 * 1024 * 1024;
 export const imageAssetMaxDimension = 4096;
 
-export interface UserSummary {
-  id: string;
-  email: string;
-  name: string;
-  isGlobalAdmin: boolean;
-  acknowledgedTourIds: string[];
-  createdAt: string;
-}
-
 export interface GlobalAdminUserSummary {
   id: string;
   email: string;
@@ -286,24 +275,6 @@ export interface PlatformSettings {
 }
 
 export type GlobalAuditEventSummary = AuditEventSummary;
-
-export interface TeamSummary {
-  id: string;
-  name: string;
-  role: TeamRole;
-  logoUpdatedAt?: string | null;
-  logsEnabled: boolean;
-  createdAt: string;
-}
-
-export interface AuthSession {
-  accessToken: string;
-  expiresAt: string;
-  refreshToken: string;
-  refreshExpiresAt: string;
-  user: UserSummary;
-  teams: TeamSummary[];
-}
 
 export interface HttpCheckTarget {
   url: string;

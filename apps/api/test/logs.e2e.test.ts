@@ -86,7 +86,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .expect(200);
     expect(enabled.body).toMatchObject({ logsEnabled: true, logsDeletionScheduledAt: null });
     const identity = await request(server)
-      .get("/api/auth/me")
+      .get("/api/v1/me")
       .set("authorization", ownerAuthorization)
       .expect(200);
     expect(identity.body.teams[0]).toMatchObject({ id: teamId, logsEnabled: true });

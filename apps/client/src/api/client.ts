@@ -93,6 +93,23 @@ export type TrafficHeatmap =
 export type TrafficHeatmapLink =
   operations["create_heatmap_link"]["responses"][200]["content"]["application/json"];
 export type CreatedApp = operations["create_app"]["responses"][201]["content"]["application/json"];
+export type Team =
+  operations["list_teams"]["responses"][200]["content"]["application/json"]["items"][number];
+export type User = operations["get_me"]["responses"][200]["content"]["application/json"]["user"];
+export type AuthSession =
+  operations["refresh_session"]["responses"][200]["content"]["application/json"];
+export type SignInChallenge =
+  operations["sign_in"]["responses"][200]["content"]["application/json"];
+export type TwoFactorEnrollment =
+  operations["enroll_two_factor"]["responses"][200]["content"]["application/json"];
+export type TwoFactorStatus =
+  operations["get_two_factor"]["responses"][200]["content"]["application/json"];
+export type RecoveryCodes =
+  operations["regenerate_recovery_codes"]["responses"][200]["content"]["application/json"];
+export type TwoFactorReplacement =
+  operations["start_two_factor_replacement"]["responses"][200]["content"]["application/json"];
+export type PasswordResetInspection =
+  operations["inspect_password_reset"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

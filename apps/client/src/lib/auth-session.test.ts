@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getAuthSession, loadAuthSession } from "./auth-session";
+import { testTeam } from "../test/teams";
 
 describe("stored authentication sessions", () => {
   beforeEach(() => localStorage.clear());
@@ -41,14 +42,6 @@ function session(expiresAt: number, refreshExpiresAt: number) {
       acknowledgedTourIds: [],
       createdAt: "2026-08-14T08:00:00.000Z",
     },
-    teams: [
-      {
-        id: "team-1",
-        name: "Operations",
-        role: "owner",
-        logsEnabled: false,
-        createdAt: "2026-08-14T08:00:00.000Z",
-      },
-    ],
+    teams: [testTeam("team-1", "Operations", "owner")],
   };
 }

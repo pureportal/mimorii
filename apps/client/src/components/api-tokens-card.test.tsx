@@ -1,9 +1,11 @@
-import type { ApiTokenSummary, CreatedApiToken, TeamSummary } from "@mimorii/contracts";
+import type { ApiTokenSummary, CreatedApiToken } from "@mimorii/contracts";
+import type { Team } from "../api/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "../lib/auth";
 import { ApiTokensCard } from "./api-tokens-card";
+import { testTeam } from "../test/teams";
 
 const { apiMock } = vi.hoisted(() => ({
   apiMock: vi.fn<(path: string, options?: RequestInit) => Promise<unknown>>(),
@@ -15,21 +17,9 @@ vi.mock("../lib/api", () => ({
 }));
 vi.mock("../lib/auth", () => ({ useAuth: vi.fn() }));
 
-const teams: TeamSummary[] = [
-  {
-    id: "team-ops",
-    name: "Operations",
-    role: "owner",
-    logsEnabled: false,
-    createdAt: "2026-11-01T00:00:00.000Z",
-  },
-  {
-    id: "team-qa",
-    name: "Quality",
-    role: "viewer",
-    logsEnabled: false,
-    createdAt: "2026-11-01T00:00:00.000Z",
-  },
+const teams: Team[] = [
+  testTeam("team-ops", "Operations", "owner"),
+  testTeam("team-qa", "Quality", "viewer"),
 ];
 
 const createdToken: CreatedApiToken = {
