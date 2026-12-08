@@ -92,12 +92,12 @@ describe("LogsPage", () => {
       },
     });
     apiMock.mockImplementation((path: string) => {
-      if (path.startsWith("/teams/team-1/logs/labels")) return Promise.resolve(labels);
-      if (path.startsWith("/teams/team-1/logs/volume")) return Promise.resolve(volume);
-      if (path.startsWith("/teams/team-1/logs?")) {
-        return Promise.resolve({ entries, nextCursor: null });
+      if (path.startsWith("/v1/log-entries/labels")) return Promise.resolve({ labels });
+      if (path.startsWith("/v1/log-entries/volume")) return Promise.resolve(volume);
+      if (path.startsWith("/v1/log-entries?")) {
+        return Promise.resolve({ items: entries, nextCursor: null });
       }
-      if (path.startsWith("/teams/team-1/logs/entries/2/context")) {
+      if (path.startsWith("/v1/log-entries/2/context")) {
         return Promise.resolve({ before: [entries[1]], entry: entries[0], after: [] });
       }
       return Promise.reject(new Error(`Unexpected API request: ${path}`));

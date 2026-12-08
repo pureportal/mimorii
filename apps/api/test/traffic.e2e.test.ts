@@ -115,7 +115,8 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .expect(202);
     expect(delivered.body).toMatchObject({ accepted: 2, rejected: 0 });
     const logs = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .query({ query: `${created.resource.logQuery} |= "Task failed"` })
       .set("authorization", authorization)
       .expect(200);

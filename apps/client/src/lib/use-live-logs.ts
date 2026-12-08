@@ -1,4 +1,5 @@
-import type { LogEntry, LogQueryResult } from "@mimorii/contracts";
+import type { LogEntry } from "@mimorii/contracts";
+import type { LogEntryPage } from "../api/client";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 
@@ -48,6 +49,7 @@ export function useLiveLogs({
       const now = Date.now();
       const from = cursor ? Date.parse(cursor.timestamp) : now - 60_000;
       const parameters = new URLSearchParams({
+        teamId,
         query,
         direction: "forward",
         limit: "500",
@@ -56,16 +58,14 @@ export function useLiveLogs({
       });
       if (cursor) parameters.set("cursor", `${cursor.timestamp}|${cursor.id}`);
       try {
-        const result = await api<LogQueryResult>(`/teams/${teamId}/logs?${parameters}`);
+        const result = await api<LogEntryPage>(`/v1/log-entries?${parameters}`);
         if (!active) return;
         failures = 0;
         setStatus("live");
-        const last = result.entries.at(-1);
+        const last = result.items.at(-1);
         if (last) {
           cursor = { timestamp: last.timestamp, id: last.id };
-          setEntries((current) =>
-            [...result.entries.toReversed(), ...current].slice(0, entryLimit)
-          );
+          setEntries((current) => [...result.items.toReversed(), ...current].slice(0, entryLimit));
         }
       } catch {
         if (!active) return;

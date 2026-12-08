@@ -8,12 +8,12 @@ import {
   type LogLabelSummary,
   type LogLevel,
   type LogPatternsResult,
-  type LogQueryResult,
   type LogVolume,
 } from "@mimorii/contracts";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { BellPlus, ChevronDown, Radio, Tags } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { LogEntryPage } from "../api/client";
 import { Link, useSearchParams } from "react-router-dom";
 import { LogContextDialog } from "../components/logs/log-context-dialog";
 import { LogDisplayMenu, LogDownloadMenu } from "../components/logs/log-display-menu";
@@ -90,11 +90,9 @@ export function LogsPage() {
   const labels = useQuery({
     queryKey: ["logs", teamId, "labels", range.from, range.to],
     queryFn: ({ signal }) =>
-      api<LogLabelSummary[]>(
-        `/teams/${teamId}/logs/labels?${new URLSearchParams(windowParams())}`,
-        {
-          signal,
-        }
+      api<{ labels: LogLabelSummary[] }>(
+        `/v1/log-entries/labels?${new URLSearchParams({ teamId, ...windowParams() })}`,
+        { signal }
       ),
     placeholderData: keepPreviousData,
     refetchInterval,
@@ -103,7 +101,7 @@ export function LogsPage() {
     queryKey: ["logs", teamId, "fields", query, range.from, range.to],
     queryFn: ({ signal }) =>
       api<LogFieldsResult>(
-        `/teams/${teamId}/logs/fields?${new URLSearchParams({ query, ...windowParams() })}`,
+        `/v1/log-entries/fields?${new URLSearchParams({ teamId, query, ...windowParams() })}`,
         { signal }
       ),
     placeholderData: keepPreviousData,
@@ -113,7 +111,7 @@ export function LogsPage() {
     queryKey: ["logs", teamId, "volume", query, range.from, range.to],
     queryFn: ({ signal }) =>
       api<LogVolume>(
-        `/teams/${teamId}/logs/volume?${new URLSearchParams({ query, ...windowParams() })}`,
+        `/v1/log-entries/volume?${new URLSearchParams({ teamId, query, ...windowParams() })}`,
         { signal }
       ),
     enabled: volumeOpen,
@@ -124,7 +122,7 @@ export function LogsPage() {
     queryKey: ["logs", teamId, "patterns", query, range.from, range.to],
     queryFn: ({ signal }) =>
       api<LogPatternsResult>(
-        `/teams/${teamId}/logs/patterns?${new URLSearchParams({ query, ...windowParams() })}`,
+        `/v1/log-entries/patterns?${new URLSearchParams({ teamId, query, ...windowParams() })}`,
         { signal }
       ),
     enabled: view === "patterns",
@@ -137,19 +135,20 @@ export function LogsPage() {
     placeholderData: keepPreviousData,
     queryFn: ({ pageParam, signal }) => {
       const parameters = new URLSearchParams({
+        teamId,
         query,
         limit: String(pageSize),
         direction: order === "newest" ? "backward" : "forward",
         ...windowParams(),
       });
       if (pageParam) parameters.set("cursor", pageParam);
-      return api<LogQueryResult>(`/teams/${teamId}/logs?${parameters}`, { signal });
+      return api<LogEntryPage>(`/v1/log-entries?${parameters}`, { signal });
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     refetchInterval,
   });
   const loadedPages = useMemo(
-    () => entries.data?.pages.flatMap((page) => page.entries) ?? [],
+    () => entries.data?.pages.flatMap((page) => page.items) ?? [],
     [entries.data]
   );
   const liveLogs = useLiveLogs({
@@ -262,7 +261,7 @@ export function LogsPage() {
 
   const facets = (
     <LogFacetsPanel
-      labels={labels.data ?? []}
+      labels={labels.data?.labels ?? []}
       fields={fields.data?.fields ?? []}
       activeMatchers={parsedQuery.matchers}
       activeFields={parsedQuery.fields}
@@ -298,7 +297,7 @@ export function LogsPage() {
         <CardContent className="p-4">
           <LogQueryEditor
             query={query}
-            labels={labels.data ?? []}
+            labels={labels.data?.labels ?? []}
             fields={fields.data?.fields ?? []}
             running={entries.isFetching && !entries.isFetchingNextPage}
             onRun={(text) => {

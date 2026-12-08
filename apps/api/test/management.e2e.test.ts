@@ -158,7 +158,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
       })
       .expect(201);
     await request(server)
-      .get(`/api/teams/${teamId}/logs/incidents/${incident.body.id}`)
+      .get(`/api/v1/incidents/${incident.body.id}/logs`)
       .set("authorization", authorization)
       .expect(403);
 
@@ -193,7 +193,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
       .expect(202);
 
     const logs = await request(server)
-      .get(`/api/teams/${teamId}/logs/incidents/${incident.body.id}`)
+      .get(`/api/v1/incidents/${incident.body.id}/logs`)
       .set("authorization", authorization)
       .expect(200);
     expect(logs.body.streams).toHaveLength(1);
@@ -204,7 +204,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     });
     expect(logs.body.streams[0].patterns[0]).toMatchObject({ count: 2, levels: { error: 2 } });
     await request(server)
-      .get(`/api/teams/${teamId}/logs/incidents/${randomUUID()}`)
+      .get(`/api/v1/incidents/${randomUUID()}/logs`)
       .set("authorization", authorization)
       .expect(404);
   });

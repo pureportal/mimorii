@@ -21,8 +21,7 @@ export function IncidentLogsPanel({ incident }: { incident: IncidentListItem }) 
   const navigate = useNavigate();
   const logs = useQuery({
     queryKey: ["incident-logs", teamId, incident.id, incident.resolvedAt],
-    queryFn: ({ signal }) =>
-      api<IncidentLogs>(`/teams/${teamId}/logs/incidents/${incident.id}`, { signal }),
+    queryFn: ({ signal }) => api<IncidentLogs>(`/v1/incidents/${incident.id}/logs`, { signal }),
   });
 
   if (logs.isLoading) {

@@ -52,6 +52,8 @@ export type LogAlert =
 export type LogAlertComparison = LogAlert["comparison"];
 export type LogAlertPreview =
   operations["preview_log_alert"]["responses"][200]["content"]["application/json"];
+export type LogEntryPage =
+  operations["search_logs"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

@@ -16,13 +16,13 @@ import { LogSearchService } from "./log-search.service.js";
 import { LogSettingsService } from "./log-settings.service.js";
 import { LogSourcesService } from "./log-sources.service.js";
 import { LogsAccessService } from "./logs-access.service.js";
-import { LogsController } from "./logs.controller.js";
 import { LogsRouter } from "./logs.router.js";
+import { LogQueriesRouter } from "./log-queries.router.js";
 import { LogsQueryService } from "./logs-query.service.js";
 
 @Module({
   imports: [AuthModule, TeamsModule, IncidentsModule],
-  controllers: [LogsController, LogSavedSearchesController, LogIngestionController],
+  controllers: [LogSavedSearchesController, LogIngestionController],
   providers: [
     LogsAccessService,
     LogSearchDatabase,
@@ -38,9 +38,11 @@ import { LogsQueryService } from "./logs-query.service.js";
     LogSavedSearchesService,
     IncidentLogsService,
     LogsRouter,
+    LogQueriesRouter,
   ],
   exports: [
     LogsRouter,
+    LogQueriesRouter,
     LogSettingsService,
     LogSourcesService,
     LogAlertsService,

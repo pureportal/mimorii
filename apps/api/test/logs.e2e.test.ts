@@ -56,10 +56,11 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(owner.teams[0]!.logsEnabled).toBe(false);
 
     const disabled = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .set("authorization", ownerAuthorization)
       .expect(403);
-    expect(disabled.body.message).toBe("Logs are not enabled for this team");
+    expect(disabled.body.detail).toBe("Logs are not enabled for this team");
     await request(server)
       .post("/api/v1/log-sources")
       .set("authorization", ownerAuthorization)
@@ -167,11 +168,12 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .expect(401);
 
     const matching = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .query({ query: '{service="web", route="checkout"} |= "Error 404"' })
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(matching.body.entries).toEqual([
+    expect(matching.body.items).toEqual([
       expect.objectContaining({
         level: "error",
         message: "Error 404 - Failed to load",
@@ -180,58 +182,65 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       }),
     ]);
     const all = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .query({ limit: 3 })
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(all.body.entries).toHaveLength(3);
+    expect(all.body.items).toHaveLength(3);
     expect(all.body.nextCursor).toEqual(expect.any(String));
     const older = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .query({ limit: 10, cursor: all.body.nextCursor })
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(older.body.entries).toHaveLength(3);
+    expect(older.body.items).toHaveLength(3);
 
     const volume = await request(server)
-      .get(`/api/teams/${teamId}/logs/volume`)
+      .get("/api/v1/log-entries/volume")
+      .query({ teamId })
       .query({ query: '{level=~"error|warn"}' })
       .set("authorization", ownerAuthorization)
       .expect(200);
     expect(volume.body).toMatchObject({ total: 3, levels: { error: 2, warn: 1 } });
     const labels = await request(server)
-      .get(`/api/teams/${teamId}/logs/labels`)
+      .get("/api/v1/log-entries/labels")
+      .query({ teamId })
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(labels.body).toEqual(
+    expect(labels.body.labels).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "service", values: [{ value: "web", streams: 4 }] }),
       ])
     );
     const context = await request(server)
-      .get(`/api/teams/${teamId}/logs/entries/${matching.body.entries[0].id}/context`)
+      .get(`/api/v1/log-entries/${matching.body.items[0].id}/context?teamId=${teamId}`)
       .set("authorization", ownerAuthorization)
       .expect(200);
     expect(context.body.before.map((entry: { message: string }) => entry.message)).toEqual([
       "GET /checkout 200",
     ]);
     await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .query({ query: '|~ "(unclosed"' })
       .set("authorization", ownerAuthorization)
-      .expect(400);
+      .expect(422);
 
     const byField = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .query({ query: "| status >= 400" })
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(byField.body.entries.map((entry: { message: string }) => entry.message)).toEqual([
+    expect(byField.body.items.map((entry: { message: string }) => entry.message)).toEqual([
       "Error 404 - Failed to load",
     ]);
-    expect(byField.body.entries[0].timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:]{8}\.\d{6}Z$/);
+    expect(byField.body.items[0].timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:]{8}\.\d{6}Z$/);
     const patterns = await request(server)
-      .get(`/api/teams/${teamId}/logs/patterns`)
+      .get("/api/v1/log-entries/patterns")
+      .query({ teamId })
       .set("authorization", ownerAuthorization)
       .expect(200);
     expect(patterns.body.patterns).toEqual(
@@ -240,7 +249,8 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       ])
     );
     const fields = await request(server)
-      .get(`/api/teams/${teamId}/logs/fields`)
+      .get("/api/v1/log-entries/fields")
+      .query({ teamId })
       .set("authorization", ownerAuthorization)
       .expect(200);
     expect(fields.body.fields).toEqual(
@@ -308,11 +318,12 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(otlpResponse.headers["content-type"]).toContain("application/x-protobuf");
     expect(otlpResponse.body).toHaveLength(0);
     const worker = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .query({ query: '{service_name="worker", level="warn"}' })
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(worker.body.entries.map((entry: { message: string }) => entry.message)).toEqual([
+    expect(worker.body.items.map((entry: { message: string }) => entry.message)).toEqual([
       "queue is backing up",
     ]);
     const lokiRetry = {
@@ -459,10 +470,11 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .send({ enabled: true })
       .expect(200);
     const kept = await request(server)
-      .get(`/api/teams/${teamId}/logs`)
+      .get("/api/v1/log-entries")
+      .query({ teamId })
       .set("authorization", ownerAuthorization)
       .expect(200);
-    expect(kept.body.entries).toHaveLength(stored);
+    expect(kept.body.items).toHaveLength(stored);
 
     const turnedOff = await request(server)
       .patch(`/api/admin/teams/${teamId}/logs`)
@@ -676,11 +688,12 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const find = async (query: string) =>
       (
         await request(server)
-          .get(`/api/teams/${teamId}/logs`)
+          .get("/api/v1/log-entries")
+          .query({ teamId })
           .query({ query, ...range })
           .set("authorization", authorization)
           .expect(200)
-      ).body.entries.map((entry: { message: string }) => entry.message);
+      ).body.items.map((entry: { message: string }) => entry.message);
     expect(await find('|= "100%"')).toEqual(["progress 100% done"]);
     expect(await find('|= "a_b"')).toEqual(["file a_b.txt"]);
     expect(await find('|= "C:\\\\temp"')).toEqual(["C:\\temp\\report"]);
@@ -693,7 +706,8 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const volume = async (query: string) =>
       (
         await request(server)
-          .get(`/api/teams/${teamId}/logs/volume`)
+          .get("/api/v1/log-entries/volume")
+          .query({ teamId })
           .query({ query, ...range })
           .set("authorization", authorization)
           .expect(200)

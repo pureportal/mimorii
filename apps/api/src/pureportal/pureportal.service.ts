@@ -14,6 +14,7 @@ import { AgentsRouter } from "../agents/agents.router.js";
 import { ChecksRouter } from "../checks/checks.router.js";
 import { HeartbeatsRouter } from "../heartbeats/heartbeats.router.js";
 import { IncidentsRouter } from "../incidents/incidents.router.js";
+import { LogQueriesRouter } from "../logs/log-queries.router.js";
 import { LogsRouter } from "../logs/logs.router.js";
 import { MaintenanceRouter } from "../maintenance/maintenance.router.js";
 import { ObjectivesRouter } from "../objectives/objectives.router.js";
@@ -48,7 +49,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly agents: AgentsRouter,
     private readonly teams: TeamsRouter,
     private readonly reports: ReportsRouter,
-    private readonly logs: LogsRouter
+    private readonly logs: LogsRouter,
+    private readonly logQueries: LogQueriesRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -74,6 +76,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         teams: this.teams.create(),
         reports: this.reports.create(),
         logs: this.logs.create(),
+        logQueries: this.logQueries.create(),
       },
       origin,
       title: TITLE,

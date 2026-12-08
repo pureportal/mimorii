@@ -17,7 +17,7 @@ export function LogContextDialog({
 }) {
   const context = useQuery({
     queryKey: ["logs", teamId, "context", entry.id],
-    queryFn: () => api<LogContext>(`/teams/${teamId}/logs/entries/${entry.id}/context?limit=50`),
+    queryFn: () => api<LogContext>(`/v1/log-entries/${entry.id}/context?teamId=${teamId}&limit=50`),
   });
   const labels = Object.entries(entry.labels)
     .map(([name, value]) => `${name}=${value}`)
