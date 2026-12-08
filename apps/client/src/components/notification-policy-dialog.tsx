@@ -1,18 +1,21 @@
 import {
+  fromSnakeCase,
+  fromSnakeConditionGroup,
   notificationConditionOperators,
   notificationEvents,
-  type NotificationChannelSummary,
+  snakeCase,
+  toSnakeConditionGroup,
   type NotificationCondition,
   type NotificationConditionGroup,
   type NotificationConditionNode,
   type NotificationConditionOperator,
   type NotificationConditionValue,
   type NotificationEvent,
-  type NotificationPolicySummary,
 } from "@mimorii/contracts";
 import { Plus, Route, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import type { NotificationChannel, NotificationPolicy } from "../api/client";
 import { api, jsonBody } from "../lib/api";
 import { useEntitlement } from "../lib/billing";
 import { UpgradeButton } from "./upgrade";
@@ -54,15 +57,15 @@ export function NotificationPolicyDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  policy: NotificationPolicySummary | null;
-  channels: NotificationChannelSummary[];
+  policy: NotificationPolicy | null;
+  channels: NotificationChannel[];
   teamId: string;
   onSaved: () => Promise<void>;
 }) {
-  const [events, setEvents] = useState<NotificationEvent[]>(policy?.events ?? defaultEvents);
+  const [events, setEvents] = useState<NotificationEvent[]>(() => policyEvents(policy));
   const routingEntitled = useEntitlement("routing.advanced");
-  const [condition, setCondition] = useState<NotificationConditionGroup>(
-    policy?.condition ?? emptyGroup()
+  const [condition, setCondition] = useState<NotificationConditionGroup>(() =>
+    policyCondition(policy)
   );
   const [channelIds, setChannelIds] = useState<string[]>(policy?.channelIds ?? []);
   const [allChannels, setAllChannels] = useState(policy?.allChannels ?? true);
@@ -70,8 +73,8 @@ export function NotificationPolicyDialog({
 
   useEffect(() => {
     if (!open) return;
-    setEvents(policy?.events ?? defaultEvents);
-    setCondition(policy?.condition ?? emptyGroup());
+    setEvents(policyEvents(policy));
+    setCondition(policyCondition(policy));
     setChannelIds(policy?.channelIds ?? []);
     setAllChannels(policy?.allChannels ?? true);
   }, [open, policy]);
@@ -89,12 +92,13 @@ export function NotificationPolicyDialog({
     const form = new FormData(event.currentTarget);
     setSaving(true);
     try {
-      await api(`/teams/${teamId}/notifications/policies${policy ? `/${policy.id}` : ""}`, {
+      await api(`/v1/notification-policies${policy ? `/${policy.id}` : ""}`, {
         method: policy ? "PATCH" : "POST",
         ...jsonBody({
-          name: form.get("name"),
-          events,
-          condition,
+          ...(policy ? {} : { teamId }),
+          title: form.get("name"),
+          events: events.map(snakeCase),
+          condition: toSnakeConditionGroup(condition),
           allChannels,
           ...(allChannels ? {} : { channelIds }),
           enabled: form.get("enabled") === "on",
@@ -120,7 +124,7 @@ export function NotificationPolicyDialog({
             <Input
               id="policy-name"
               name="name"
-              defaultValue={policy?.name}
+              defaultValue={policy?.title}
               required
               maxLength={100}
             />
@@ -162,7 +166,7 @@ export function NotificationPolicyDialog({
               {channels.map((channel) => (
                 <Checkbox
                   key={channel.id}
-                  label={channel.name}
+                  label={channel.title}
                   checked={!allChannels && channelIds.includes(channel.id)}
                   onChange={(checked) => {
                     setAllChannels(false);
@@ -368,6 +372,16 @@ function Checkbox({
       {label}
     </label>
   );
+}
+
+function policyEvents(policy: NotificationPolicy | null): NotificationEvent[] {
+  return policy
+    ? policy.events.map((event) => fromSnakeCase(notificationEvents, event))
+    : defaultEvents;
+}
+
+function policyCondition(policy: NotificationPolicy | null): NotificationConditionGroup {
+  return policy ? fromSnakeConditionGroup(policy.condition) : emptyGroup();
 }
 
 function emptyGroup(): NotificationConditionGroup {

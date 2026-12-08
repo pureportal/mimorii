@@ -6,6 +6,7 @@ import { HeartbeatsModule } from "../heartbeats/heartbeats.module.js";
 import { IncidentsModule } from "../incidents/incidents.module.js";
 import { LogsModule } from "../logs/logs.module.js";
 import { MaintenanceModule } from "../maintenance/maintenance.module.js";
+import { NotificationsModule } from "../notifications/notifications.module.js";
 import { ObjectivesModule } from "../objectives/objectives.module.js";
 import { ResourceAlertsModule } from "../resource-alerts/resource-alerts.module.js";
 import { ReportsModule } from "../reports/reports.module.js";
@@ -22,6 +23,7 @@ import { PurePortalService } from "./pureportal.service.js";
     IncidentsModule,
     LogsModule,
     MaintenanceModule,
+    NotificationsModule,
     ObjectivesModule,
     ResourceAlertsModule,
     ReportsModule,

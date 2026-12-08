@@ -16,6 +16,9 @@ const OWNED_TABLES = {
   resource_alert: "resource_alert_rules",
   log_source: "log_sources",
   log_alert: "log_alert_rules",
+  notification_channel: "notification_channels",
+  notification_policy: "notification_policies",
+  notification_delivery: "notification_deliveries",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

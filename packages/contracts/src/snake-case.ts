@@ -1,4 +1,4 @@
-type SnakeCharacter<Character extends string> = Character extends "-"
+type SnakeCharacter<Character extends string> = Character extends "-" | "."
   ? "_"
   : Character extends Lowercase<Character>
     ? Character
@@ -10,7 +10,7 @@ export type SnakeCase<Value extends string> = Value extends `${infer Head}${infe
 
 export function snakeCase<Value extends string>(value: Value): SnakeCase<Value> {
   return value
-    .replaceAll("-", "_")
+    .replace(/[-.]/g, "_")
     .replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`) as SnakeCase<Value>;
 }
 

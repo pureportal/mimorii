@@ -1,4 +1,4 @@
-import type { NotificationChannelSummary, NotificationPolicySummary } from "@mimorii/contracts";
+import type { NotificationChannel, NotificationPolicy } from "../api/client";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,10 +16,12 @@ vi.mock("../lib/billing", () => ({ useEntitlement: vi.fn() }));
 const apiMock = vi.mocked(api);
 const entitlementMock = vi.mocked(useEntitlement);
 
-const channel: NotificationChannelSummary = {
+const channel: NotificationChannel = {
   id: "00000000-0000-4000-8000-000000000001",
+  uri: "mimorii://notification_channel/00000000-0000-4000-8000-000000000001",
+  webUrl: "https://mimorii.test/open/notification_channel/00000000-0000-4000-8000-000000000001",
   teamId: "team-1",
-  name: "Browser and Android",
+  title: "Browser and Android",
   type: "push",
   target: "Aiko Tanaka",
   recipientUserIds: ["user-1"],
@@ -27,6 +29,7 @@ const channel: NotificationChannelSummary = {
   lastDeliveryStatus: null,
   lastDeliveredAt: null,
   createdAt: "2026-09-01T00:00:00.000Z",
+  updatedAt: "2026-09-01T00:00:00.000Z",
 };
 
 describe("NotificationPolicyDialog", () => {
@@ -43,26 +46,29 @@ describe("NotificationPolicyDialog", () => {
     expect(screen.getByRole("checkbox", { name: "Maintenance started" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "SLO breached" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "All" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: channel.name })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: channel.title })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Enabled" })).toBeChecked();
   });
 
   it("preserves an explicit selection while editing", () => {
     renderDialog({
       id: "policy-1",
+      uri: "mimorii://notification_policy/policy-1",
+      webUrl: "https://mimorii.test/open/notification_policy/policy-1",
       teamId: "team-1",
-      name: "Existing rule",
-      events: ["incident.opened"],
+      title: "Existing rule",
+      events: ["incident_opened"],
       condition: { kind: "group", operator: "and", conditions: [] },
       allChannels: false,
       channelIds: [channel.id],
-      channelNames: [channel.name],
+      channelNames: [channel.title],
       enabled: true,
       createdAt: "2026-08-01T00:00:00.000Z",
+      updatedAt: "2026-08-01T00:00:00.000Z",
     });
 
     expect(screen.getByRole("checkbox", { name: "All" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: channel.name })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: channel.title })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Incident opened" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Incident updated" })).not.toBeChecked();
   });
@@ -76,8 +82,11 @@ describe("NotificationPolicyDialog", () => {
 
     await waitFor(() => expect(apiMock).toHaveBeenCalledOnce());
     const request = apiMock.mock.calls[0]?.[1] as RequestInit;
+    expect(apiMock.mock.calls[0]?.[0]).toBe("/v1/notification-policies");
     expect(JSON.parse(request.body as string)).toMatchObject({
-      name: "Every event",
+      teamId: "team-1",
+      title: "Every event",
+      events: expect.arrayContaining(["incident_opened", "resource_alert_triggered"]),
       allChannels: true,
       enabled: true,
     });
@@ -103,7 +112,7 @@ describe("NotificationPolicyDialog", () => {
   });
 });
 
-function renderDialog(policy: NotificationPolicySummary | null) {
+function renderDialog(policy: NotificationPolicy | null) {
   return render(
     <MemoryRouter>
       <NotificationPolicyDialog

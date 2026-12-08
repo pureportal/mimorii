@@ -1,10 +1,9 @@
-import type {
-  NotificationChannelSummary,
-  NotificationConditionNode,
-  NotificationDeliverySummary,
-  NotificationPolicySummary,
+import {
+  fromSnakeCase,
+  notificationEvents,
+  type SnakeNotificationConditionGroup,
 } from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   BellRing,
   Mail,
@@ -26,19 +25,32 @@ import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
-import { api } from "../lib/api";
+import {
+  mimoriiApi,
+  type NotificationChannel,
+  type NotificationDelivery,
+  type NotificationPolicy,
+} from "../api/client";
+import {
+  notificationChannelsKey,
+  notificationDeliveriesKey,
+  notificationPoliciesKey,
+  useNotificationChannels,
+  useNotificationDeliveries,
+  useNotificationPolicies,
+} from "../api/notifications";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { formatCount, formatRelative } from "../lib/format";
 import { notificationEventLabels } from "../lib/notification-events";
 
 type NotificationConfirmation =
-  | { action: "channel"; item: NotificationChannelSummary }
-  | { action: "policy"; item: NotificationPolicySummary };
+  | { action: "channel"; item: NotificationChannel }
+  | { action: "policy"; item: NotificationPolicy };
 
 export type AlertingSection = "channels" | "rules" | "history";
 
-function deliveryStatusLabel(delivery: NotificationDeliverySummary): string {
+function deliveryStatusLabel(delivery: NotificationDelivery): string {
   if (delivery.status === "delivered") return "Delivered";
   if (delivery.status === "failed") return "Failed";
   return delivery.attempts ? "Retrying" : "Queued";
@@ -49,39 +61,28 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
   const teamId = activeTeam!.id;
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selected, setSelected] = useState<NotificationChannelSummary | null>(null);
+  const [selected, setSelected] = useState<NotificationChannel | null>(null);
   const [policyDialogOpen, setPolicyDialogOpen] = useState(false);
-  const [selectedPolicy, setSelectedPolicy] = useState<NotificationPolicySummary | null>(null);
+  const [selectedPolicy, setSelectedPolicy] = useState<NotificationPolicy | null>(null);
   const [confirmation, setConfirmation] = useState<NotificationConfirmation | null>(null);
   const [visibleDeliveryCount, setVisibleDeliveryCount] = useState(20);
-  const channels = useQuery({
-    queryKey: ["notification-channels", teamId],
-    queryFn: () => api<NotificationChannelSummary[]>(`/teams/${teamId}/notifications/channels`),
-    enabled: section !== "history",
-  });
-  const deliveries = useQuery({
-    queryKey: ["notification-deliveries", teamId],
-    queryFn: () =>
-      api<NotificationDeliverySummary[]>(`/teams/${teamId}/notifications/deliveries?limit=100`),
-    enabled: section === "history",
-  });
-  const policies = useQuery({
-    queryKey: ["notification-policies", teamId],
-    queryFn: () => api<NotificationPolicySummary[]>(`/teams/${teamId}/notifications/policies`),
-    enabled: section === "rules",
-  });
+  const channels = useNotificationChannels(teamId, { enabled: section !== "history" });
+  const deliveries = useNotificationDeliveries(teamId, { enabled: section === "history" });
+  const policies = useNotificationPolicies(teamId, { enabled: section === "rules" });
   const refresh = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["notification-channels", teamId] }),
-      queryClient.invalidateQueries({ queryKey: ["notification-deliveries", teamId] }),
-      queryClient.invalidateQueries({ queryKey: ["notification-policies", teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...notificationChannelsKey, teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...notificationDeliveriesKey, teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...notificationPoliciesKey, teamId] }),
     ]);
   };
   const test = useMutation({
-    mutationFn: (id: string) =>
-      api<NotificationDeliverySummary>(`/teams/${teamId}/notifications/channels/${id}/test`, {
-        method: "POST",
-      }),
+    mutationFn: async (id: string) =>
+      (
+        await mimoriiApi().client.POST("/notification-channels/{notificationChannelId}/test", {
+          params: { path: { notificationChannelId: id } },
+        })
+      ).data!,
     onSuccess: async (delivery) => {
       await refresh();
       if (delivery.status === "delivered") toast.success("Test delivered");
@@ -92,7 +93,9 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
   });
   const remove = useMutation({
     mutationFn: (id: string) =>
-      api(`/teams/${teamId}/notifications/channels/${id}`, { method: "DELETE" }),
+      mimoriiApi().client.DELETE("/notification-channels/{notificationChannelId}", {
+        params: { path: { notificationChannelId: id } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Channel deleted");
@@ -101,10 +104,12 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
     onSettled: () => setConfirmation(null),
   });
   const retry = useMutation({
-    mutationFn: (id: string) =>
-      api<NotificationDeliverySummary>(`/teams/${teamId}/notifications/deliveries/${id}/retry`, {
-        method: "POST",
-      }),
+    mutationFn: async (id: string) =>
+      (
+        await mimoriiApi().client.POST("/notification-deliveries/{notificationDeliveryId}/retry", {
+          params: { path: { notificationDeliveryId: id } },
+        })
+      ).data!,
     onSuccess: async (delivery) => {
       await refresh();
       if (delivery.status === "delivered") toast.success("Delivery sent");
@@ -115,7 +120,9 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
   });
   const removePolicy = useMutation({
     mutationFn: (id: string) =>
-      api(`/teams/${teamId}/notifications/policies/${id}`, { method: "DELETE" }),
+      mimoriiApi().client.DELETE("/notification-policies/{notificationPolicyId}", {
+        params: { path: { notificationPolicyId: id } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Rule deleted");
@@ -198,7 +205,7 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display font-bold">{channel.name}</h3>
+                          <h3 className="font-display font-bold">{channel.title}</h3>
                           <StatusBadge status={channel.enabled ? "operational" : "paused"}>
                             {channel.enabled ? "Enabled" : "Disabled"}
                           </StatusBadge>
@@ -257,7 +264,7 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="font-display font-bold">{policy.name}</h4>
+                          <h4 className="font-display font-bold">{policy.title}</h4>
                           <StatusBadge status={policy.enabled ? "operational" : "paused"}>
                             {policy.enabled ? "Enabled" : "Disabled"}
                           </StatusBadge>
@@ -313,7 +320,11 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
                           <div className="min-w-0">
                             <h3 className="truncate font-semibold">{delivery.channelName}</h3>
                             <p className="mt-1 text-xs text-muted">
-                              {notificationEventLabels[delivery.event]}
+                              {
+                                notificationEventLabels[
+                                  fromSnakeCase(notificationEvents, delivery.event)
+                                ]
+                              }
                             </p>
                           </div>
                           <StatusBadge status={delivery.status}>
@@ -378,7 +389,11 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
                         <tr key={delivery.id} className="border-t border-line">
                           <td className="py-3 font-semibold">{delivery.channelName}</td>
                           <td className="py-3 text-muted">
-                            {notificationEventLabels[delivery.event]}
+                            {
+                              notificationEventLabels[
+                                fromSnakeCase(notificationEvents, delivery.event)
+                              ]
+                            }
                           </td>
                           <td className="py-3 text-muted">{formatRelative(delivery.createdAt)}</td>
                           <td className="py-3 text-muted">{delivery.attempts}</td>
@@ -436,7 +451,7 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
         onOpenChange={(open) => {
           if (!open) setConfirmation(null);
         }}
-        title={`Delete ${confirmation?.item.name ?? "notification item"}?`}
+        title={`Delete ${confirmation?.item.title ?? "notification item"}?`}
         confirmLabel={confirmation?.action === "policy" ? "Delete rule" : "Delete channel"}
         pending={remove.isPending || removePolicy.isPending}
         onConfirm={() => {
@@ -449,7 +464,9 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
   );
 }
 
-function conditionCount(node: NotificationConditionNode): number {
+function conditionCount(
+  node: SnakeNotificationConditionGroup | SnakeNotificationConditionGroup["conditions"][number]
+): number {
   if (node.kind === "condition") return 1;
   return node.conditions.reduce((total, condition) => total + conditionCount(condition), 0);
 }

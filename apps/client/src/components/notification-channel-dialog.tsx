@@ -1,13 +1,13 @@
 import {
   webhookFormatFor,
   webhookFormatLabels,
-  type NotificationChannelSummary,
   type NotificationChannelType,
 } from "@mimorii/contracts";
 import { BellRing } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useTeamMembers } from "../api/teams";
+import type { NotificationChannel } from "../api/client";
 import { api, jsonBody } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button } from "./ui/button";
@@ -24,7 +24,7 @@ export function NotificationChannelDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  channel: NotificationChannelSummary | null;
+  channel: NotificationChannel | null;
   teamId: string;
   onSaved: () => Promise<void>;
 }) {
@@ -57,9 +57,9 @@ export function NotificationChannelDialog({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const payload: Record<string, unknown> = {
-      name: form.get("name"),
-      type,
+      title: form.get("name"),
       enabled: form.get("enabled") === "on",
+      ...(channel ? {} : { teamId, type }),
     };
     if (type === "email") {
       const recipients = form.get("recipients");
@@ -77,7 +77,7 @@ export function NotificationChannelDialog({
     }
     setSaving(true);
     try {
-      await api(`/teams/${teamId}/notifications/channels${channel ? `/${channel.id}` : ""}`, {
+      await api(`/v1/notification-channels${channel ? `/${channel.id}` : ""}`, {
         method: channel ? "PATCH" : "POST",
         ...jsonBody(payload),
       });
@@ -101,7 +101,7 @@ export function NotificationChannelDialog({
             <Input
               id="channel-name"
               name="name"
-              defaultValue={channel?.name}
+              defaultValue={channel?.title}
               required
               maxLength={100}
             />

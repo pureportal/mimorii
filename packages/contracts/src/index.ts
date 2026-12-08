@@ -3,6 +3,7 @@ export * from "./apps.js";
 export * from "./billing.js";
 export * from "./log-query.js";
 export * from "./logs.js";
+export * from "./notification-conditions.js";
 export * from "./password-reset.js";
 export * from "./snake-case.js";
 export * from "./traffic.js";
@@ -553,6 +554,7 @@ export interface NotificationChannelSummary {
   lastDeliveryStatus: "pending" | "delivered" | "failed" | null;
   lastDeliveredAt: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface NotificationPolicySummary {
@@ -566,6 +568,7 @@ export interface NotificationPolicySummary {
   channelNames: string[];
   enabled: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface NotificationDeliverySummary {

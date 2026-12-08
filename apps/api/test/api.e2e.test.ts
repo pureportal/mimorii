@@ -1,5 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
-import { notificationEvents, termsVersion } from "@mimorii/contracts";
+import { notificationEvents, snakeCase, termsVersion } from "@mimorii/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -144,8 +144,8 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const teamId = account.teams[0]!.id;
     const authorization = `Bearer ${account.accessToken}`;
     const expectedDefault = {
-      name: "Notify All Everywhere",
-      events: notificationEvents,
+      title: "Notify All Everywhere",
+      events: notificationEvents.map(snakeCase),
       condition: { kind: "group", operator: "and", conditions: [] },
       allChannels: true,
       channelIds: [],
@@ -154,17 +154,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     };
 
     const initialRules = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/notifications/policies`)
+      .get("/api/v1/notification-policies")
+      .query({ teamId })
       .set("authorization", authorization)
       .expect(200);
-    expect(initialRules.body).toHaveLength(1);
-    expect(initialRules.body[0]).toMatchObject(expectedDefault);
+    expect(initialRules.body.items).toHaveLength(1);
+    expect(initialRules.body.items[0]).toMatchObject(expectedDefault);
 
     const channel = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/channels`)
+      .post("/api/v1/notification-channels")
       .set("authorization", authorization)
       .send({
-        name: "Selected email",
+        teamId,
+        title: "Selected email",
         type: "email",
         emailRecipients: ["alerts@example.com"],
         enabled: true,
@@ -179,11 +181,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
     ).resolves.toHaveLength(1);
     const existingRule = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/policies`)
+      .post("/api/v1/notification-policies")
       .set("authorization", authorization)
       .send({
-        name: "Selected recoveries",
-        events: ["incident.resolved"],
+        teamId,
+        title: "Selected recoveries",
+        events: ["incident_resolved"],
         condition: { kind: "group", operator: "and", conditions: [] },
         allChannels: false,
         channelIds: [channel.body.id],
@@ -197,21 +200,23 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ title: "Second team" })
       .expect(201);
     const nextTeamRules = await request(app.getHttpServer())
-      .get(`/api/teams/${nextTeam.body.id}/notifications/policies`)
+      .get("/api/v1/notification-policies")
+      .query({ teamId: nextTeam.body.id })
       .set("authorization", authorization)
       .expect(200);
-    expect(nextTeamRules.body).toHaveLength(1);
-    expect(nextTeamRules.body[0]).toMatchObject(expectedDefault);
+    expect(nextTeamRules.body.items).toHaveLength(1);
+    expect(nextTeamRules.body.items[0]).toMatchObject(expectedDefault);
 
     const originalRules = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/notifications/policies`)
+      .get("/api/v1/notification-policies")
+      .query({ teamId })
       .set("authorization", authorization)
       .expect(200);
-    expect(originalRules.body).toHaveLength(2);
+    expect(originalRules.body.items).toHaveLength(2);
     expect(
-      originalRules.body.find((rule: { id: string }) => rule.id === existingRule.body.id)
+      originalRules.body.items.find((rule: { id: string }) => rule.id === existingRule.body.id)
     ).toMatchObject({
-      events: ["incident.resolved"],
+      events: ["incident_resolved"],
       allChannels: false,
       channelIds: [channel.body.id],
       enabled: false,
@@ -531,10 +536,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(overview.body).toMatchObject({ resources: 1, checks: 1, passing: 1, uptime24h: 100 });
 
     const privateWebhook = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/channels`)
+      .post("/api/v1/notification-channels")
       .set("authorization", authorization)
       .send({
-        name: "Private webhook",
+        teamId,
+        title: "Private webhook",
         type: "webhook",
         webhookUrl: new URL("/webhook", fixtureUrl).toString(),
         enabled: true,
@@ -543,17 +549,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     process.env.MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS = "false";
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/channels`)
+      .post("/api/v1/notification-channels")
       .set("authorization", authorization)
       .send({
-        name: "Metadata webhook",
+        teamId,
+        title: "Metadata webhook",
         type: "webhook",
         webhookUrl: "http://169.254.169.254/latest/meta-data/",
         enabled: true,
       })
-      .expect(400);
+      .expect(422);
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/channels/${privateWebhook.body.id}/test`)
+      .post(`/api/v1/notification-channels/${privateWebhook.body.id}/test`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) =>
@@ -2044,10 +2051,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const authorization = `Bearer ${account.accessToken}`;
     const webhookUrl = new URL("/webhook", fixtureUrl).toString();
     const channel = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/channels`)
+      .post("/api/v1/notification-channels")
       .set("authorization", authorization)
       .send({
-        name: "Operations webhook",
+        teamId,
+        title: "Operations webhook",
         type: "webhook",
         webhookUrl,
         webhookSecret: "test-signing-secret",
@@ -2055,17 +2063,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(201);
     expect(channel.body).toMatchObject({
-      name: "Operations webhook",
+      title: "Operations webhook",
       type: "webhook",
       target: webhookUrl,
     });
 
     const policy = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/policies`)
+      .post("/api/v1/notification-policies")
       .set("authorization", authorization)
       .send({
-        name: "Major production incidents",
-        events: ["incident.opened", "incident.updated"],
+        teamId,
+        title: "Major production incidents",
+        events: ["incident_opened", "incident_updated"],
         condition: {
           kind: "group",
           operator: "and",
@@ -2101,7 +2110,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     });
 
     const delivery = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/channels/${channel.body.id}/test`)
+      .post(`/api/v1/notification-channels/${channel.body.id}/test`)
       .set("authorization", authorization)
       .expect(200);
     expect(delivery.body).toMatchObject({ status: "delivered", attempts: 1 });
@@ -2129,10 +2138,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(201);
     const beforeMajor = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/notifications/deliveries`)
+      .get("/api/v1/notification-deliveries")
+      .query({ teamId })
       .set("authorization", authorization)
       .expect(200);
-    expect(beforeMajor.body).toHaveLength(2);
+    expect(beforeMajor.body.items).toHaveLength(2);
 
     await request(app.getHttpServer())
       .post("/api/v1/incidents")
@@ -2146,10 +2156,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(201);
     const routed = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/notifications/deliveries`)
+      .get("/api/v1/notification-deliveries")
+      .query({ teamId })
       .set("authorization", authorization)
       .expect(200);
-    expect(routed.body[0]).toMatchObject({ event: "incident.opened", status: "pending" });
+    const routedId = routed.body.items[0].id;
+    expect(routed.body.items[0]).toMatchObject({ event: "incident_opened", status: "pending" });
     process.env.MIMORII_SCHEDULER_ENABLED = "true";
     try {
       await app.get(NotificationsService).dispatch();
@@ -2157,28 +2169,32 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       process.env.MIMORII_SCHEDULER_ENABLED = "false";
     }
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/notifications/deliveries`)
+      .get("/api/v1/notification-deliveries")
+      .query({ teamId, limit: 1 })
       .set("authorization", authorization)
       .expect(200)
-      .expect(({ body }) => expect(body[0]).toMatchObject({ status: "delivered" }));
+      .expect(({ body }) => {
+        expect(body.items).toEqual([expect.objectContaining({ status: "delivered" })]);
+        expect(body.nextCursor).toEqual(expect.any(String));
+      });
     expect(webhookRequests.at(-1)).toMatchObject({ event: "incident.opened" });
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/deliveries/${routed.body[0].id}/retry`)
+      .post(`/api/v1/notification-deliveries/${routedId}/retry`)
       .set("authorization", authorization)
-      .expect(400);
+      .expect(422);
     await app
       .get(DatabaseService)
-      .run("UPDATE notification_deliveries SET status = 'failed' WHERE id = ?", routed.body[0].id);
+      .run("UPDATE notification_deliveries SET status = 'failed' WHERE id = ?", routedId);
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/notifications/deliveries/${routed.body[0].id}/retry`)
+      .post(`/api/v1/notification-deliveries/${routedId}/retry`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => expect(body.status).toBe("delivered"));
     await request(app.getHttpServer())
-      .patch(`/api/teams/${teamId}/notifications/policies/${policy.body.id}`)
+      .patch(`/api/v1/notification-policies/${policy.body.id}`)
       .set("authorization", authorization)
       .send({
-        name: "Production incidents",
+        title: "Production incidents",
         condition: {
           kind: "group",
           operator: "and",
@@ -2193,9 +2209,9 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         },
       })
       .expect(200)
-      .expect(({ body }) => expect(body.name).toBe("Production incidents"));
+      .expect(({ body }) => expect(body.title).toBe("Production incidents"));
     await request(app.getHttpServer())
-      .delete(`/api/teams/${teamId}/notifications/policies/${policy.body.id}`)
+      .delete(`/api/v1/notification-policies/${policy.body.id}`)
       .set("authorization", authorization)
       .expect(204);
   });

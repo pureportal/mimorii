@@ -13,10 +13,6 @@ import {
   evaluateNotificationConditionGroup,
   validateNotificationConditionGroup,
 } from "./notification-rules.js";
-import type {
-  CreateNotificationPolicyDto,
-  UpdateNotificationPolicyDto,
-} from "./notifications.dto.js";
 
 interface PolicyRow {
   id: string;
@@ -27,6 +23,16 @@ interface PolicyRow {
   all_channels: number;
   enabled: number;
   created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationPolicyInput {
+  name: string;
+  events: NotificationEvent[];
+  condition: NotificationConditionGroup;
+  allChannels?: boolean;
+  channelIds?: string[];
+  enabled?: boolean;
 }
 
 interface PolicyChannelRow {
@@ -54,7 +60,7 @@ export class NotificationPoliciesService {
   async create(
     userId: string,
     teamId: string,
-    input: CreateNotificationPolicyDto
+    input: NotificationPolicyInput
   ): Promise<NotificationPolicySummary> {
     await this.access.require(userId, teamId, "admin");
     const name = input.name.trim();
@@ -103,7 +109,7 @@ export class NotificationPoliciesService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateNotificationPolicyDto
+    input: Partial<NotificationPolicyInput>
   ): Promise<NotificationPolicySummary> {
     await this.access.require(userId, teamId, "admin");
     const current = await this.require(teamId, id);
@@ -325,6 +331,7 @@ export class NotificationPoliciesService {
       channelNames: channels.map((channel) => channel.name),
       enabled: Boolean(row.enabled),
       createdAt: row.created_at,
+      updatedAt: row.updated_at,
     };
   }
 }

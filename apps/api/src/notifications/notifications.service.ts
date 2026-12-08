@@ -23,10 +23,6 @@ import {
 import { notificationOccurrenceKey } from "./notification-occurrence.js";
 import { PushDeliveryService } from "./push-delivery.service.js";
 import { PushEndpointsService } from "./push-endpoints.service.js";
-import type {
-  CreateNotificationChannelDto,
-  UpdateNotificationChannelDto,
-} from "./notifications.dto.js";
 import { MailService } from "../common/mail.service.js";
 import { pinnedRequest } from "../common/pinned-request.js";
 import { webhookRequest } from "./webhook-payload.js";
@@ -48,6 +44,16 @@ interface PushConfiguration {
 
 type ChannelConfiguration = EmailConfiguration | WebhookConfiguration | PushConfiguration;
 
+export interface NotificationChannelInput {
+  name: string;
+  type: NotificationChannelType;
+  emailRecipients?: string[];
+  webhookUrl?: string;
+  webhookSecret?: string;
+  pushUserIds?: string[];
+  enabled?: boolean;
+}
+
 interface ChannelRow {
   id: string;
   team_id: string;
@@ -56,6 +62,7 @@ interface ChannelRow {
   configuration_json: string;
   enabled: number;
   created_at: string;
+  updated_at: string;
   last_delivery_status: "pending" | "delivered" | "failed" | null;
   last_delivered_at: string | null;
 }
@@ -113,7 +120,7 @@ export class NotificationsService {
   async create(
     userId: string,
     teamId: string,
-    input: CreateNotificationChannelDto
+    input: NotificationChannelInput
   ): Promise<NotificationChannelSummary> {
     await this.access.require(userId, teamId, "admin");
     const name = input.name.trim();
@@ -154,7 +161,7 @@ export class NotificationsService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateNotificationChannelDto
+    input: Partial<NotificationChannelInput>
   ): Promise<NotificationChannelSummary> {
     await this.access.require(userId, teamId, "admin");
     const current = await this.requireChannel(teamId, id);
@@ -247,16 +254,19 @@ export class NotificationsService {
   async deliveries(
     userId: string,
     teamId: string,
-    limit = 100
+    { limit, after }: { limit: number; after?: { createdAt: string; id: string } | null }
   ): Promise<NotificationDeliverySummary[]> {
     await this.access.require(userId, teamId, "admin");
     const rows = await this.database.all<DeliveryRow>(
       `SELECT nd.*, nc.name AS channel_name, nc.type AS channel_type,
          nc.configuration_json FROM notification_deliveries nd
          JOIN notification_channels nc ON nc.id = nd.channel_id
-         WHERE nd.team_id = ? ORDER BY nd.created_at DESC LIMIT ?`,
+         WHERE nd.team_id = ?
+         ${after ? "AND (nd.created_at, nd.id) < (?, ?)" : ""}
+         ORDER BY nd.created_at DESC, nd.id DESC LIMIT ?`,
       teamId,
-      Math.min(Math.max(limit, 1), 500)
+      ...(after ? [after.createdAt, after.id] : []),
+      limit
     );
     return rows.map((row) => this.mapDelivery(row));
   }
@@ -388,7 +398,7 @@ export class NotificationsService {
 
   private async configuration(
     teamId: string,
-    input: CreateNotificationChannelDto
+    input: NotificationChannelInput
   ): Promise<ChannelConfiguration> {
     if (input.type === "email") {
       const recipients = [
@@ -698,6 +708,7 @@ export class NotificationsService {
       lastDeliveryStatus: row.last_delivery_status,
       lastDeliveredAt: row.last_delivered_at,
       createdAt: row.created_at,
+      updatedAt: row.updated_at,
     };
   }
 

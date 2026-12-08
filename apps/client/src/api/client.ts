@@ -2,6 +2,7 @@ import createFetchClient, { type Middleware } from "openapi-fetch";
 import createQueryClient from "openapi-react-query";
 import { apiError, getServerUrl, sessionFetch } from "../lib/api";
 import type { operations, paths } from "./generated/schema";
+import type { SnakeNotificationConditionGroup } from "@mimorii/contracts";
 
 type IncidentPage = operations["search_incidents"]["responses"][200]["content"]["application/json"];
 
@@ -54,6 +55,14 @@ export type LogAlertPreview =
   operations["preview_log_alert"]["responses"][200]["content"]["application/json"];
 export type LogEntryPage =
   operations["search_logs"]["responses"][200]["content"]["application/json"];
+export type NotificationChannel =
+  operations["update_notification_channel"]["responses"][200]["content"]["application/json"];
+export type NotificationPolicy = Omit<
+  operations["update_notification_policy"]["responses"][200]["content"]["application/json"],
+  "condition"
+> & { condition: SnakeNotificationConditionGroup };
+export type NotificationDelivery =
+  operations["retry_notification_delivery"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

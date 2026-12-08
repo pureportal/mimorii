@@ -795,6 +795,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notification-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List notification channels
+         * @description Lists a team's email, webhook and push channels with their last delivery.
+         */
+        get: operations["list_notification_channels"];
+        put?: never;
+        /**
+         * Create a notification channel
+         * @description Creates an email, webhook or push channel. Email needs emailRecipients, webhook needs webhookUrl, push needs pushUserIds.
+         */
+        post: operations["create_notification_channel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-channels/{notificationChannelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a notification channel
+         * @description Deletes a channel. Policies that sent only to this channel are deleted with it.
+         */
+        delete: operations["delete_notification_channel"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a notification channel
+         * @description Renames, pauses or changes the recipients of a channel. Its type cannot change.
+         */
+        patch: operations["update_notification_channel"];
+        trace?: never;
+    };
+    "/notification-channels/{notificationChannelId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test notification
+         * @description Sends a test notification through a channel right away and returns the delivery.
+         */
+        post: operations["test_notification_channel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List notification policies
+         * @description Lists the rules that decide which events go to which channels.
+         */
+        get: operations["list_notification_policies"];
+        put?: never;
+        /**
+         * Create a notification policy
+         * @description Creates a rule that sends matching events to channels. Set allChannels or list channelIds.
+         */
+        post: operations["create_notification_policy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-policies/{notificationPolicyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a notification policy
+         * @description Deletes a policy; its events are no longer sent.
+         */
+        delete: operations["delete_notification_policy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a notification policy
+         * @description Changes a policy's events, condition, channels or state.
+         */
+        patch: operations["update_notification_policy"];
+        trace?: never;
+    };
+    "/notification-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List notification deliveries
+         * @description Lists recent notification deliveries, newest first, with their status and error.
+         */
+        get: operations["list_notification_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-deliveries/{notificationDeliveryId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a notification delivery
+         * @description Sends a failed delivery again right away and returns the new delivery.
+         */
+        post: operations["retry_notification_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/objectives": {
         parameters: {
             query?: never;
@@ -6385,6 +6541,741 @@ export interface operations {
                             id: string;
                             name: string;
                         }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_notification_channels: {
+        parameters: {
+            query: {
+                teamId: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @description Team ID. Find teams with list_teams. */
+                            teamId: string;
+                            /** @enum {string} */
+                            type: "email" | "webhook" | "push";
+                            /** @description Recipients, webhook address or member count, without secrets. */
+                            target: string;
+                            recipientUserIds: string[];
+                            enabled: boolean;
+                            lastDeliveryStatus: ("pending" | "delivered" | "failed") | null;
+                            lastDeliveredAt: string | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_notification_channel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    title: string;
+                    /** @enum {string} */
+                    type: "email" | "webhook" | "push";
+                    /** @description Email addresses for email channels. */
+                    emailRecipients?: string[];
+                    /**
+                     * Format: uri
+                     * @description Address that webhook channels post to.
+                     */
+                    webhookUrl?: string;
+                    /** @description Signing secret for webhook channels. An empty string removes it. */
+                    webhookSecret?: string;
+                    /** @description Team members who get push notifications. */
+                    pushUserIds?: string[];
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        /** @enum {string} */
+                        type: "email" | "webhook" | "push";
+                        /** @description Recipients, webhook address or member count, without secrets. */
+                        target: string;
+                        recipientUserIds: string[];
+                        enabled: boolean;
+                        lastDeliveryStatus: ("pending" | "delivered" | "failed") | null;
+                        lastDeliveredAt: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_notification_channel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                notificationChannelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_notification_channel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                notificationChannelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    /** @description Email addresses for email channels. */
+                    emailRecipients?: string[];
+                    /**
+                     * Format: uri
+                     * @description Address that webhook channels post to.
+                     */
+                    webhookUrl?: string;
+                    /** @description Signing secret for webhook channels. An empty string removes it. */
+                    webhookSecret?: string;
+                    /** @description Team members who get push notifications. */
+                    pushUserIds?: string[];
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        /** @enum {string} */
+                        type: "email" | "webhook" | "push";
+                        /** @description Recipients, webhook address or member count, without secrets. */
+                        target: string;
+                        recipientUserIds: string[];
+                        enabled: boolean;
+                        lastDeliveryStatus: ("pending" | "delivered" | "failed") | null;
+                        lastDeliveredAt: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    test_notification_channel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                notificationChannelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        channelId: string;
+                        channelName: string;
+                        /** @enum {string} */
+                        event: "incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered";
+                        /** @enum {string} */
+                        status: "pending" | "delivered" | "failed";
+                        attempts: number;
+                        error: string | null;
+                        deliveredAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_notification_policies: {
+        parameters: {
+            query: {
+                teamId: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @description Team ID. Find teams with list_teams. */
+                            teamId: string;
+                            events: ("incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered")[];
+                            condition: {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: ({
+                                    /** @constant */
+                                    kind: "condition";
+                                    /** @description Event payload field, for example impact or resource.name. */
+                                    field: string;
+                                    /** @enum {string} */
+                                    operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                    value?: string | number | boolean | null | (string | number)[];
+                                } | {
+                                    /** @constant */
+                                    kind: "group";
+                                    /** @enum {string} */
+                                    operator: "and" | "or";
+                                    conditions: (({
+                                        /** @constant */
+                                        kind: "condition";
+                                        /** @description Event payload field, for example impact or resource.name. */
+                                        field: string;
+                                        /** @enum {string} */
+                                        operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                        value?: unknown | unknown | unknown | unknown | unknown;
+                                    } | unknown) | null)[];
+                                })[];
+                            };
+                            allChannels: boolean;
+                            channelIds: string[];
+                            channelNames: string[];
+                            enabled: boolean;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_notification_policy: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    title: string;
+                    events: ("incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered")[];
+                    /** @description Condition on the event payload. { "kind": "group", "operator": "and", "conditions": [] } matches every event. */
+                    condition: {
+                        /** @constant */
+                        kind: "group";
+                        /** @enum {string} */
+                        operator: "and" | "or";
+                        conditions: ({
+                            /** @constant */
+                            kind: "condition";
+                            /** @description Event payload field, for example impact or resource.name. */
+                            field: string;
+                            /** @enum {string} */
+                            operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                            value?: string | number | boolean | null | (string | number)[];
+                        } | {
+                            /** @constant */
+                            kind: "group";
+                            /** @enum {string} */
+                            operator: "and" | "or";
+                            conditions: ({
+                                /** @constant */
+                                kind: "condition";
+                                /** @description Event payload field, for example impact or resource.name. */
+                                field: string;
+                                /** @enum {string} */
+                                operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                value?: string | number | boolean | null | (unknown | unknown)[];
+                            } | unknown)[];
+                        })[];
+                    };
+                    /** @description Send to every channel, including channels added later. */
+                    allChannels?: boolean;
+                    channelIds?: string[];
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        events: ("incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered")[];
+                        condition: {
+                            /** @constant */
+                            kind: "group";
+                            /** @enum {string} */
+                            operator: "and" | "or";
+                            conditions: ({
+                                /** @constant */
+                                kind: "condition";
+                                /** @description Event payload field, for example impact or resource.name. */
+                                field: string;
+                                /** @enum {string} */
+                                operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                value?: string | number | boolean | null | (string | number)[];
+                            } | {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: (({
+                                    /** @constant */
+                                    kind: "condition";
+                                    /** @description Event payload field, for example impact or resource.name. */
+                                    field: string;
+                                    /** @enum {string} */
+                                    operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                    value?: string | number | boolean | null | ((unknown | unknown) | null)[];
+                                } | unknown) | null)[];
+                            })[];
+                        };
+                        allChannels: boolean;
+                        channelIds: string[];
+                        channelNames: string[];
+                        enabled: boolean;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_notification_policy: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                notificationPolicyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_notification_policy: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                notificationPolicyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    events?: ("incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered")[];
+                    /** @description Condition on the event payload. { "kind": "group", "operator": "and", "conditions": [] } matches every event. */
+                    condition?: {
+                        /** @constant */
+                        kind: "group";
+                        /** @enum {string} */
+                        operator: "and" | "or";
+                        conditions: ({
+                            /** @constant */
+                            kind: "condition";
+                            /** @description Event payload field, for example impact or resource.name. */
+                            field: string;
+                            /** @enum {string} */
+                            operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                            value?: string | number | boolean | null | (string | number)[];
+                        } | {
+                            /** @constant */
+                            kind: "group";
+                            /** @enum {string} */
+                            operator: "and" | "or";
+                            conditions: ({
+                                /** @constant */
+                                kind: "condition";
+                                /** @description Event payload field, for example impact or resource.name. */
+                                field: string;
+                                /** @enum {string} */
+                                operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                value?: string | number | boolean | null | (unknown | unknown)[];
+                            } | unknown)[];
+                        })[];
+                    };
+                    /** @description Send to every channel, including channels added later. */
+                    allChannels?: boolean;
+                    channelIds?: string[];
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        events: ("incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered")[];
+                        condition: {
+                            /** @constant */
+                            kind: "group";
+                            /** @enum {string} */
+                            operator: "and" | "or";
+                            conditions: ({
+                                /** @constant */
+                                kind: "condition";
+                                /** @description Event payload field, for example impact or resource.name. */
+                                field: string;
+                                /** @enum {string} */
+                                operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                value?: string | number | boolean | null | (string | number)[];
+                            } | {
+                                /** @constant */
+                                kind: "group";
+                                /** @enum {string} */
+                                operator: "and" | "or";
+                                conditions: (({
+                                    /** @constant */
+                                    kind: "condition";
+                                    /** @description Event payload field, for example impact or resource.name. */
+                                    field: string;
+                                    /** @enum {string} */
+                                    operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
+                                    value?: string | number | boolean | null | ((unknown | unknown) | null)[];
+                                } | unknown) | null)[];
+                            })[];
+                        };
+                        allChannels: boolean;
+                        channelIds: string[];
+                        channelNames: string[];
+                        enabled: boolean;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_notification_deliveries: {
+        parameters: {
+            query: {
+                teamId: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            channelId: string;
+                            channelName: string;
+                            /** @enum {string} */
+                            event: "incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered";
+                            /** @enum {string} */
+                            status: "pending" | "delivered" | "failed";
+                            attempts: number;
+                            error: string | null;
+                            deliveredAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    retry_notification_delivery: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                notificationDeliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        channelId: string;
+                        channelName: string;
+                        /** @enum {string} */
+                        event: "incident_opened" | "incident_updated" | "incident_resolved" | "check_degraded" | "check_recovered" | "maintenance_started" | "maintenance_completed" | "slo_breached" | "resource_alert_triggered" | "resource_alert_recovered";
+                        /** @enum {string} */
+                        status: "pending" | "delivered" | "failed";
+                        attempts: number;
+                        error: string | null;
+                        deliveredAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
                     };
                 };
             };
