@@ -31,7 +31,7 @@ export function PlanPage() {
   const offers = useOffers(source);
 
   if (plan.loading && !plan.data) return <LoadingState />;
-  if (!plan.data) return <ErrorState retry={plan.reload} />;
+  if (!plan.data) return <ErrorState retry={() => plan.reload()} />;
 
   const sells = billingChannel === "web" && session!.user.isGlobalAdmin;
   const paid = plan.data.plan !== "free";
