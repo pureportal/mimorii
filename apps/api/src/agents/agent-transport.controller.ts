@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import type { AgentEnrollment } from "@mimorii/contracts";
+import { BillingService } from "../billing/billing.service.js";
 import { CurrentAgent, type AuthenticatedAgent } from "./agent-auth.js";
 import { AgentGuard } from "./agent.guard.js";
 import { AgentHeartbeatDto } from "./agents.dto.js";
@@ -15,7 +16,8 @@ import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
 export class AgentTransportController {
   constructor(
     private readonly agents: AgentsService,
-    private readonly mobileDeviceStatuses: MobileDeviceStatusService
+    private readonly mobileDeviceStatuses: MobileDeviceStatusService,
+    private readonly billing: BillingService
   ) {}
 
   @Get("enrollment")
@@ -30,8 +32,9 @@ export class AgentTransportController {
   }
 
   @Get("tasks")
-  poll(@CurrentAgent() agent: AuthenticatedAgent, @Query("limit") limit?: string) {
-    return this.agents.poll(agent, limit ? Number(limit) : undefined);
+  async poll(@CurrentAgent() agent: AuthenticatedAgent, @Query("limit") limit?: string) {
+    const poll = await this.agents.poll(agent, limit ? Number(limit) : undefined);
+    return { ...poll, plan: (await this.billing.snapshot()).plan };
   }
 
   @Post("heartbeat")
@@ -42,7 +45,11 @@ export class AgentTransportController {
 
   @Post("device-status")
   @HttpCode(200)
-  deviceStatus(@CurrentAgent() agent: AuthenticatedAgent, @Body() input: MobileDeviceStatusDto) {
-    return this.mobileDeviceStatuses.report(agent, input);
+  async deviceStatus(
+    @CurrentAgent() agent: AuthenticatedAgent,
+    @Body() input: MobileDeviceStatusDto
+  ) {
+    const response = await this.mobileDeviceStatuses.report(agent, input);
+    return { ...response, plan: (await this.billing.snapshot()).plan };
   }
 }

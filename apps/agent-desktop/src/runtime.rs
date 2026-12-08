@@ -143,6 +143,7 @@ fn record_cycle(status: &mut RuntimeStatus<'_>, outcome: Result<CycleOutcome>) {
     match outcome {
         Ok(outcome) => {
             status.contacted();
+            status.set_plan(outcome.plan);
             status.record_checks(outcome.checks);
             match outcome.heartbeat {
                 Ok(Some(_)) => {
@@ -275,6 +276,7 @@ pub(crate) fn cycle(
             return Ok(CycleOutcome {
                 heartbeat: Ok(None),
                 checks: Vec::new(),
+                plan: poll.plan,
             });
         }
         let snapshot = crate::collector::collect()?;
@@ -290,17 +292,26 @@ pub(crate) fn cycle(
                 capabilities: NATIVE_CAPABILITIES.to_vec(),
             })
             .map(Some);
-        return Ok(CycleOutcome { heartbeat, checks });
+        return Ok(CycleOutcome {
+            heartbeat,
+            checks,
+            plan: poll.plan,
+        });
     }
     if poll.tasks.is_empty() && store.pending()? == 0 {
         return Ok(CycleOutcome {
             heartbeat: Ok(None),
             checks: Vec::new(),
+            plan: poll.plan,
         });
     }
     let mut checks = Vec::new();
     let heartbeat = transfer_trigger(client, &poll.tasks, store, &mut checks).map(Some);
-    Ok(CycleOutcome { heartbeat, checks })
+    Ok(CycleOutcome {
+        heartbeat,
+        checks,
+        plan: poll.plan,
+    })
 }
 
 fn transfer_trigger(
@@ -396,6 +407,7 @@ pub(crate) fn execute_tasks<T: Sync, R: Send>(
 pub(crate) struct CycleOutcome {
     pub(crate) heartbeat: Result<Option<HeartbeatResponse>>,
     pub(crate) checks: Vec<CheckActivity>,
+    pub(crate) plan: String,
 }
 
 pub(crate) struct CollectionWorker {

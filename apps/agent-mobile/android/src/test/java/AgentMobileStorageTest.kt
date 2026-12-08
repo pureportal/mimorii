@@ -66,7 +66,8 @@ class AgentMobileStorageTest {
         staleEnrollment,
         first.id,
         "2026-08-15T10:00:00.000Z",
-        900
+        900,
+        "free"
       )
     )
     assertFalse(
@@ -117,7 +118,8 @@ class AgentMobileStorageTest {
         enrollment,
         pending.id,
         "2026-08-15T10:00:00.000Z",
-        1_800
+        1_800,
+        "free"
       )
     )
 

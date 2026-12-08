@@ -14,11 +14,12 @@ class DeviceStatusReporterTest {
   @Test
   fun parsesAcceptedSubmissionResponse() {
     val response = DeviceStatusReporter.parseResponse(
-      """{"acceptedAt":"2026-08-15T10:00:00.000Z","collectionIntervalSeconds":1800}"""
+      """{"acceptedAt":"2026-08-15T10:00:00.000Z","collectionIntervalSeconds":1800,"plan":"plus"}"""
     )
 
     assertEquals("2026-08-15T10:00:00.000Z", response.acceptedAt)
     assertEquals(1_800L, response.collectionIntervalSeconds)
+    assertEquals("plus", response.plan)
   }
 
   @Test

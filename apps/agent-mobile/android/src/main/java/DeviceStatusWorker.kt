@@ -62,7 +62,8 @@ class DeviceStatusWorker(
         enrollment,
         pendingSubmission.id,
         response.acceptedAt,
-        response.collectionIntervalSeconds
+        response.collectionIntervalSeconds,
+        response.plan
       )
       if (!completed || isStopped) return Result.success()
       Result.success()

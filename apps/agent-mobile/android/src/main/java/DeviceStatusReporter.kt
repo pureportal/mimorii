@@ -13,7 +13,8 @@ class PermanentSubmissionException(message: String) : Exception(message)
 
 data class DeviceStatusSubmissionResponse(
   val acceptedAt: String,
-  val collectionIntervalSeconds: Long
+  val collectionIntervalSeconds: Long,
+  val plan: String
 )
 
 class DeviceStatusReporter(
@@ -113,7 +114,9 @@ class DeviceStatusReporter(
       if (intervalValue.toDouble() != interval.toDouble() || interval !in 900L..3_600L) {
         throw PermanentSubmissionException("Server returned an invalid collection interval")
       }
-      return DeviceStatusSubmissionResponse(acceptedAt, interval)
+      val plan = parsed.optString("plan").takeIf { it.isNotBlank() }
+        ?: throw PermanentSubmissionException("Server returned an invalid response")
+      return DeviceStatusSubmissionResponse(acceptedAt, interval, plan)
     }
   }
 }

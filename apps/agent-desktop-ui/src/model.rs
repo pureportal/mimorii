@@ -68,6 +68,7 @@ pub struct RuntimeStatus {
     pub last_error_seconds_ago: Option<u64>,
     pub pending_snapshots: usize,
     pub recent_checks: Vec<CheckActivity>,
+    pub server_plan: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]

@@ -11,6 +11,7 @@ export interface MobileAgentState {
   collectionIntervalSeconds: number | null;
   lastSubmittedAt: string | null;
   lastError: string | null;
+  serverPlan: string | null;
   backgroundMode: MobileAgentBackgroundMode;
   backgroundRestricted: boolean;
   batteryOptimizationExempt: boolean;

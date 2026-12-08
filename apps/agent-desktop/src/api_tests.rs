@@ -57,6 +57,7 @@ fn poll_authenticates_clamps_the_limit_and_deserializes_configuration_and_tasks(
         json!({
             "collectionIntervalSeconds": 45,
             "collectHostTelemetry": true,
+            "plan": "free",
             "tasks": [{
                 "id": "task-1",
                 "checkId": "check-1",
@@ -89,7 +90,7 @@ fn poll_authenticates_clamps_the_limit_and_deserializes_configuration_and_tasks(
 fn verify_polls_one_task() {
     let server = http_server(vec![MockResponse::new(
         200,
-        r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":false,"tasks":[]}"#,
+        r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":false,"tasks":[],"plan":"free"}"#,
     )]);
     let client = ApiClient::new(config(server.url)).unwrap();
 

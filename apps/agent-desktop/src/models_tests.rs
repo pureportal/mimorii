@@ -95,6 +95,7 @@ fn deserializes_poll_configuration_and_trigger_tasks() {
     let response: AgentPollResponse = serde_json::from_value(json!({
         "collectionIntervalSeconds": 45,
         "collectHostTelemetry": true,
+        "plan": "plus",
         "tasks": [{
             "id": "task",
             "checkId": "check",
@@ -109,6 +110,7 @@ fn deserializes_poll_configuration_and_trigger_tasks() {
     .unwrap();
     assert_eq!(response.collection_interval_seconds, 45);
     assert_eq!(response.tasks.len(), 1);
+    assert_eq!(response.plan, "plus");
 }
 
 #[test]

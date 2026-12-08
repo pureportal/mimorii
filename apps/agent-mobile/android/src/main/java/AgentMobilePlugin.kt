@@ -135,6 +135,7 @@ class AgentMobilePlugin(private val activity: Activity) : Plugin(activity) {
       )
       put("lastSubmittedAt", AgentMobileStorage.lastSubmittedAt(activity) ?: JSONObject.NULL)
       put("lastError", AgentMobileStorage.lastError(activity) ?: JSONObject.NULL)
+      put("serverPlan", AgentMobileStorage.serverPlan(activity) ?: JSONObject.NULL)
       put(
         "backgroundMode",
         when {

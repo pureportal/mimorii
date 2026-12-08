@@ -8,7 +8,7 @@ import { Input, PasswordInput } from "./components/ui/input";
 import { parseAgentEnrollmentCode } from "./lib/agent-enrollment";
 import { cn } from "./lib/cn";
 import { scanEnrollmentCode } from "./lib/enrollment-scanner";
-import { formatRelative } from "./lib/format";
+import { formatRelative, planName } from "./lib/format";
 import {
   collectMobileStatusNow,
   enrollMobileAgent,
@@ -157,6 +157,9 @@ export function AgentApp() {
                     : "—"
                 }
               />
+              {state.serverPlan ? (
+                <StatusValue label="Plan" value={planName(state.serverPlan)} />
+              ) : null}
             </div>
             {state.backgroundRestricted ? (
               <Button

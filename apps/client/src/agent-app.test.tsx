@@ -33,6 +33,7 @@ const inactive: MobileAgentState = {
   collectionIntervalSeconds: null,
   lastSubmittedAt: null,
   lastError: null,
+  serverPlan: null,
   backgroundMode: "inactive",
   backgroundRestricted: false,
   batteryOptimizationExempt: false,
@@ -48,6 +49,7 @@ const active: MobileAgentState = {
   agentName: "Field phone",
   serverUrl: "https://monitor.example/api",
   collectionIntervalSeconds: 900,
+  serverPlan: "plus",
   backgroundMode: "scheduled",
 };
 
@@ -84,6 +86,7 @@ describe("Android Agent experience", () => {
       })
     );
     expect(await screen.findByText("Field phone")).toBeVisible();
+    expect(screen.getByText("Plus")).toBeVisible();
     expect(screen.queryByText("Sign in")).not.toBeInTheDocument();
   });
 

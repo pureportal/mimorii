@@ -72,6 +72,7 @@ fn triggered_poll(interval_seconds: u64) -> String {
     json!({
         "collectionIntervalSeconds": interval_seconds,
         "collectHostTelemetry": true,
+        "plan": "free",
         "tasks": [{
             "id": "task-1",
             "checkId": "check-1",
@@ -359,7 +360,7 @@ fn polling_without_a_task_transfers_collected_telemetry() {
     let server = http_server(vec![
         MockResponse::new(
             200,
-            r#"{"collectionIntervalSeconds":45,"collectHostTelemetry":true,"tasks":[]}"#,
+            r#"{"collectionIntervalSeconds":45,"collectHostTelemetry":true,"tasks":[],"plan":"free"}"#,
         ),
         MockResponse::new(
             200,
@@ -408,7 +409,7 @@ fn polling_without_a_task_transfers_collected_telemetry() {
 fn disabled_host_collection_clears_pending_telemetry_without_uploading_it() {
     let server = http_server(vec![MockResponse::new(
         200,
-        r#"{"collectionIntervalSeconds":45,"collectHostTelemetry":false,"tasks":[]}"#,
+        r#"{"collectionIntervalSeconds":45,"collectHostTelemetry":false,"tasks":[],"plan":"free"}"#,
     )]);
     let directory = temporary_path("collection-disabled");
     let store = SnapshotStore::new(directory.clone());
@@ -446,6 +447,7 @@ fn disk_tasks_collect_locally_without_uploading_host_telemetry() {
     let poll = json!({
         "collectionIntervalSeconds": 45,
         "collectHostTelemetry": false,
+        "plan": "free",
         "tasks": [{
             "id": "task-disk",
             "checkId": "check-disk",
@@ -556,6 +558,7 @@ fn check_runner_registers_network_capabilities_and_never_sends_host_snapshots() 
             json!({
                 "collectionIntervalSeconds": 30,
                 "collectHostTelemetry": false,
+                "plan": "free",
                 "tasks": [{
                     "id": "task-1",
                     "checkId": "check-1",
@@ -720,11 +723,11 @@ fn configured_cycles_reload_the_agent_key_and_server_interval() {
     let server = http_server(vec![
         MockResponse::new(
             200,
-            r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":true,"tasks":[]}"#,
+            r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":true,"tasks":[],"plan":"free"}"#,
         ),
         MockResponse::new(
             200,
-            r#"{"collectionIntervalSeconds":45,"collectHostTelemetry":true,"tasks":[]}"#,
+            r#"{"collectionIntervalSeconds":45,"collectHostTelemetry":true,"tasks":[],"plan":"free"}"#,
         ),
     ]);
     let path = temporary_path("agent-desktop.json");
@@ -789,7 +792,7 @@ fn large_backlogs_upload_in_bounded_batches() {
     let server = http_server(vec![
         MockResponse::new(
             200,
-            r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":true,"tasks":[]}"#,
+            r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":true,"tasks":[],"plan":"free"}"#,
         ),
         MockResponse::new(200, accepted),
         MockResponse::new(200, accepted),
@@ -830,7 +833,7 @@ fn permanently_rejected_snapshots_are_discarded_instead_of_blocking_uploads() {
     let server = http_server(vec![
         MockResponse::new(
             200,
-            r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":true,"tasks":[]}"#,
+            r#"{"collectionIntervalSeconds":30,"collectHostTelemetry":true,"tasks":[],"plan":"free"}"#,
         ),
         MockResponse::new(400, "invalid snapshot"),
     ]);

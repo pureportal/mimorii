@@ -147,6 +147,7 @@ pub struct AgentPollResponse {
     pub collection_interval_seconds: u64,
     pub collect_host_telemetry: bool,
     pub tasks: Vec<AgentTask>,
+    pub plan: String,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]

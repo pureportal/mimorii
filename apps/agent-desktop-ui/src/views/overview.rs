@@ -168,6 +168,9 @@ fn metrics(ui: &mut egui::Ui, status: &AgentStatus) {
         format!("{pending} waiting")
     };
     let (checks, checks_tone) = latest_cycle(status);
+    let plan = runtime
+        .and_then(|runtime| runtime.server_plan.as_deref())
+        .map(plan_name);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = egui::Vec2::splat(10.0);
         widgets::metric(ui, width, "Last contact", &last_contact, contact_tone);
@@ -180,7 +183,17 @@ fn metrics(ui: &mut egui::Ui, status: &AgentStatus) {
             (pending > 0).then_some(Tone::Warning),
         );
         widgets::metric(ui, width, "Latest checks", &checks, checks_tone);
+        if let Some(plan) = &plan {
+            widgets::metric(ui, width, "Plan", plan, None);
+        }
     });
+}
+
+fn plan_name(plan: &str) -> String {
+    let mut characters = plan.chars();
+    characters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(characters).collect()
+    })
 }
 
 fn latest_cycle(status: &AgentStatus) -> (String, Option<Tone>) {

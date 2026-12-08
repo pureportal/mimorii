@@ -46,6 +46,7 @@ object AgentMobileStorage {
   private const val PENDING_SUBMISSION_PAYLOAD = "pending_submission_payload"
   private const val LAST_SUBMITTED_AT = "last_submitted_at"
   private const val LAST_ERROR = "last_error"
+  private const val SERVER_PLAN = "server_plan"
   private const val KEYSTORE = "AndroidKeyStore"
   private const val KEY_ALIAS = "mimorii_agent_mobile_key"
 
@@ -144,7 +145,8 @@ object AgentMobileStorage {
     enrollment: AgentMobileEnrollment,
     submissionId: String,
     acceptedAt: String,
-    collectionIntervalSeconds: Long
+    collectionIntervalSeconds: Long,
+    serverPlan: String
   ): Boolean {
     require(collectionIntervalSeconds in 900L..3_600L) {
       "Mobile collection interval is invalid"
@@ -159,6 +161,7 @@ object AgentMobileStorage {
     val editor = preferences.edit()
       .putLong(COLLECTION_INTERVAL_SECONDS, collectionIntervalSeconds)
       .putString(LAST_SUBMITTED_AT, canonicalAcceptedAt)
+      .putString(SERVER_PLAN, serverPlan)
       .remove(LAST_ERROR)
     clearPendingSubmission(editor)
     persist(editor, "Device status success could not be saved")
@@ -221,6 +224,7 @@ object AgentMobileStorage {
       .remove(ENROLLMENT_REVISION)
       .remove(LAST_SUBMITTED_AT)
       .remove(LAST_ERROR)
+      .remove(SERVER_PLAN)
     clearPendingSubmission(editor)
     persist(editor, "Mobile agent enrollment could not be cleared")
   }
@@ -229,6 +233,8 @@ object AgentMobileStorage {
     preferences(context).getString(LAST_SUBMITTED_AT, null)
 
   fun lastError(context: Context): String? = preferences(context).getString(LAST_ERROR, null)
+
+  fun serverPlan(context: Context): String? = preferences(context).getString(SERVER_PLAN, null)
 
   private fun invalidateEnrollmentState(context: Context, error: String) {
     val preferences = preferences(context)

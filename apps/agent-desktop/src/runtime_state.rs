@@ -22,6 +22,8 @@ pub struct RuntimeState {
     pub pending_snapshots: usize,
     #[serde(default)]
     pub recent_checks: Vec<CheckActivity>,
+    #[serde(default)]
+    pub server_plan: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -34,6 +36,7 @@ pub struct RuntimeSummary {
     pub last_error_seconds_ago: Option<u64>,
     pub pending_snapshots: usize,
     pub recent_checks: Vec<CheckActivityView>,
+    pub server_plan: Option<String>,
 }
 
 impl RuntimeState {
@@ -63,6 +66,7 @@ impl RuntimeState {
                 .iter()
                 .map(|check| check.view(now))
                 .collect(),
+            server_plan: self.server_plan.clone(),
         }
     }
 
@@ -105,6 +109,7 @@ impl<'a> RuntimeStatus<'a> {
                 last_contact_at: previous.last_contact_at,
                 last_upload_at: previous.last_upload_at,
                 recent_checks: previous.recent_checks,
+                server_plan: previous.server_plan,
                 ..RuntimeState::default()
             },
             reporter,
@@ -116,6 +121,10 @@ impl<'a> RuntimeStatus<'a> {
 
     pub fn contacted(&mut self) {
         self.state.last_contact_at = Some(unix_now());
+    }
+
+    pub fn set_plan(&mut self, plan: String) {
+        self.state.server_plan = Some(plan);
     }
 
     pub fn uploaded(&mut self) {
