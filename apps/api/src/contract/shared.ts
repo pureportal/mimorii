@@ -12,6 +12,14 @@ export const name = z.string().min(1).max(200);
 export const reference = z.object({ id, name });
 export const untrustedText = (max: number) => z.string().max(max).describe(UNTRUSTED);
 
+export function integerChoice(choices: readonly number[], description: string) {
+  return z
+    .number()
+    .int()
+    .refine((value) => choices.includes(value), `Choose one of ${choices.join(", ")}`)
+    .describe(`${description} One of ${choices.join(", ")}.`);
+}
+
 export function snakeEnum<const Values extends readonly [string, ...string[]]>(values: Values) {
   return z.enum(values.map(snakeCase) as { [Index in keyof Values]: SnakeCase<Values[Index]> });
 }

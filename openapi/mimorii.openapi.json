@@ -10591,6 +10591,2380 @@
         }
       }
     },
+    "/dashboards": {
+      "get": {
+        "operationId": "list_dashboards",
+        "summary": "List dashboards",
+        "description": "Lists a team's dashboards with their access mode and item count.",
+        "tags": [
+          "Dashboards"
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Team ID. Find teams with list_teams."
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "uri": {
+                            "type": "string",
+                            "maxLength": 300
+                          },
+                          "webUrl": {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "format": "uri"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "teamId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "Team ID. Find teams with list_teams."
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "accessMode": {
+                            "enum": [
+                              "public",
+                              "private",
+                              "protected"
+                            ],
+                            "type": "string",
+                            "description": "public: anyone with the link; private: team members only; protected: anyone with the link and access key."
+                          },
+                          "hasAccessKey": {
+                            "type": "boolean"
+                          },
+                          "itemCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "uri",
+                          "webUrl",
+                          "title",
+                          "createdAt",
+                          "updatedAt",
+                          "teamId",
+                          "slug",
+                          "accessMode",
+                          "hasAccessKey",
+                          "itemCount"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "catalog",
+          "scope": "mcp:read"
+        }
+      },
+      "post": {
+        "operationId": "create_dashboard",
+        "summary": "Create a dashboard",
+        "description": "Creates a dashboard of metric, uptime, status and incident items. A protected dashboard returns its access key once.",
+        "tags": [
+          "Dashboards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "Team ID. Find teams with list_teams."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "slug": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 80,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                    "description": "Lowercase words joined by hyphens; part of the dashboard address."
+                  },
+                  "accessMode": {
+                    "enum": [
+                      "public",
+                      "private",
+                      "protected"
+                    ],
+                    "type": "string",
+                    "description": "public: anyone with the link; private: team members only; protected: anyone with the link and access key."
+                  },
+                  "items": {
+                    "type": "array",
+                    "maxItems": 24,
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "metric"
+                            },
+                            "metric": {
+                              "enum": [
+                                "uptime",
+                                "average_latency",
+                                "monitor_count",
+                                "open_incidents",
+                                "cpu_percent",
+                                "memory_percent",
+                                "storage_percent",
+                                "load_average",
+                                "battery_percent",
+                                "container_count",
+                                "unhealthy_container_count"
+                              ],
+                              "type": "string"
+                            },
+                            "resourceId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Resource the metric reads; device metrics need one, team totals take null."
+                            },
+                            "windowDays": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Days the item covers. One of 1, 7, 30, 90."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "metric",
+                            "resourceId",
+                            "windowDays"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "uptime"
+                            },
+                            "resourceId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "windowDays": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Days the item covers. One of 7, 30, 90."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "resourceId",
+                            "windowDays"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "status"
+                            },
+                            "resourceId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "resourceId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "incidents"
+                            },
+                            "resourceId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Resource whose incidents are shown; null shows all."
+                            },
+                            "limit": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Incidents shown at most. One of 3, 5, 10."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "resourceId",
+                            "limit"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "teamId",
+                  "title",
+                  "slug",
+                  "accessMode",
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "uri": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "webUrl": {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "format": "uri"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "teamId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "description": "Team ID. Find teams with list_teams."
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "accessMode": {
+                      "enum": [
+                        "public",
+                        "private",
+                        "protected"
+                      ],
+                      "type": "string",
+                      "description": "public: anyone with the link; private: team members only; protected: anyone with the link and access key."
+                    },
+                    "hasAccessKey": {
+                      "type": "boolean"
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "metric"
+                              },
+                              "metric": {
+                                "enum": [
+                                  "uptime",
+                                  "average_latency",
+                                  "monitor_count",
+                                  "open_incidents",
+                                  "cpu_percent",
+                                  "memory_percent",
+                                  "storage_percent",
+                                  "load_average",
+                                  "battery_percent",
+                                  "container_count",
+                                  "unhealthy_container_count"
+                                ],
+                                "type": "string"
+                              },
+                              "resourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Resource the metric reads; device metrics need one, team totals take null."
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 1, 7, 30, 90."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "metric",
+                              "resourceId",
+                              "windowDays"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "uptime"
+                              },
+                              "resourceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 7, 30, 90."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId",
+                              "windowDays"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "status"
+                              },
+                              "resourceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "incidents"
+                              },
+                              "resourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Resource whose incidents are shown; null shows all."
+                              },
+                              "limit": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Incidents shown at most. One of 3, 5, 10."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId",
+                              "limit"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "accessKey": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Access key of a protected dashboard, shown only once when it is created."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "uri",
+                    "webUrl",
+                    "title",
+                    "createdAt",
+                    "updatedAt",
+                    "teamId",
+                    "slug",
+                    "accessMode",
+                    "hasAccessKey",
+                    "itemCount",
+                    "items",
+                    "accessKey"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "catalog",
+          "scope": "mcp:write"
+        }
+      }
+    },
+    "/dashboards/{dashboardId}": {
+      "get": {
+        "operationId": "get_dashboard",
+        "summary": "Get a dashboard",
+        "description": "Reads a dashboard with the configuration of every item.",
+        "tags": [
+          "Dashboards"
+        ],
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Dashboard ID. Find dashboards with list_dashboards."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "uri": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "webUrl": {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "format": "uri"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "teamId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "description": "Team ID. Find teams with list_teams."
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "accessMode": {
+                      "enum": [
+                        "public",
+                        "private",
+                        "protected"
+                      ],
+                      "type": "string",
+                      "description": "public: anyone with the link; private: team members only; protected: anyone with the link and access key."
+                    },
+                    "hasAccessKey": {
+                      "type": "boolean"
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "metric"
+                              },
+                              "metric": {
+                                "enum": [
+                                  "uptime",
+                                  "average_latency",
+                                  "monitor_count",
+                                  "open_incidents",
+                                  "cpu_percent",
+                                  "memory_percent",
+                                  "storage_percent",
+                                  "load_average",
+                                  "battery_percent",
+                                  "container_count",
+                                  "unhealthy_container_count"
+                                ],
+                                "type": "string"
+                              },
+                              "resourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Resource the metric reads; device metrics need one, team totals take null."
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 1, 7, 30, 90."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "metric",
+                              "resourceId",
+                              "windowDays"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "uptime"
+                              },
+                              "resourceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 7, 30, 90."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId",
+                              "windowDays"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "status"
+                              },
+                              "resourceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "incidents"
+                              },
+                              "resourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Resource whose incidents are shown; null shows all."
+                              },
+                              "limit": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Incidents shown at most. One of 3, 5, 10."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId",
+                              "limit"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "uri",
+                    "webUrl",
+                    "title",
+                    "createdAt",
+                    "updatedAt",
+                    "teamId",
+                    "slug",
+                    "accessMode",
+                    "hasAccessKey",
+                    "itemCount",
+                    "items"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "catalog",
+          "scope": "mcp:read"
+        }
+      },
+      "patch": {
+        "operationId": "update_dashboard",
+        "summary": "Update a dashboard",
+        "description": "Renames a dashboard, changes its access or replaces its items. Switching to protected returns a new access key once.",
+        "tags": [
+          "Dashboards"
+        ],
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Dashboard ID. Find dashboards with list_dashboards."
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "slug": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 80,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                    "description": "Lowercase words joined by hyphens; part of the dashboard address."
+                  },
+                  "accessMode": {
+                    "enum": [
+                      "public",
+                      "private",
+                      "protected"
+                    ],
+                    "type": "string",
+                    "description": "public: anyone with the link; private: team members only; protected: anyone with the link and access key."
+                  },
+                  "items": {
+                    "type": "array",
+                    "maxItems": 24,
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "metric"
+                            },
+                            "metric": {
+                              "enum": [
+                                "uptime",
+                                "average_latency",
+                                "monitor_count",
+                                "open_incidents",
+                                "cpu_percent",
+                                "memory_percent",
+                                "storage_percent",
+                                "load_average",
+                                "battery_percent",
+                                "container_count",
+                                "unhealthy_container_count"
+                              ],
+                              "type": "string"
+                            },
+                            "resourceId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Resource the metric reads; device metrics need one, team totals take null."
+                            },
+                            "windowDays": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Days the item covers. One of 1, 7, 30, 90."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "metric",
+                            "resourceId",
+                            "windowDays"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "uptime"
+                            },
+                            "resourceId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "windowDays": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Days the item covers. One of 7, 30, 90."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "resourceId",
+                            "windowDays"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "status"
+                            },
+                            "resourceId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "resourceId"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64,
+                              "description": "Item ID chosen by the client; keep it when editing the item."
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Columns the item spans. One of 1, 2, 3."
+                            },
+                            "type": {
+                              "const": "incidents"
+                            },
+                            "resourceId": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Resource whose incidents are shown; null shows all."
+                            },
+                            "limit": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Incidents shown at most. One of 3, 5, 10."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "width",
+                            "type",
+                            "resourceId",
+                            "limit"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "uri": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "webUrl": {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "format": "uri"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "teamId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "description": "Team ID. Find teams with list_teams."
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "accessMode": {
+                      "enum": [
+                        "public",
+                        "private",
+                        "protected"
+                      ],
+                      "type": "string",
+                      "description": "public: anyone with the link; private: team members only; protected: anyone with the link and access key."
+                    },
+                    "hasAccessKey": {
+                      "type": "boolean"
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "metric"
+                              },
+                              "metric": {
+                                "enum": [
+                                  "uptime",
+                                  "average_latency",
+                                  "monitor_count",
+                                  "open_incidents",
+                                  "cpu_percent",
+                                  "memory_percent",
+                                  "storage_percent",
+                                  "load_average",
+                                  "battery_percent",
+                                  "container_count",
+                                  "unhealthy_container_count"
+                                ],
+                                "type": "string"
+                              },
+                              "resourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Resource the metric reads; device metrics need one, team totals take null."
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 1, 7, 30, 90."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "metric",
+                              "resourceId",
+                              "windowDays"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "uptime"
+                              },
+                              "resourceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 7, 30, 90."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId",
+                              "windowDays"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "status"
+                              },
+                              "resourceId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Item ID chosen by the client; keep it when editing the item."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "incidents"
+                              },
+                              "resourceId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Resource whose incidents are shown; null shows all."
+                              },
+                              "limit": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Incidents shown at most. One of 3, 5, 10."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceId",
+                              "limit"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "accessKey": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Access key of a protected dashboard, shown only once when it is created."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "uri",
+                    "webUrl",
+                    "title",
+                    "createdAt",
+                    "updatedAt",
+                    "teamId",
+                    "slug",
+                    "accessMode",
+                    "hasAccessKey",
+                    "itemCount",
+                    "items",
+                    "accessKey"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "catalog",
+          "scope": "mcp:write"
+        }
+      },
+      "delete": {
+        "operationId": "delete_dashboard",
+        "summary": "Delete a dashboard",
+        "description": "Deletes a dashboard; its address stops working.",
+        "tags": [
+          "Dashboards"
+        ],
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Dashboard ID. Find dashboards with list_dashboards."
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "not": {}
+                    },
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "catalog",
+          "confirm": true,
+          "destructive": true,
+          "scope": "mcp:write"
+        }
+      }
+    },
+    "/dashboards/{dashboardId}/access-key": {
+      "post": {
+        "operationId": "rotate_dashboard_access_key",
+        "summary": "Rotate a dashboard access key",
+        "description": "Creates a new access key for a protected dashboard and returns it once. The old key stops working.",
+        "tags": [
+          "Dashboards"
+        ],
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Dashboard ID. Find dashboards with list_dashboards."
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessKey": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accessKey"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "catalog",
+          "confirm": true,
+          "destructive": true,
+          "scope": "mcp:write"
+        }
+      },
+      "delete": {
+        "operationId": "revoke_dashboard_access_key",
+        "summary": "Revoke a dashboard access key",
+        "description": "Removes the access key of a protected dashboard so nobody outside the team can open it.",
+        "tags": [
+          "Dashboards"
+        ],
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "Dashboard ID. Find dashboards with list_dashboards."
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "not": {}
+                    },
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "catalog",
+          "destructive": true,
+          "scope": "mcp:write"
+        }
+      }
+    },
+    "/public-dashboards/{dashboardId}": {
+      "get": {
+        "operationId": "get_public_dashboard",
+        "summary": "View a dashboard",
+        "description": "Returns a dashboard with its current data. Private dashboards need a signed-in team member; protected dashboards need the X-Dashboard-Key header.",
+        "tags": [
+          "Dashboards"
+        ],
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "metric"
+                              },
+                              "metric": {
+                                "enum": [
+                                  "uptime",
+                                  "average_latency",
+                                  "monitor_count",
+                                  "open_incidents",
+                                  "cpu_percent",
+                                  "memory_percent",
+                                  "storage_percent",
+                                  "load_average",
+                                  "battery_percent",
+                                  "container_count",
+                                  "unhealthy_container_count"
+                                ],
+                                "type": "string"
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 1, 7, 30, 90."
+                              },
+                              "resourceName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "value": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "format": {
+                                "enum": [
+                                  "percent",
+                                  "milliseconds",
+                                  "count",
+                                  "number"
+                                ],
+                                "type": "string"
+                              },
+                              "series": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "observedAt": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "observedAt",
+                                    "value"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "metric",
+                              "windowDays",
+                              "resourceName",
+                              "value",
+                              "format",
+                              "series"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "uptime"
+                              },
+                              "windowDays": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Days the item covers. One of 7, 30, 90."
+                              },
+                              "resourceName": {
+                                "type": "string"
+                              },
+                              "uptime": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "dailyUptime": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "date": {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    "uptime": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "date",
+                                    "uptime"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "windowDays",
+                              "resourceName",
+                              "uptime",
+                              "dailyUptime"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "status"
+                              },
+                              "resourceName": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "pending",
+                                  "up",
+                                  "degraded",
+                                  "okay",
+                                  "warning",
+                                  "critical",
+                                  "down",
+                                  "paused"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceName",
+                              "status"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Columns the item spans. One of 1, 2, 3."
+                              },
+                              "type": {
+                                "const": "incidents"
+                              },
+                              "resourceName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "incidents": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "impact": {
+                                      "enum": [
+                                        "minor",
+                                        "major",
+                                        "critical"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "enum": [
+                                        "investigating",
+                                        "identified",
+                                        "monitoring",
+                                        "resolved"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "startedAt": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "resolvedAt": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "resources": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "title",
+                                    "impact",
+                                    "status",
+                                    "startedAt",
+                                    "resolvedAt",
+                                    "resources"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "width",
+                              "type",
+                              "resourceName",
+                              "incidents"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "slug",
+                    "updatedAt",
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "x-pureportal": {
+          "area": "dashboards",
+          "mcp": "excluded",
+          "reason": "Viewers open shared dashboards without an account",
+          "scope": "mcp:read"
+        }
+      }
+    },
     "/heartbeats": {
       "get": {
         "operationId": "search_heartbeats",

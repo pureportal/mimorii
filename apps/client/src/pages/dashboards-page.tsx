@@ -1,5 +1,5 @@
-import type { DashboardAccessMode, DashboardSummary } from "@mimorii/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { DashboardAccessMode } from "@mimorii/contracts";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ExternalLink,
   Globe2,
@@ -17,6 +17,8 @@ import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
+import type { DashboardSummary } from "../api/client";
+import { dashboardsKey, useDashboards } from "../api/dashboards";
 import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
@@ -34,14 +36,11 @@ export function DashboardsPage() {
   const teamId = activeTeam!.id;
   const queryClient = useQueryClient();
   const [deleteDashboard, setDeleteDashboard] = useState<DashboardSummary | null>(null);
-  const dashboards = useQuery({
-    queryKey: ["dashboards", teamId],
-    queryFn: () => api<DashboardSummary[]>(`/teams/${teamId}/dashboards`),
-  });
+  const dashboards = useDashboards(teamId);
   const remove = useMutation({
-    mutationFn: (id: string) => api(`/teams/${teamId}/dashboards/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => api(`/v1/dashboards/${id}`, { method: "DELETE" }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["dashboards", teamId] });
+      await queryClient.invalidateQueries({ queryKey: [...dashboardsKey, teamId] });
       toast.success("Dashboard deleted");
     },
     onError: (error) => toast.error(error.message),
@@ -82,7 +81,7 @@ export function DashboardsPage() {
                       <LayoutDashboard className="size-5" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-display text-lg font-bold">{dashboard.name}</h3>
+                      <h3 className="truncate font-display text-lg font-bold">{dashboard.title}</h3>
                       <p className="mt-1 truncate text-sm text-muted">
                         /dashboard/{dashboard.id}/{dashboard.slug}
                       </p>
@@ -141,7 +140,7 @@ export function DashboardsPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteDashboard(null);
         }}
-        title={`Delete ${deleteDashboard?.name ?? "dashboard"}?`}
+        title={`Delete ${deleteDashboard?.title ?? "dashboard"}?`}
         confirmLabel="Delete dashboard"
         pending={remove.isPending}
         onConfirm={() => {

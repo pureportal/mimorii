@@ -73,6 +73,14 @@ export type StatusPageSubscriber =
   operations["list_status_page_subscribers"]["responses"][200]["content"]["application/json"]["items"][number];
 export type PublicStatusPage =
   operations["get_public_status_page"]["responses"][200]["content"]["application/json"];
+export type DashboardSummary =
+  operations["list_dashboards"]["responses"][200]["content"]["application/json"]["items"][number];
+export type Dashboard =
+  operations["get_dashboard"]["responses"][200]["content"]["application/json"];
+export type DashboardWithKey =
+  operations["update_dashboard"]["responses"][200]["content"]["application/json"];
+export type PublicDashboard =
+  operations["get_public_dashboard"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

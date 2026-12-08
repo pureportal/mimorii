@@ -1753,21 +1753,27 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const publicSlug = `dashboard-public-${Date.now()}`;
     const publicItems = createItems();
     const publicDashboard = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/dashboards`)
+      .post("/api/v1/dashboards")
       .set("authorization", authorization)
       .send({
-        name: "Public dashboard",
+        teamId,
+        title: "Public dashboard",
         slug: publicSlug,
         accessMode: "public",
         items: publicItems,
       })
       .expect(201);
+    expect(publicDashboard.headers.location).toBe(`/api/v1/dashboards/${publicDashboard.body.id}`);
     expect(publicDashboard.body).toMatchObject({
       accessKey: null,
-      dashboard: { accessMode: "public", itemCount: 4, hasAccessKey: false },
+      title: "Public dashboard",
+      accessMode: "public",
+      itemCount: 4,
+      hasAccessKey: false,
+      uri: `mimorii://dashboard/${publicDashboard.body.id}`,
     });
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${publicDashboard.body.dashboard.id}/${publicSlug}`)
+      .get(`/api/v1/public-dashboards/${publicDashboard.body.id}`)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items.map((item: { id: string }) => item.id)).toEqual([
@@ -1790,44 +1796,44 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const privateSlug = `dashboard-private-${Date.now()}`;
     const privateDashboard = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/dashboards`)
+      .post("/api/v1/dashboards")
       .set("authorization", authorization)
       .send({
-        name: "Private dashboard",
+        teamId,
+        title: "Private dashboard",
         slug: privateSlug,
         accessMode: "private",
         items: createItems(),
       })
       .expect(201);
-    const privateId = privateDashboard.body.dashboard.id as string;
+    const privateId = privateDashboard.body.id as string;
+    await request(app.getHttpServer()).get(`/api/v1/public-dashboards/${privateId}`).expect(401);
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${privateId}/${privateSlug}`)
-      .expect(401);
-    await request(app.getHttpServer())
-      .get(`/api/dashboards/${privateId}/${privateSlug}`)
+      .get(`/api/v1/public-dashboards/${privateId}`)
       .set("authorization", authorization)
       .expect(200);
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${privateId}/${privateSlug}`)
+      .get(`/api/v1/public-dashboards/${privateId}`)
       .set("authorization", outsiderAuthorization)
       .expect(404);
 
     const protectedSlug = `dashboard-protected-${Date.now()}`;
     const protectedItems = createItems();
     const protectedDashboard = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/dashboards`)
+      .post("/api/v1/dashboards")
       .set("authorization", authorization)
       .send({
-        name: "Protected dashboard",
+        teamId,
+        title: "Protected dashboard",
         slug: protectedSlug,
         accessMode: "protected",
         items: protectedItems,
       })
       .expect(201);
-    const protectedId = protectedDashboard.body.dashboard.id as string;
+    const protectedId = protectedDashboard.body.id as string;
     const originalKey = protectedDashboard.body.accessKey as string;
     expect(originalKey).toMatch(/^mim_dash_[A-Za-z0-9_-]{43}$/);
-    expect(protectedDashboard.body.dashboard.hasAccessKey).toBe(true);
+    expect(protectedDashboard.body.hasAccessKey).toBe(true);
     const database = app.get(DatabaseService);
     const stored = await database.get<{ access_key_hash: string }>(
       "SELECT access_key_hash FROM dashboards WHERE id = ?",
@@ -1837,15 +1843,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(stored?.access_key_hash).not.toBe(originalKey);
 
     const missingKey = await request(app.getHttpServer())
-      .get(`/api/dashboards/${protectedId}/${protectedSlug}`)
+      .get(`/api/v1/public-dashboards/${protectedId}`)
       .expect(404);
     const invalidKey = await request(app.getHttpServer())
-      .get(`/api/dashboards/${protectedId}/${protectedSlug}`)
+      .get(`/api/v1/public-dashboards/${protectedId}`)
       .set("x-dashboard-key", "mim_dash_invalid")
       .expect(404);
-    expect(invalidKey.body).toEqual(missingKey.body);
+    expect({ ...invalidKey.body, requestId: null }).toEqual({
+      ...missingKey.body,
+      requestId: null,
+    });
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${protectedId}/${protectedSlug}`)
+      .get(`/api/v1/public-dashboards/${protectedId}`)
       .set("x-dashboard-key", originalKey)
       .expect(200);
 
@@ -1856,18 +1865,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       protectedItems[2]!,
     ];
     await request(app.getHttpServer())
-      .patch(`/api/teams/${teamId}/dashboards/${protectedId}`)
+      .patch(`/api/v1/dashboards/${protectedId}`)
       .set("authorization", authorization)
       .send({ items: reordered })
       .expect(200)
       .expect(({ body }) => {
-        expect(body.dashboard.items.map((item: { id: string }) => item.id)).toEqual(
+        expect(body.items.map((item: { id: string }) => item.id)).toEqual(
           reordered.map((item) => item.id)
         );
-        expect(body.dashboard.items[0].width).toBe(3);
+        expect(body.items[0].width).toBe(3);
       });
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${protectedId}/${protectedSlug}`)
+      .get(`/api/v1/public-dashboards/${protectedId}`)
       .set("x-dashboard-key", originalKey)
       .expect(200)
       .expect(({ body }) => {
@@ -1877,55 +1886,73 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
 
     await request(app.getHttpServer())
-      .patch(`/api/teams/${teamId}/dashboards/${protectedId}`)
+      .patch(`/api/v1/dashboards/${protectedId}`)
       .set("authorization", outsiderAuthorization)
-      .send({ name: "Unauthorized change" })
-      .expect(403);
+      .send({ title: "Unauthorized change" })
+      .expect(404);
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/dashboards/${protectedId}/access-key`)
+      .post(`/api/v1/dashboards/${protectedId}/access-key`)
       .set("authorization", outsiderAuthorization)
-      .expect(403);
+      .expect(404);
     await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/dashboards`)
-      .send({ name: "Bypass", slug: `bypass-${Date.now()}`, accessMode: "public", items: [] })
+      .post("/api/v1/dashboards")
+      .send({
+        teamId,
+        title: "Bypass",
+        slug: `bypass-${Date.now()}`,
+        accessMode: "public",
+        items: [],
+      })
       .expect(401);
 
     const rotated = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/dashboards/${protectedId}/access-key`)
+      .post(`/api/v1/dashboards/${protectedId}/access-key`)
       .set("authorization", authorization)
-      .expect(201);
+      .expect(200);
     const rotatedKey = rotated.body.accessKey as string;
     expect(rotatedKey).not.toBe(originalKey);
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${protectedId}/${protectedSlug}`)
+      .get(`/api/v1/public-dashboards/${protectedId}`)
       .set("x-dashboard-key", originalKey)
       .expect(404);
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${protectedId}/${protectedSlug}`)
+      .get(`/api/v1/public-dashboards/${protectedId}`)
       .set("x-dashboard-key", rotatedKey)
       .expect(200);
     await request(app.getHttpServer())
-      .delete(`/api/teams/${teamId}/dashboards/${protectedId}/access-key`)
+      .delete(`/api/v1/dashboards/${protectedId}/access-key`)
       .set("authorization", authorization)
       .expect(204);
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${protectedId}/${protectedSlug}`)
+      .get(`/api/v1/public-dashboards/${protectedId}`)
       .set("x-dashboard-key", rotatedKey)
       .expect(404);
 
     const dashboards = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/dashboards`)
+      .get("/api/v1/dashboards")
+      .query({ teamId })
       .set("authorization", authorization)
       .expect(200);
-    expect(dashboards.body).toHaveLength(3);
-    expect(dashboards.body[0]).not.toHaveProperty("accessKey");
+    expect(dashboards.body.items).toHaveLength(3);
+    expect(dashboards.body.items[0]).not.toHaveProperty("accessKey");
+    expect(dashboards.body.items[0]).not.toHaveProperty("items");
+    await request(app.getHttpServer())
+      .get(`/api/v1/dashboards/${protectedId}`)
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.items.map((item: { id: string }) => item.id)).toEqual(
+          reordered.map((item) => item.id)
+        );
+        expect(body.items[1]).toMatchObject({ type: "metric", metric: "uptime", windowDays: 1 });
+      });
 
     await request(app.getHttpServer())
-      .delete(`/api/teams/${teamId}/dashboards/${publicDashboard.body.dashboard.id}`)
+      .delete(`/api/v1/dashboards/${publicDashboard.body.id}`)
       .set("authorization", authorization)
       .expect(204);
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${publicDashboard.body.dashboard.id}/${publicSlug}`)
+      .get(`/api/v1/public-dashboards/${publicDashboard.body.id}`)
       .expect(404);
   });
 
@@ -1959,30 +1986,42 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const sharedSlug = "service-health";
     const [firstDashboard, secondDashboard] = await Promise.all([
       request(app.getHttpServer())
-        .post(`/api/teams/${firstTeam.id}/dashboards`)
+        .post("/api/v1/dashboards")
         .set("authorization", firstAuthorization)
-        .send({ name: "First dashboard", slug: sharedSlug, accessMode: "public", items: [] }),
+        .send({
+          teamId: firstTeam.id,
+          title: "First dashboard",
+          slug: sharedSlug,
+          accessMode: "public",
+          items: [],
+        }),
       request(app.getHttpServer())
-        .post(`/api/teams/${secondTeam.id}/dashboards`)
+        .post("/api/v1/dashboards")
         .set("authorization", secondAuthorization)
-        .send({ name: "Second dashboard", slug: sharedSlug, accessMode: "public", items: [] }),
+        .send({
+          teamId: secondTeam.id,
+          title: "Second dashboard",
+          slug: sharedSlug,
+          accessMode: "public",
+          items: [],
+        }),
     ]);
     expect([firstDashboard.status, secondDashboard.status]).toEqual([201, 201]);
-    const firstDashboardId = firstDashboard.body.dashboard.id as string;
-    const secondDashboardId = secondDashboard.body.dashboard.id as string;
+    const firstDashboardId = firstDashboard.body.id as string;
+    const secondDashboardId = secondDashboard.body.id as string;
     expect(firstDashboardId).not.toBe(secondDashboardId);
 
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${firstDashboardId}/${sharedSlug}`)
+      .get(`/api/v1/public-dashboards/${firstDashboardId}`)
       .expect(200)
       .expect(({ body }) =>
-        expect(body).toMatchObject({ id: firstDashboardId, name: "First dashboard" })
+        expect(body).toMatchObject({ id: firstDashboardId, title: "First dashboard" })
       );
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${secondDashboardId}/${sharedSlug}`)
+      .get(`/api/v1/public-dashboards/${secondDashboardId}`)
       .expect(200)
       .expect(({ body }) =>
-        expect(body).toMatchObject({ id: secondDashboardId, name: "Second dashboard" })
+        expect(body).toMatchObject({ id: secondDashboardId, title: "Second dashboard" })
       );
 
     const [firstStatusPage, secondStatusPage] = await Promise.all([
@@ -2024,12 +2063,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
 
     await request(app.getHttpServer())
-      .patch(`/api/teams/${firstTeam.id}/dashboards/${firstDashboardId}`)
+      .patch(`/api/v1/dashboards/${firstDashboardId}`)
       .set("authorization", firstAuthorization)
       .send({ slug: "renamed-dashboard" })
       .expect(200);
     await request(app.getHttpServer())
-      .get(`/api/dashboards/${firstDashboardId}/${sharedSlug}`)
+      .get(`/api/v1/public-dashboards/${firstDashboardId}`)
       .expect(200)
       .expect(({ body }) =>
         expect(body).toMatchObject({ id: firstDashboardId, slug: "renamed-dashboard" })

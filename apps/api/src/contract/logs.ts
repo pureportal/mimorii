@@ -11,7 +11,7 @@ import {
 } from "@mimorii/contracts";
 import { cursorQuery, entity, id, operation, page, timestamp, title } from "@pureportal/api";
 import * as z from "zod";
-import { name, snakeEnum, teamId, teamQuery, UNTRUSTED } from "./shared.js";
+import { integerChoice, name, snakeEnum, teamId, teamQuery, UNTRUSTED } from "./shared.js";
 
 const TAG = "Logs";
 const AREA = "logs";
@@ -71,14 +71,6 @@ const comparison = snakeEnum(logAlertComparisons).describe(
   "at_least fires when the window has at least threshold matches; below fires when it has fewer."
 );
 
-function secondsChoice(choices: readonly number[], description: string) {
-  return z
-    .number()
-    .int()
-    .refine((value) => choices.includes(value), `Choose one of ${choices.join(", ")}`)
-    .describe(`${description} One of ${choices.join(", ")}.`);
-}
-
 export const logEntry = z.object({
   id: z.string(),
   streamId: z.string(),
@@ -120,7 +112,7 @@ export const logAlertPreview = z.object({
 
 const logAlertCondition = {
   query: logQuery,
-  windowSeconds: secondsChoice(logAlertWindowSeconds, "Length of the window that is counted."),
+  windowSeconds: integerChoice(logAlertWindowSeconds, "Length of the window that is counted."),
   comparison,
   threshold: z.number().int().min(1).max(100_000),
 };
@@ -128,7 +120,7 @@ const logAlertCondition = {
 const logAlertSettings = {
   title: title.max(100),
   impact: z.enum(incidentImpacts).describe("Impact of the incident the alert opens."),
-  pendingSeconds: secondsChoice(
+  pendingSeconds: integerChoice(
     logAlertPendingSeconds,
     "How long the condition must hold before the alert fires."
   ),

@@ -20,6 +20,7 @@ const OWNED_TABLES = {
   notification_policy: "notification_policies",
   notification_delivery: "notification_deliveries",
   status_page: "status_pages",
+  dashboard: "dashboards",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

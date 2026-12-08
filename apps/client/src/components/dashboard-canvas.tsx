@@ -1,10 +1,3 @@
-import type {
-  DashboardIncidentsViewItem,
-  DashboardMetricViewItem,
-  DashboardStatusViewItem,
-  DashboardUptimeViewItem,
-  DashboardViewItem,
-} from "@mimorii/contracts";
 import {
   Activity,
   Battery,
@@ -17,16 +10,23 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer } from "recharts";
+import type { PublicDashboard } from "../api/client";
 import { formatLatency, formatPercent, formatRelative } from "../lib/format";
 import { cn } from "../lib/cn";
 import { StatusBadge } from "./ui/badge";
 import { Card } from "./ui/card";
 
-const widthClasses = {
+type DashboardViewItem = PublicDashboard["items"][number];
+type DashboardMetricViewItem = Extract<DashboardViewItem, { type: "metric" }>;
+type DashboardUptimeViewItem = Extract<DashboardViewItem, { type: "uptime" }>;
+type DashboardStatusViewItem = Extract<DashboardViewItem, { type: "status" }>;
+type DashboardIncidentsViewItem = Extract<DashboardViewItem, { type: "incidents" }>;
+
+const widthClasses: Record<number, string> = {
   1: "lg:col-span-1",
   2: "lg:col-span-2",
   3: "lg:col-span-3",
-} as const;
+};
 
 export function DashboardCanvas({ items }: { items: DashboardViewItem[] }) {
   return (
@@ -62,16 +62,16 @@ function unreachable(_value: never): never {
 function MetricPanel({ item }: { item: DashboardMetricViewItem }) {
   const Icon = {
     uptime: Gauge,
-    averageLatency: Clock3,
-    monitorCount: Activity,
-    openIncidents: TriangleAlert,
-    cpuPercent: Cpu,
-    memoryPercent: MemoryStick,
-    storagePercent: HardDrive,
-    loadAverage: Activity,
-    batteryPercent: Battery,
-    containerCount: Boxes,
-    unhealthyContainerCount: TriangleAlert,
+    average_latency: Clock3,
+    monitor_count: Activity,
+    open_incidents: TriangleAlert,
+    cpu_percent: Cpu,
+    memory_percent: MemoryStick,
+    storage_percent: HardDrive,
+    load_average: Activity,
+    battery_percent: Battery,
+    container_count: Boxes,
+    unhealthy_container_count: TriangleAlert,
   }[item.metric];
   const value =
     item.format === "percent"

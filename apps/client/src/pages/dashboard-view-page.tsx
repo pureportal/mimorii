@@ -1,4 +1,3 @@
-import type { DashboardView } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -6,6 +5,7 @@ import { DashboardCanvas } from "../components/dashboard-canvas";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import type { PublicDashboard } from "../api/client";
 import { ApiError, api } from "../lib/api";
 import {
   dashboardAccessKey,
@@ -15,14 +15,14 @@ import {
 import { formatRelative } from "../lib/format";
 
 export function DashboardViewPage() {
-  const { id = "", slug = "" } = useParams();
+  const { id = "" } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const accessKey = dashboardAccessKey(location.hash);
   const dashboard = useQuery({
     queryKey: ["dashboard-view", id, dashboardKeyFingerprint(accessKey)],
     queryFn: () =>
-      api<DashboardView>(`/dashboards/${encodeURIComponent(id)}/${encodeURIComponent(slug)}`, {
+      api<PublicDashboard>(`/v1/public-dashboards/${encodeURIComponent(id)}`, {
         headers: accessKey ? { "X-Dashboard-Key": accessKey } : undefined,
       }),
     refetchInterval: 30_000,
@@ -74,7 +74,7 @@ export function DashboardViewPage() {
   return (
     <DashboardShell>
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <h1 className="font-display text-3xl font-black tracking-tight">{dashboard.data.name}</h1>
+        <h1 className="font-display text-3xl font-black tracking-tight">{dashboard.data.title}</h1>
         <p className="text-xs text-muted">Updated {formatRelative(dashboard.data.updatedAt)}</p>
       </header>
       <main className="mt-7">

@@ -1,6 +1,7 @@
 export * from "./account.js";
 export * from "./apps.js";
 export * from "./billing.js";
+export * from "./dashboard-items.js";
 export * from "./log-query.js";
 export * from "./logs.js";
 export * from "./notification-conditions.js";

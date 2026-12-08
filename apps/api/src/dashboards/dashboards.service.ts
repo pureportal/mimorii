@@ -26,7 +26,13 @@ import { createSecret, hashSecret, verifySecret } from "../common/crypto.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { DashboardDataService } from "./dashboard-data.service.js";
-import type { CreateDashboardDto, DashboardItemDto, UpdateDashboardDto } from "./dashboards.dto.js";
+
+export interface DashboardInput {
+  name: string;
+  slug: string;
+  accessMode: DashboardAccessMode;
+  items: DashboardItem[];
+}
 
 interface DashboardRow {
   id: string;
@@ -89,7 +95,7 @@ export class DashboardsService {
   async create(
     userId: string,
     teamId: string,
-    input: CreateDashboardDto
+    input: DashboardInput
   ): Promise<DashboardMutationResult> {
     await this.access.require(userId, teamId, "admin");
     const items = await this.validateItems(teamId, input.items);
@@ -127,7 +133,7 @@ export class DashboardsService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateDashboardDto
+    input: Partial<DashboardInput>
   ): Promise<DashboardMutationResult> {
     await this.access.require(userId, teamId, "admin");
     const current = await this.requireRow(teamId, id);
@@ -274,7 +280,7 @@ export class DashboardsService {
 
   private async validateItems(
     teamId: string,
-    inputs: DashboardItemDto[],
+    inputs: DashboardItem[],
     dashboardId?: string
   ): Promise<DashboardItem[]> {
     const ids = inputs.map((item) => item.id);
@@ -314,64 +320,17 @@ export class DashboardsService {
     return inputs.map((item) => this.validatedItem(item));
   }
 
-  private validatedItem(input: DashboardItemDto): DashboardItem {
-    const base = { id: input.id, title: input.title.trim(), width: input.width };
-    if (input.type === "metric") {
-      if (
-        !input.metric ||
-        !input.windowDays ||
-        input.limit !== undefined ||
-        (resourceMetricNames.some((metric) => metric === input.metric) && !input.resourceId) ||
-        ((input.metric === "monitorCount" || input.metric === "openIncidents") &&
-          input.windowDays !== 1)
-      ) {
-        throw new BadRequestException("Metric configuration is invalid");
-      }
-      return {
-        ...base,
-        type: "metric",
-        metric: input.metric,
-        resourceId: input.resourceId ?? null,
-        windowDays: input.windowDays,
-      };
+  private validatedItem(input: DashboardItem): DashboardItem {
+    const item = { ...input, title: input.title.trim() };
+    if (
+      item.type === "metric" &&
+      ((resourceMetricNames.some((metric) => metric === item.metric) && !item.resourceId) ||
+        ((item.metric === "monitorCount" || item.metric === "openIncidents") &&
+          item.windowDays !== 1))
+    ) {
+      throw new BadRequestException("Metric configuration is invalid");
     }
-    if (input.type === "uptime") {
-      if (
-        !input.resourceId ||
-        !input.windowDays ||
-        input.windowDays === 1 ||
-        input.metric !== undefined ||
-        input.limit !== undefined
-      ) {
-        throw new BadRequestException("Uptime configuration is invalid");
-      }
-      return {
-        ...base,
-        type: "uptime",
-        resourceId: input.resourceId,
-        windowDays: input.windowDays,
-      };
-    }
-    if (input.type === "status") {
-      if (
-        !input.resourceId ||
-        input.metric !== undefined ||
-        input.windowDays !== undefined ||
-        input.limit !== undefined
-      ) {
-        throw new BadRequestException("Status configuration is invalid");
-      }
-      return { ...base, type: "status", resourceId: input.resourceId };
-    }
-    if (!input.limit || input.metric !== undefined || input.windowDays !== undefined) {
-      throw new BadRequestException("Incident configuration is invalid");
-    }
-    return {
-      ...base,
-      type: "incidents",
-      resourceId: input.resourceId ?? null,
-      limit: input.limit,
-    };
+    return item;
   }
 
   private async replaceItems(dashboardId: string, items: DashboardItem[]): Promise<void> {

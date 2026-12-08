@@ -1,12 +1,11 @@
-import type {
-  DashboardAccessMode,
-  DashboardConfiguration,
-  DashboardItem,
-  DashboardMetric,
-  DashboardMutationResult,
-  DashboardWidth,
+import {
+  toSnakeDashboardItem,
+  type DashboardAccessMode,
+  type DashboardItem,
+  type DashboardMetric,
+  type DashboardWidth,
 } from "@mimorii/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowUp, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
@@ -24,6 +23,8 @@ import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
 import { slugify } from "../lib/slug";
+import type { DashboardWithKey } from "../api/client";
+import { dashboardKey, dashboardsKey, editableDashboard, useDashboard } from "../api/dashboards";
 import { useResources } from "../api/resources";
 
 const widthClasses = {
@@ -54,11 +55,7 @@ export function DashboardEditorPage() {
   const canManage = activeTeam!.role === "owner" || activeTeam!.role === "admin";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const dashboard = useQuery({
-    queryKey: ["dashboard", teamId, id],
-    queryFn: () => api<DashboardConfiguration>(`/teams/${teamId}/dashboards/${id}`),
-    enabled: !isNew,
-  });
+  const dashboard = useDashboard(id);
   const resources = useResources(teamId);
   const [initializedId, setInitializedId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -83,7 +80,7 @@ export function DashboardEditorPage() {
   useEffect(() => {
     if (!dashboard.data || dashboard.data.id === initializedId) return;
     setInitializedId(dashboard.data.id);
-    setName(dashboard.data.name);
+    setName(dashboard.data.title);
     setSlug(dashboard.data.slug);
     setSlugTouched(true);
     setAccessMode(dashboard.data.accessMode);
@@ -117,21 +114,28 @@ export function DashboardEditorPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      const result = await api<DashboardMutationResult>(
-        `/teams/${teamId}/dashboards${isNew ? "" : `/${id}`}`,
+      const { accessKey, ...saved } = await api<DashboardWithKey>(
+        `/v1/dashboards${isNew ? "" : `/${id}`}`,
         {
           method: isNew ? "POST" : "PATCH",
-          ...jsonBody({ name, slug, accessMode, items }),
+          ...jsonBody({
+            ...(isNew ? { teamId } : {}),
+            title: name,
+            slug,
+            accessMode,
+            items: items.map(toSnakeDashboardItem),
+          }),
         }
       );
-      setName(result.dashboard.name);
+      const result = { dashboard: editableDashboard(saved), accessKey };
+      setName(result.dashboard.title);
       setSlug(result.dashboard.slug);
       setAccessMode(result.dashboard.accessMode);
       setItems(result.dashboard.items);
       setHasAccessKey(result.dashboard.hasAccessKey);
-      await queryClient.invalidateQueries({ queryKey: ["dashboards", teamId] });
+      await queryClient.invalidateQueries({ queryKey: [...dashboardsKey, teamId] });
       if (!isNew) {
-        queryClient.setQueryData(["dashboard", teamId, id], result.dashboard);
+        queryClient.setQueryData([...dashboardKey, id], result.dashboard);
       }
       toast.success(isNew ? "Dashboard created" : "Dashboard saved");
       if (result.accessKey) {
@@ -153,15 +157,14 @@ export function DashboardEditorPage() {
     if (!id) return;
     setSharing(true);
     try {
-      const result = await api<{ accessKey: string }>(
-        `/teams/${teamId}/dashboards/${id}/access-key`,
-        { method: "POST" }
-      );
+      const result = await api<{ accessKey: string }>(`/v1/dashboards/${id}/access-key`, {
+        method: "POST",
+      });
       setHasAccessKey(true);
       setShareId(id);
       setShareSlug(dashboard.data?.slug ?? slug);
       setShareKey(result.accessKey);
-      await queryClient.invalidateQueries({ queryKey: ["dashboards", teamId] });
+      await queryClient.invalidateQueries({ queryKey: [...dashboardsKey, teamId] });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Link could not be created");
     } finally {
@@ -174,9 +177,9 @@ export function DashboardEditorPage() {
     if (!id) return;
     setSharing(true);
     try {
-      await api(`/teams/${teamId}/dashboards/${id}/access-key`, { method: "DELETE" });
+      await api(`/v1/dashboards/${id}/access-key`, { method: "DELETE" });
       setHasAccessKey(false);
-      await queryClient.invalidateQueries({ queryKey: ["dashboards", teamId] });
+      await queryClient.invalidateQueries({ queryKey: [...dashboardsKey, teamId] });
       toast.success("Protected link revoked");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Link could not be revoked");

@@ -203,6 +203,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List dashboards
+         * @description Lists a team's dashboards with their access mode and item count.
+         */
+        get: operations["list_dashboards"];
+        put?: never;
+        /**
+         * Create a dashboard
+         * @description Creates a dashboard of metric, uptime, status and incident items. A protected dashboard returns its access key once.
+         */
+        post: operations["create_dashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboards/{dashboardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a dashboard
+         * @description Reads a dashboard with the configuration of every item.
+         */
+        get: operations["get_dashboard"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a dashboard
+         * @description Deletes a dashboard; its address stops working.
+         */
+        delete: operations["delete_dashboard"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a dashboard
+         * @description Renames a dashboard, changes its access or replaces its items. Switching to protected returns a new access key once.
+         */
+        patch: operations["update_dashboard"];
+        trace?: never;
+    };
+    "/dashboards/{dashboardId}/access-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a dashboard access key
+         * @description Creates a new access key for a protected dashboard and returns it once. The old key stops working.
+         */
+        post: operations["rotate_dashboard_access_key"];
+        /**
+         * Revoke a dashboard access key
+         * @description Removes the access key of a protected dashboard so nobody outside the team can open it.
+         */
+        delete: operations["revoke_dashboard_access_key"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public-dashboards/{dashboardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View a dashboard
+         * @description Returns a dashboard with its current data. Private dashboards need a signed-in team member; protected dashboards need the X-Dashboard-Key header.
+         */
+        get: operations["get_public_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/heartbeats": {
         parameters: {
             query?: never;
@@ -3964,6 +4060,693 @@ export interface operations {
                             /** Format: date-time */
                             checkedAt: string;
                         } | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_dashboards: {
+        parameters: {
+            query: {
+                teamId: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @description Team ID. Find teams with list_teams. */
+                            teamId: string;
+                            slug: string;
+                            /**
+                             * @description public: anyone with the link; private: team members only; protected: anyone with the link and access key.
+                             * @enum {string}
+                             */
+                            accessMode: "public" | "private" | "protected";
+                            hasAccessKey: boolean;
+                            itemCount: number;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_dashboard: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    title: string;
+                    /** @description Lowercase words joined by hyphens; part of the dashboard address. */
+                    slug: string;
+                    /**
+                     * @description public: anyone with the link; private: team members only; protected: anyone with the link and access key.
+                     * @enum {string}
+                     */
+                    accessMode: "public" | "private" | "protected";
+                    items: ({
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "metric";
+                        /** @enum {string} */
+                        metric: "uptime" | "average_latency" | "monitor_count" | "open_incidents" | "cpu_percent" | "memory_percent" | "storage_percent" | "load_average" | "battery_percent" | "container_count" | "unhealthy_container_count";
+                        /** @description Resource the metric reads; device metrics need one, team totals take null. */
+                        resourceId: string | null;
+                        /** @description Days the item covers. One of 1, 7, 30, 90. */
+                        windowDays: number;
+                    } | {
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "uptime";
+                        resourceId: string;
+                        /** @description Days the item covers. One of 7, 30, 90. */
+                        windowDays: number;
+                    } | {
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "status";
+                        resourceId: string;
+                    } | {
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "incidents";
+                        /** @description Resource whose incidents are shown; null shows all. */
+                        resourceId: string | null;
+                        /** @description Incidents shown at most. One of 3, 5, 10. */
+                        limit: number;
+                    })[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        slug: string;
+                        /**
+                         * @description public: anyone with the link; private: team members only; protected: anyone with the link and access key.
+                         * @enum {string}
+                         */
+                        accessMode: "public" | "private" | "protected";
+                        hasAccessKey: boolean;
+                        itemCount: number;
+                        items: ({
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "metric";
+                            /** @enum {string} */
+                            metric: "uptime" | "average_latency" | "monitor_count" | "open_incidents" | "cpu_percent" | "memory_percent" | "storage_percent" | "load_average" | "battery_percent" | "container_count" | "unhealthy_container_count";
+                            /** @description Resource the metric reads; device metrics need one, team totals take null. */
+                            resourceId: string | null;
+                            /** @description Days the item covers. One of 1, 7, 30, 90. */
+                            windowDays: number;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "uptime";
+                            resourceId: string;
+                            /** @description Days the item covers. One of 7, 30, 90. */
+                            windowDays: number;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "status";
+                            resourceId: string;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "incidents";
+                            /** @description Resource whose incidents are shown; null shows all. */
+                            resourceId: string | null;
+                            /** @description Incidents shown at most. One of 3, 5, 10. */
+                            limit: number;
+                        })[];
+                        /** @description Access key of a protected dashboard, shown only once when it is created. */
+                        accessKey: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        slug: string;
+                        /**
+                         * @description public: anyone with the link; private: team members only; protected: anyone with the link and access key.
+                         * @enum {string}
+                         */
+                        accessMode: "public" | "private" | "protected";
+                        hasAccessKey: boolean;
+                        itemCount: number;
+                        items: ({
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "metric";
+                            /** @enum {string} */
+                            metric: "uptime" | "average_latency" | "monitor_count" | "open_incidents" | "cpu_percent" | "memory_percent" | "storage_percent" | "load_average" | "battery_percent" | "container_count" | "unhealthy_container_count";
+                            /** @description Resource the metric reads; device metrics need one, team totals take null. */
+                            resourceId: string | null;
+                            /** @description Days the item covers. One of 1, 7, 30, 90. */
+                            windowDays: number;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "uptime";
+                            resourceId: string;
+                            /** @description Days the item covers. One of 7, 30, 90. */
+                            windowDays: number;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "status";
+                            resourceId: string;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "incidents";
+                            /** @description Resource whose incidents are shown; null shows all. */
+                            resourceId: string | null;
+                            /** @description Incidents shown at most. One of 3, 5, 10. */
+                            limit: number;
+                        })[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_dashboard: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_dashboard: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    /** @description Lowercase words joined by hyphens; part of the dashboard address. */
+                    slug?: string;
+                    /**
+                     * @description public: anyone with the link; private: team members only; protected: anyone with the link and access key.
+                     * @enum {string}
+                     */
+                    accessMode?: "public" | "private" | "protected";
+                    items?: ({
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "metric";
+                        /** @enum {string} */
+                        metric: "uptime" | "average_latency" | "monitor_count" | "open_incidents" | "cpu_percent" | "memory_percent" | "storage_percent" | "load_average" | "battery_percent" | "container_count" | "unhealthy_container_count";
+                        /** @description Resource the metric reads; device metrics need one, team totals take null. */
+                        resourceId: string | null;
+                        /** @description Days the item covers. One of 1, 7, 30, 90. */
+                        windowDays: number;
+                    } | {
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "uptime";
+                        resourceId: string;
+                        /** @description Days the item covers. One of 7, 30, 90. */
+                        windowDays: number;
+                    } | {
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "status";
+                        resourceId: string;
+                    } | {
+                        /** @description Item ID chosen by the client; keep it when editing the item. */
+                        id: string;
+                        title: string;
+                        /** @description Columns the item spans. One of 1, 2, 3. */
+                        width: number;
+                        /** @constant */
+                        type: "incidents";
+                        /** @description Resource whose incidents are shown; null shows all. */
+                        resourceId: string | null;
+                        /** @description Incidents shown at most. One of 3, 5, 10. */
+                        limit: number;
+                    })[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        /** @description Team ID. Find teams with list_teams. */
+                        teamId: string;
+                        slug: string;
+                        /**
+                         * @description public: anyone with the link; private: team members only; protected: anyone with the link and access key.
+                         * @enum {string}
+                         */
+                        accessMode: "public" | "private" | "protected";
+                        hasAccessKey: boolean;
+                        itemCount: number;
+                        items: ({
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "metric";
+                            /** @enum {string} */
+                            metric: "uptime" | "average_latency" | "monitor_count" | "open_incidents" | "cpu_percent" | "memory_percent" | "storage_percent" | "load_average" | "battery_percent" | "container_count" | "unhealthy_container_count";
+                            /** @description Resource the metric reads; device metrics need one, team totals take null. */
+                            resourceId: string | null;
+                            /** @description Days the item covers. One of 1, 7, 30, 90. */
+                            windowDays: number;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "uptime";
+                            resourceId: string;
+                            /** @description Days the item covers. One of 7, 30, 90. */
+                            windowDays: number;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "status";
+                            resourceId: string;
+                        } | {
+                            /** @description Item ID chosen by the client; keep it when editing the item. */
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "incidents";
+                            /** @description Resource whose incidents are shown; null shows all. */
+                            resourceId: string | null;
+                            /** @description Incidents shown at most. One of 3, 5, 10. */
+                            limit: number;
+                        })[];
+                        /** @description Access key of a protected dashboard, shown only once when it is created. */
+                        accessKey: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rotate_dashboard_access_key: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accessKey: string;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revoke_dashboard_access_key: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_public_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        title: string;
+                        slug: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        items: ({
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "metric";
+                            /** @enum {string} */
+                            metric: "uptime" | "average_latency" | "monitor_count" | "open_incidents" | "cpu_percent" | "memory_percent" | "storage_percent" | "load_average" | "battery_percent" | "container_count" | "unhealthy_container_count";
+                            /** @description Days the item covers. One of 1, 7, 30, 90. */
+                            windowDays: number;
+                            resourceName: string | null;
+                            value: number | null;
+                            /** @enum {string} */
+                            format: "percent" | "milliseconds" | "count" | "number";
+                            series: {
+                                /** Format: date-time */
+                                observedAt: string;
+                                value: number;
+                            }[];
+                        } | {
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "uptime";
+                            /** @description Days the item covers. One of 7, 30, 90. */
+                            windowDays: number;
+                            resourceName: string;
+                            uptime: number | null;
+                            dailyUptime: {
+                                /** Format: date */
+                                date: string;
+                                uptime: number | null;
+                            }[];
+                        } | {
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "status";
+                            resourceName: string;
+                            /** @enum {string} */
+                            status: "pending" | "up" | "degraded" | "okay" | "warning" | "critical" | "down" | "paused";
+                        } | {
+                            id: string;
+                            title: string;
+                            /** @description Columns the item spans. One of 1, 2, 3. */
+                            width: number;
+                            /** @constant */
+                            type: "incidents";
+                            resourceName: string | null;
+                            incidents: {
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                impact: "minor" | "major" | "critical";
+                                /** @enum {string} */
+                                status: "investigating" | "identified" | "monitoring" | "resolved";
+                                /** Format: date-time */
+                                startedAt: string;
+                                resolvedAt: string | null;
+                                resources: string[];
+                            }[];
+                        })[];
                     };
                 };
             };
