@@ -73,17 +73,17 @@ importers:
         specifier: 1.17.3
         version: 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@pureportal/api':
-        specifier: 0.3.1
-        version: 0.3.1(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
+        specifier: 0.3.4
+        version: 0.3.4(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
       '@pureportal/billing':
-        specifier: 0.3.1
-        version: 0.3.1(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
+        specifier: 0.3.4
+        version: 0.3.4(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
       '@pureportal/billing-catalog':
-        specifier: 0.3.1
-        version: 0.3.1
+        specifier: 0.3.4
+        version: 0.3.4
       '@pureportal/oauth':
-        specifier: 0.3.1
-        version: 0.3.1(pg@8.20.0)
+        specifier: 0.3.4
+        version: 0.3.4(pg@8.20.0)
       class-transformer:
         specifier: ^0.5.1
         version: 0.5.1
@@ -149,8 +149,8 @@ importers:
         specifier: ^11.1.21
         version: 11.1.29(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)
       '@pureportal/api-style':
-        specifier: 0.3.1
-        version: 0.3.1(typescript@5.9.3)
+        specifier: 0.3.4
+        version: 0.3.4(typescript@5.9.3)
       '@types/compression':
         specifier: ^1.8.1
         version: 1.8.1
@@ -203,8 +203,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/contracts
       '@pureportal/billing-react':
-        specifier: 0.3.1
-        version: 0.3.1(react@19.2.3)
+        specifier: 0.3.4
+        version: 0.3.4(react@19.2.3)
       '@radix-ui/react-dialog':
         specifier: ^1.1.15
         version: 1.1.23(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -285,8 +285,8 @@ importers:
         version: 3.6.0
     devDependencies:
       '@pureportal/api-style':
-        specifier: 0.3.1
-        version: 0.3.1(typescript@5.9.3)
+        specifier: 0.3.4
+        version: 0.3.4(typescript@5.9.3)
       '@tailwindcss/vite':
         specifier: ^4.1.18
         version: 4.3.3(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
@@ -1479,44 +1479,41 @@ packages:
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
 
-  '@pureportal/api-style@0.3.1':
-    resolution: {integrity: sha512-yu9XL1LzErP/aAs1qPS27HGxAlGkus2adXYI/LxN0ZrgvYbeMnRwvfnxmwyKn0WqQVI19v5xOTa3b0yUx8/jRw==, tarball: https://npm.pkg.github.com/download/@pureportal/api-style/0.3.1/95812835a3c86f6ec017a6b0fcde0bdd2d76cc61}
+  '@pureportal/api-style@0.3.4':
+    resolution: {integrity: sha512-3pUx14DBjFtOPcKHdS5YySvDuOcT3GAnjXmZ9WAZAaJPgruX+l6xwDoBaWtpq8y3G82fyqrjDovkgwyMZU1eSg==, tarball: https://npm.pkg.github.com/download/@pureportal/api-style/0.3.4/60a0f36bd430f00366e56fbaada152684e4b506f}
     hasBin: true
 
-  '@pureportal/api@0.3.1':
-    resolution: {integrity: sha512-JOKubQOGXH7FrfTfqKVcDlfdE+TeEihQqjmIp9BtexB35L5LsJaMYtQVhM+GkMMAIo/+JmVN/SVvdH19yqgrPg==, tarball: https://npm.pkg.github.com/download/@pureportal/api/0.3.1/956a226fc826ee11398af5b73b52819d789a3469}
+  '@pureportal/api@0.3.4':
+    resolution: {integrity: sha512-TYP42EEStcHHEldbviu9wdS02FUPu7X68bF0AD4WtgRS4lydCJi/oKvoIs9BARGouUtL/irBqbS2bdlIysxeeg==, tarball: https://npm.pkg.github.com/download/@pureportal/api/0.3.4/41d543d372714857b1e2f5dfe3f99462c05e0b70}
     peerDependencies:
       pg: ^8.23.1
 
-  '@pureportal/billing-catalog@0.3.1':
-    resolution: {integrity: sha512-2+r4BT4OjHXfm2I8PxODflxVR36HEOosC7SyqvIqRFxJjMEulAteVt9TkZ6aTYs22l9z/n8FX4xqvwct6o7e9w==, tarball: https://npm.pkg.github.com/download/@pureportal/billing-catalog/0.3.1/0b85a09b67886e61c8e6ce6dba76f6243fcff178}
+  '@pureportal/billing-catalog@0.3.4':
+    resolution: {integrity: sha512-WBERX8nuLzL8BnRcTWzQNPI8Q1Jqursg6FbWW/BHqyNyNTlwUkbwmIqKMUpvsp2/EJykhPWjxdUkpNM10zl+2A==, tarball: https://npm.pkg.github.com/download/@pureportal/billing-catalog/0.3.4/4247847eeebffa48d8830ff1e0683b06e02f7058}
 
-  '@pureportal/billing-react@0.3.1':
-    resolution: {integrity: sha512-SrdT3hYT2ru6aneEUWFMD5BkH4BwZP6Hc+pwNxbqu//YP2F25nkYnQ8Us+fALyW+L62zrel3yglSw9pkQDAtEg==, tarball: https://npm.pkg.github.com/download/@pureportal/billing-react/0.3.1/60750001eb64f95cc7b07ce5636e700769fd7f94}
+  '@pureportal/billing-react@0.3.4':
+    resolution: {integrity: sha512-+FJRLVX0qimDk554M3f0USxLsr0IB5dJeHwL3YH8eZdSi2kgXhA6pvD0RUWwIgu/TBGKmBqOZKMbBHzp9NyQWw==, tarball: https://npm.pkg.github.com/download/@pureportal/billing-react/0.3.4/15ac83247d489b047a116d71b5b84b1c68efeca4}
     peerDependencies:
-      react: ^19.0.0
+      react: ^18.3.0 || ^19.0.0
 
-  '@pureportal/billing@0.3.1':
-    resolution: {integrity: sha512-lUaz5oLNcpY+2l8f2RXpS9EU7J0DeZWbLgJYx+Ow+VULr9jnqZnTWw4pjwyr9jEG4NMew8qqowicT/VluZoAkQ==, tarball: https://npm.pkg.github.com/download/@pureportal/billing/0.3.1/d47bda18127fb6833a7c5fd4d49896af0e9c1ba1}
-    peerDependencies:
-      pg: ^8.23.1
-    peerDependenciesMeta:
-      pg:
-        optional: true
-
-  '@pureportal/catalog@0.3.1':
-    resolution: {integrity: sha512-72+z8gQzqNJvTelgB3rWaThm8qTkJK34ni5neYWs4mgwemFEO0bUazsm0SIpe6cPK1N4o+20URpSslNvVK4IRw==, tarball: https://npm.pkg.github.com/download/@pureportal/catalog/0.3.1/5fc175722226fa953544e02fddc821b270190e22}
-
-  '@pureportal/net@0.3.1':
-    resolution: {integrity: sha512-oat0pESSgOYbFP1eXcVsSs/8mpkEi8MsM3JgPqIeYtWMQe8qREFgwcD3v+KZlOk1x/BIrTFsx89vZMzQsajyrQ==, tarball: https://npm.pkg.github.com/download/@pureportal/net/0.3.1/5198f326e725dd546e993cac30b334cb20f57058}
-
-  '@pureportal/oauth@0.3.1':
-    resolution: {integrity: sha512-VNLfGX94YOITaEGhbteHKFRKgyHNXDeqlCH8VOsMWxuYRMOeOJgIKiWu4WePmZZHgAVaNT7G5LDWnaDL88kKlA==, tarball: https://npm.pkg.github.com/download/@pureportal/oauth/0.3.1/3b91eaead507b86618c46eda4980f45b1f08efa3}
+  '@pureportal/billing@0.3.4':
+    resolution: {integrity: sha512-uZd+BspsTSxyemtxVWFNJl/26kx6XvuzrUU7FpGM+lCHk2ddh9hZIRfXo97MuDGONHoxokmbM+3htLYO7iWjGQ==, tarball: https://npm.pkg.github.com/download/@pureportal/billing/0.3.4/fb3f88a6303dc3d7a5a8c450dc6ae8aa3a403350}
     peerDependencies:
       pg: ^8.23.1
 
-  '@pureportal/webhooks@0.3.1':
-    resolution: {integrity: sha512-0YbKqF0Zrmram44QGuhs0uNsf1P+EDCjuFOKJAJMsa0AfdtJkBqYeNJQgKXSU5Yhhvu6BiFNCWbBvn3G+AfqeQ==, tarball: https://npm.pkg.github.com/download/@pureportal/webhooks/0.3.1/305b9462cfb4cb1ffd4528a150934824c30af01e}
+  '@pureportal/catalog@0.3.4':
+    resolution: {integrity: sha512-Eyzoi/c2bnNdehMn1dqVUwVHjfaRdhSDVLC2iexxmLP1XrTz6f/RgQ46yEyGSebVZfsFyymh4637r0mDzUtA2g==, tarball: https://npm.pkg.github.com/download/@pureportal/catalog/0.3.4/ad4e7b55504e2e42350b829a6546903a1399426e}
+
+  '@pureportal/net@0.3.4':
+    resolution: {integrity: sha512-z3tIVF1ZoGP9AHp200tSid/1vZyO10Wh4nvTpxkq9ZdqeDDnq+RN/VpGhdUBMSv/y+Sisg9zq4EkWSO9JoGEMg==, tarball: https://npm.pkg.github.com/download/@pureportal/net/0.3.4/deceb18c049745f2cba4e70fd1df72a7c4633c28}
+
+  '@pureportal/oauth@0.3.4':
+    resolution: {integrity: sha512-0GogHpA+8XgTz20tqdZGo0ttHWY6IQCDd8zMUm5ueIwE8ZJcPf3v0Y2sRDu5WhMz1Ml/0AkAdxB5Ty2gC0zb0w==, tarball: https://npm.pkg.github.com/download/@pureportal/oauth/0.3.4/073b8dd045e4b3d19843d9d0794b8a44ec5fcdcd}
+    peerDependencies:
+      pg: ^8.23.1
+
+  '@pureportal/webhooks@0.3.4':
+    resolution: {integrity: sha512-NyNVrzIXFXRchztNFQWF/ViooSdMVCj2NsmJtlnGEdWUWfdbIMY4qSfZevaiQoJAhjXRxloOICEYEGSP+hWSsQ==, tarball: https://npm.pkg.github.com/download/@pureportal/webhooks/0.3.4/7e8a589bedd45eaebdcabac189c65fe73ff957b8}
     peerDependencies:
       pg: ^8.23.1
 
@@ -6515,7 +6512,7 @@ snapshots:
   '@protobufjs/utf8@1.1.2':
     optional: true
 
-  '@pureportal/api-style@0.3.1(typescript@5.9.3)':
+  '@pureportal/api-style@0.3.4(typescript@5.9.3)':
     dependencies:
       '@stoplight/spectral-core': 1.24.1
       '@stoplight/spectral-functions': 1.11.1
@@ -6526,13 +6523,13 @@ snapshots:
       - encoding
       - typescript
 
-  '@pureportal/api@0.3.1(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)':
+  '@pureportal/api@0.3.4(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)':
     dependencies:
       '@orpc/contract': 1.17.3(@opentelemetry/api@1.9.1)
       '@orpc/openapi': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/zod': 1.17.3(@opentelemetry/api@1.9.1)(@orpc/contract@1.17.3(@opentelemetry/api@1.9.1))(@orpc/server@1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3))(ws@8.21.3)(zod@4.6.7)
-      '@pureportal/oauth': 0.3.1(pg@8.20.0)
+      '@pureportal/oauth': 0.3.4(pg@8.20.0)
       pg: 8.20.0
       zod: 4.6.7
     transitivePeerDependencies:
@@ -6541,18 +6538,17 @@ snapshots:
       - fastify
       - ws
 
-  '@pureportal/billing-catalog@0.3.1': {}
+  '@pureportal/billing-catalog@0.3.4': {}
 
-  '@pureportal/billing-react@0.3.1(react@19.2.3)':
+  '@pureportal/billing-react@0.3.4(react@19.2.3)':
     dependencies:
-      '@pureportal/billing-catalog': 0.3.1
+      '@pureportal/billing-catalog': 0.3.4
       react: 19.2.3
 
-  '@pureportal/billing@0.3.1(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)':
+  '@pureportal/billing@0.3.4(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)':
     dependencies:
-      '@pureportal/billing-catalog': 0.3.1
-      '@pureportal/webhooks': 0.3.1(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
-    optionalDependencies:
+      '@pureportal/billing-catalog': 0.3.4
+      '@pureportal/webhooks': 0.3.4(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
       pg: 8.20.0
     transitivePeerDependencies:
       - '@opentelemetry/api'
@@ -6560,25 +6556,25 @@ snapshots:
       - fastify
       - ws
 
-  '@pureportal/catalog@0.3.1': {}
+  '@pureportal/catalog@0.3.4': {}
 
-  '@pureportal/net@0.3.1':
+  '@pureportal/net@0.3.4':
     dependencies:
       ipaddr.js: 2.5.0
       undici: 8.14.1
 
-  '@pureportal/oauth@0.3.1(pg@8.20.0)':
+  '@pureportal/oauth@0.3.4(pg@8.20.0)':
     dependencies:
-      '@pureportal/catalog': 0.3.1
-      '@pureportal/net': 0.3.1
+      '@pureportal/catalog': 0.3.4
+      '@pureportal/net': 0.3.4
       pg: 8.20.0
       zod: 4.6.7
 
-  '@pureportal/webhooks@0.3.1(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)':
+  '@pureportal/webhooks@0.3.4(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)':
     dependencies:
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
-      '@pureportal/api': 0.3.1(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
-      '@pureportal/net': 0.3.1
+      '@pureportal/api': 0.3.4(@opentelemetry/api@1.9.1)(pg@8.20.0)(ws@8.21.3)
+      '@pureportal/net': 0.3.4
       pg: 8.20.0
       zod: 4.6.7
     transitivePeerDependencies:
