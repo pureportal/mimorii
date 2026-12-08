@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { billingService, memoryStorage, plusLicence } from "../billing/billing.fixtures.js";
+import type { BillingService } from "../billing/billing.service.js";
 import type { AuditService } from "../common/audit.service.js";
 import type { ResourceHealthService } from "../common/resource-health.service.js";
 import type { DatabaseService } from "../database/database.service.js";
@@ -46,7 +48,8 @@ describe("StatusPagesService", () => {
       { visibleForResources: vi.fn(async () => []) } as unknown as MaintenanceService,
       { available: vi.fn(() => false) } as unknown as MailService,
       {} as AuditService,
-      health as unknown as ResourceHealthService
+      health as unknown as ResourceHealthService,
+      {} as BillingService
     );
 
     const page = await service.publicPage("page-1");
@@ -85,7 +88,8 @@ describe("StatusPagesService", () => {
         {} as MaintenanceService,
         mail as unknown as MailService,
         {} as AuditService,
-        {} as ResourceHealthService
+        {} as ResourceHealthService,
+        {} as BillingService
       );
 
       await expect(service.subscribe("page-1", { email: "Reader@example.com" })).resolves.toEqual({
@@ -96,4 +100,95 @@ describe("StatusPagesService", () => {
       expect(database.run).toHaveBeenCalledTimes(emails);
     }
   );
+
+  describe("plan limits", () => {
+    const pageRow = {
+      id: "page-2",
+      team_id: "team-1",
+      name: "Second",
+      slug: "second",
+      published: 1,
+      show_uptime: 1,
+      description: "",
+      accent_color: null,
+      website_url: null,
+      show_logo: 0,
+      has_logo: false,
+      created_at: "2026-08-25T11:00:00.000Z",
+      updated_at: "2026-08-25T11:00:00.000Z",
+      subscriber_count: 0,
+    };
+
+    function service(database: object, billing = billingService()) {
+      return new StatusPagesService(
+        database as unknown as DatabaseService,
+        { require: vi.fn(async () => ({ role: "owner" })) } as unknown as TeamAccessService,
+        {} as IncidentsService,
+        {} as MaintenanceService,
+        {} as MailService,
+        { record: vi.fn(async () => undefined) } as unknown as AuditService,
+        {} as ResourceHealthService,
+        billing
+      );
+    }
+
+    it("shows Upgrade for a second status page on Free", async () => {
+      const database = { get: vi.fn(async () => ({ count: 1 })), transaction: vi.fn() };
+
+      await expect(
+        service(database).create("user-1", "team-1", {
+          name: "Second",
+          slug: "second",
+          resourceIds: ["00000000-0000-4000-8000-000000000001"],
+        })
+      ).rejects.toMatchObject({ status: 402 });
+      expect(database.transaction).not.toHaveBeenCalled();
+    });
+
+    it("keeps an existing extra status page editable on Free", async () => {
+      const database = {
+        get: vi.fn(async () => pageRow),
+        all: vi.fn(async () => [{ resource_id: "resource-1" }]),
+        run: vi.fn(async () => ({ changes: 1 })),
+        transaction: vi.fn(async (action: () => Promise<unknown>) => action()),
+      };
+
+      await service(database)
+        .update("user-1", "team-1", "page-2", { name: "Renamed" })
+        .catch(() => undefined);
+      expect(database.run).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE status_pages"),
+        "Renamed",
+        "second",
+        1,
+        1,
+        "",
+        null,
+        null,
+        0,
+        expect.any(String),
+        "page-2",
+        "team-1"
+      );
+    });
+
+    it("requires Plus to add branding", async () => {
+      const database = {
+        get: vi.fn(async () => pageRow),
+        all: vi.fn(async () => [{ resource_id: "resource-1" }]),
+        run: vi.fn(async () => ({ changes: 1 })),
+        transaction: vi.fn(async (action: () => Promise<unknown>) => action()),
+      };
+
+      await expect(
+        service(database).update("user-1", "team-1", "page-2", { accentColor: "#ff7a90" })
+      ).rejects.toMatchObject({ status: 402 });
+      expect(database.transaction).not.toHaveBeenCalled();
+
+      await service(database, billingService({ storage: memoryStorage(plusLicence()) }))
+        .update("user-1", "team-1", "page-2", { accentColor: "#ff7a90" })
+        .catch(() => undefined);
+      expect(database.transaction).toHaveBeenCalledOnce();
+    });
+  });
 });

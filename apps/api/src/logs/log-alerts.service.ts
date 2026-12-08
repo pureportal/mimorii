@@ -16,6 +16,7 @@ import {
 } from "@nestjs/common";
 import { Interval } from "@nestjs/schedule";
 import { randomUUID } from "node:crypto";
+import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { DatabaseService } from "../database/database.service.js";
 import { IncidentsService } from "../incidents/incidents.service.js";
@@ -81,7 +82,8 @@ export class LogAlertsService implements OnModuleDestroy {
     private readonly access: LogsAccessService,
     private readonly search: LogSearchService,
     private readonly incidents: IncidentsService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly billing: BillingService
   ) {}
 
   onModuleDestroy(): void {
@@ -119,6 +121,16 @@ export class LogAlertsService implements OnModuleDestroy {
   }
 
   async create(
+    userId: string,
+    teamId: string,
+    input: CreateLogAlertRuleDto
+  ): Promise<LogAlertRuleSummary> {
+    await this.access.require(userId, teamId, "member");
+    await this.billing.require("logs.pattern_alerts");
+    return this.createRule(userId, teamId, input);
+  }
+
+  async createRule(
     userId: string,
     teamId: string,
     input: CreateLogAlertRuleDto

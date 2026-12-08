@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { LogAlertsService } from "../src/logs/log-alerts.service.js";
@@ -25,6 +26,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     process.env.MIMORII_RATE_LIMIT = "10000";
     process.env.MIMORII_PUBLIC_URL = "http://localhost:4310";
     process.env.MIMORII_LOG_TEAM_ENTRIES_PER_MINUTE = "100";
+    grantPlus();
     const { createApplication } = await import("../src/bootstrap.js");
     app = await createApplication();
     await app.init();

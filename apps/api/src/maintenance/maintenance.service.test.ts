@@ -34,6 +34,7 @@ describe("MaintenanceService list", () => {
       database as never,
       { require: vi.fn().mockResolvedValue(undefined) } as never,
       {} as never,
+      {} as never,
       {} as never
     );
 
@@ -100,6 +101,7 @@ describe("MaintenanceService countActive", () => {
     };
     const service = new MaintenanceService(
       database as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never

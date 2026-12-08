@@ -72,7 +72,7 @@ export class AppIntegrationsService {
           })
         : null;
       for (const alert of definition.logAlerts) {
-        await this.logAlerts.create(userId, teamId, {
+        await this.logAlerts.createRule(userId, teamId, {
           ...alert,
           comparison: "atLeast",
           resourceId: resource.id,

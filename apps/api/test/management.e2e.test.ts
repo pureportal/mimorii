@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { registerAccount, signIn } from "./fixtures/two-factor.js";
@@ -23,6 +24,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     process.env.MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS = "true";
     process.env.MIMORII_RATE_LIMIT = "10000";
     process.env.MIMORII_PUBLIC_URL = "http://localhost:4310";
+    grantPlus();
     const { createApplication } = await import("../src/bootstrap.js");
     app = await createApplication();
     await app.init();

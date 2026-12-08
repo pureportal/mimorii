@@ -5,6 +5,7 @@ import type {
   NotificationPolicySummary,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
@@ -40,7 +41,8 @@ export class NotificationPoliciesService {
   constructor(
     private readonly database: DatabaseService,
     private readonly access: TeamAccessService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly billing: BillingService
   ) {}
 
   async list(userId: string, teamId: string): Promise<NotificationPolicySummary[]> {
@@ -63,6 +65,7 @@ export class NotificationPoliciesService {
     ))!.count;
     if (count >= 500) throw new BadRequestException("Notification policy limit reached");
     const condition = this.validCondition(input.condition);
+    if (condition.conditions.length > 0) await this.billing.require("routing.advanced");
     const allChannels = input.allChannels === true;
     const channelIds = await this.resolveChannels(teamId, allChannels, input.channelIds);
     const id = randomUUID();
@@ -109,6 +112,9 @@ export class NotificationPoliciesService {
     const condition = input.condition
       ? this.validCondition(input.condition)
       : this.parseCondition(current);
+    if (condition.conditions.length > 0 && JSON.stringify(condition) !== current.condition_json) {
+      await this.billing.require("routing.advanced");
+    }
     const allChannels = input.allChannels ?? Boolean(current.all_channels);
     let channelIds: string[];
     if (allChannels) {

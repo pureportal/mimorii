@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { BillingService } from "../billing/billing.service.js";
 import type { AuditService } from "../common/audit.service.js";
 import type { DatabaseService } from "../database/database.service.js";
 import type { TeamAccessService } from "../teams/team-access.service.js";
@@ -24,7 +25,8 @@ function service(database: { all: ReturnType<typeof vi.fn> }) {
   return new NotificationPoliciesService(
     database as unknown as DatabaseService,
     { require: vi.fn(async () => ({ role: "owner" })) } as unknown as TeamAccessService,
-    { record: vi.fn(async () => undefined) } as unknown as AuditService
+    { record: vi.fn(async () => undefined) } as unknown as AuditService,
+    {} as BillingService
   );
 }
 

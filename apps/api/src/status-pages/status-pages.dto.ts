@@ -63,7 +63,7 @@ export class CreateStatusPageDto {
   @MaxLength(500)
   websiteUrl?: string | null;
 
-  @ApiPropertyOptional({ default: true })
+  @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
   showLogo?: boolean;

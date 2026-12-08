@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { registerAccount, signIn } from "./fixtures/two-factor.js";
@@ -26,6 +27,7 @@ describe.skipIf(!databaseConfigured)("Machdoch MCP client", () => {
     process.env.MIMORII_SCHEDULER_ENABLED = "false";
     process.env.MIMORII_RATE_LIMIT = "10000";
     process.env.MIMORII_PUBLIC_URL = "http://localhost:4310";
+    grantPlus();
     const { createApplication } = await import("../src/bootstrap.js");
     app = await createApplication();
     await app.init();

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { Interval } from "@nestjs/schedule";
 import { appRoutes, type CheckType, type ServiceLevelObjectiveSummary } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { isHealthCheckType } from "../common/health-status.js";
 import { MONITOR_OBSERVATIONS_CTE } from "../common/monitor-observations.js";
@@ -41,7 +42,8 @@ export class ObjectivesService {
     private readonly database: DatabaseService,
     private readonly access: TeamAccessService,
     private readonly notifications: NotificationsService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly billing: BillingService
   ) {}
 
   async list(userId: string, teamId: string): Promise<ServiceLevelObjectiveSummary[]> {
@@ -56,6 +58,7 @@ export class ObjectivesService {
     input: CreateObjectiveDto
   ): Promise<ServiceLevelObjectiveSummary> {
     await this.access.require(userId, teamId, "admin");
+    await this.billing.require("slo");
     const scope = await this.validateScope(teamId, input.resourceId ?? null, input.checkId ?? null);
     const id = randomUUID();
     const now = new Date().toISOString();

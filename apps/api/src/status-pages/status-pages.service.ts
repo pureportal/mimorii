@@ -6,6 +6,7 @@ import type {
   StatusPageSubscriberSummary,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { MONITOR_OBSERVATIONS_CTE } from "../common/monitor-observations.js";
 import { ResourceHealthService } from "../common/resource-health.service.js";
@@ -56,7 +57,8 @@ export class StatusPagesService {
     private readonly maintenance: MaintenanceService,
     private readonly mail: MailService,
     private readonly audit: AuditService,
-    private readonly health: ResourceHealthService
+    private readonly health: ResourceHealthService,
+    private readonly billing: BillingService
   ) {}
 
   async list(userId: string, teamId: string): Promise<StatusPageSummary[]> {
@@ -71,6 +73,11 @@ export class StatusPagesService {
     input: CreateStatusPageDto
   ): Promise<StatusPageSummary> {
     await this.access.require(userId, teamId, "admin");
+    const existing = (await this.database.get<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM status_pages"
+    ))!.count;
+    await this.billing.requireCapacity("statuspages.count", "statuspages.unlimited", existing);
+    await this.requireBranding(input, null);
     const resourceIds = await this.validateResources(teamId, input.resourceIds);
     const id = randomUUID();
     const now = new Date().toISOString();
@@ -89,7 +96,7 @@ export class StatusPagesService {
         input.description?.trim() ?? "",
         input.accentColor ?? null,
         input.websiteUrl ?? null,
-        input.showLogo === false ? 0 : 1,
+        input.showLogo ? 1 : 0,
         userId,
         now,
         now
@@ -114,6 +121,7 @@ export class StatusPagesService {
   ): Promise<StatusPageSummary> {
     await this.access.require(userId, teamId, "admin");
     const current = await this.requireRow(teamId, id);
+    await this.requireBranding(input, current);
     const resourceIds = input.resourceIds
       ? await this.validateResources(teamId, input.resourceIds)
       : await this.resourceIds(id);
@@ -405,6 +413,17 @@ export class StatusPagesService {
       EXISTS (SELECT 1 FROM team_logos tl WHERE tl.team_id = sp.team_id) AS has_logo
       FROM status_pages sp
       LEFT JOIN status_subscribers ss ON ss.status_page_id = sp.id`;
+  }
+
+  private async requireBranding(
+    input: UpdateStatusPageDto,
+    current: StatusPageRow | null
+  ): Promise<void> {
+    const addsBranding =
+      (Boolean(input.accentColor) && input.accentColor !== current?.accent_color) ||
+      (Boolean(input.websiteUrl) && input.websiteUrl !== current?.website_url) ||
+      (input.showLogo === true && !current?.show_logo);
+    if (addsBranding) await this.billing.require("statuspages.unlimited");
   }
 
   private async publishedRow(id: string): Promise<StatusPageRow> {

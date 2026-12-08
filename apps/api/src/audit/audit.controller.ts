@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { AuthGuard } from "../auth/auth.guard.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
+import { BillingService } from "../billing/billing.service.js";
 import type { AuthenticatedUser } from "../common/rows.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
@@ -23,7 +24,8 @@ interface AuditRow {
 export class AuditController {
   constructor(
     private readonly database: DatabaseService,
-    private readonly access: TeamAccessService
+    private readonly access: TeamAccessService,
+    private readonly billing: BillingService
   ) {}
 
   @Get()
@@ -35,6 +37,7 @@ export class AuditController {
     @Query("action") action?: string
   ) {
     await this.access.require(user.id, teamId, "admin");
+    await this.billing.require("teams.multiple");
     const clauses = ["a.team_id = ?"];
     const parameters: Array<string | number> = [teamId];
     if (before) {

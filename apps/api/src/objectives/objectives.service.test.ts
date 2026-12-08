@@ -49,6 +49,7 @@ describe("ObjectivesService list", () => {
       database as never,
       { require: vi.fn().mockResolvedValue(undefined) } as never,
       {} as never,
+      {} as never,
       {} as never
     );
 
@@ -95,6 +96,7 @@ describe("ObjectivesService list", () => {
       database as never,
       {} as never,
       { enqueue: vi.fn() } as never,
+      {} as never,
       {} as never
     );
 

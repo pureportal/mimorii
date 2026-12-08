@@ -7,6 +7,7 @@ import {
   type MaintenanceWindowSummary,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
@@ -41,7 +42,8 @@ export class MaintenanceService {
     private readonly database: DatabaseService,
     private readonly access: TeamAccessService,
     private readonly notifications: NotificationsService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly billing: BillingService
   ) {}
 
   async list(userId: string, teamId: string): Promise<MaintenanceWindowSummary[]> {
@@ -63,6 +65,7 @@ export class MaintenanceService {
     input: CreateMaintenanceDto
   ): Promise<MaintenanceWindowSummary> {
     await this.access.require(userId, teamId, "member");
+    await this.billing.require("maintenance.windows");
     const values = await this.validate(teamId, input);
     const id = randomUUID();
     const now = new Date().toISOString();

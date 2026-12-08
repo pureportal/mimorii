@@ -13,6 +13,7 @@ import {
   type UserSummary,
 } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { hashPassword, verifyPassword } from "../common/crypto.js";
 import type { AuthenticatedUser, UserRow } from "../common/rows.js";
@@ -47,7 +48,8 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly settings: PlatformSettingsService,
     private readonly sessions: SessionService,
-    private readonly twoFactor: TwoFactorService
+    private readonly twoFactor: TwoFactorService,
+    private readonly billing: BillingService
   ) {}
 
   async register(input: RegisterDto): Promise<SignInChallenge> {
@@ -60,6 +62,7 @@ export class AuthService {
     const teamId = randomUUID();
     const name = input.name.trim();
     const passwordHash = await hashPassword(input.password);
+    let teamCreated = false;
 
     await this.database.transaction(async () => {
       const inserted = await this.database.run(
@@ -79,6 +82,10 @@ export class AuthService {
       if (inserted.changes === 0) {
         throw new ConflictException("An account already uses this email");
       }
+      const teams = (await this.database.get<{ count: number }>(
+        "SELECT COUNT(*) AS count FROM teams"
+      ))!.count;
+      if (!(await this.billing.withinLimit("teams.count", teams))) return;
       await this.database.run(
         `INSERT INTO teams (id, name, created_by, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?)`,
@@ -95,10 +102,11 @@ export class AuthService {
         now
       );
       await createDefaultNotificationPolicy(this.database, userId, teamId, now);
+      teamCreated = true;
     });
 
     await this.audit.record({
-      teamId,
+      ...(teamCreated ? { teamId } : {}),
       userId,
       action: "account.registered",
       subjectType: "user",

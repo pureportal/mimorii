@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import type { TeamInvitationSummary, TeamRole, TeamSummary } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { createSecret, hashSecret } from "../common/crypto.js";
 import { DatabaseService } from "../database/database.service.js";
@@ -53,7 +54,8 @@ export class TeamsService {
     private readonly database: DatabaseService,
     private readonly access: TeamAccessService,
     private readonly audit: AuditService,
-    private readonly logos: TeamLogosService
+    private readonly logos: TeamLogosService,
+    private readonly billing: BillingService
   ) {}
 
   async list(userId: string): Promise<TeamSummary[]> {
@@ -70,6 +72,10 @@ export class TeamsService {
   }
 
   async create(userId: string, input: CreateTeamDto, logoInput?: Buffer): Promise<TeamSummary> {
+    const teams = (await this.database.get<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM teams"
+    ))!.count;
+    await this.billing.requireCapacity("teams.count", "teams.multiple", teams);
     const logo = logoInput ? await this.logos.prepare(logoInput) : null;
     const id = randomUUID();
     const now = new Date().toISOString();

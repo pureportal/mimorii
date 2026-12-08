@@ -96,6 +96,7 @@ describe("incident maintenance suppression", () => {
       database as never,
       {} as never,
       {} as never,
+      {} as never,
       {} as never
     );
     const service = new IncidentsService(

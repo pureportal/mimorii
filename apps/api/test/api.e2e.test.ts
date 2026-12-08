@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import sharp from "sharp";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { OAuthClientMetadataService } from "../src/auth/oauth-client-metadata.service.js";
 import { hashPassword } from "../src/common/crypto.js";
 import { DatabaseService } from "../src/database/database.service.js";
@@ -71,6 +72,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     process.env.MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS = "true";
     process.env.MIMORII_RATE_LIMIT = "10000";
     process.env.MIMORII_PUBLIC_URL = "http://localhost:4310";
+    grantPlus();
     const { createApplication } = await import("../src/bootstrap.js");
     app = await createApplication();
     await app.init();
