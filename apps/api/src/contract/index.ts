@@ -1,6 +1,7 @@
 import { generateOpenApiDocument } from "@pureportal/api";
 import { applicationVersion } from "../version.js";
 import { agentsContract } from "./agents.js";
+import { appsContract } from "./apps.js";
 import { checksContract } from "./checks.js";
 import { dashboardsContract } from "./dashboards.js";
 import { heartbeatsContract } from "./heartbeats.js";
@@ -16,11 +17,13 @@ import { resourceAlertsContract } from "./resource-alerts.js";
 import { resourcesContract } from "./resources.js";
 import { statusPagesContract } from "./status-pages.js";
 import { teamsContract } from "./teams.js";
+import { trafficContract } from "./traffic.js";
 
 export const TITLE = "Mimorii";
 
 export const contract = {
   agents: agentsContract,
+  apps: appsContract,
   checks: checksContract,
   dashboards: dashboardsContract,
   heartbeats: heartbeatsContract,
@@ -36,6 +39,7 @@ export const contract = {
   resources: resourcesContract,
   statusPages: statusPagesContract,
   teams: teamsContract,
+  traffic: trafficContract,
 };
 
 export function mimoriiDocument() {

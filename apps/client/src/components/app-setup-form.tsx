@@ -1,7 +1,8 @@
-import { appDefinitions, appKinds, type AppKind, type CreatedApp } from "@mimorii/contracts";
+import { appDefinitions, appKinds, snakeCase, type AppKind } from "@mimorii/contracts";
 import { Check, Copy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import type { CreatedApp } from "../api/client";
 import { api, getServerUrl, jsonBody } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
@@ -36,11 +37,12 @@ export function AppSetupForm({
     setBusy(true);
     setError("");
     try {
-      const result = await api<CreatedApp>(`/teams/${teamId}/apps`, {
+      const result = await api<CreatedApp>("/v1/apps", {
         method: "POST",
         ...jsonBody({
-          kind,
-          name: name.trim() || definition.name,
+          teamId,
+          kind: snakeCase(kind),
+          title: name.trim() || definition.name,
           ...(address.trim() ? { address: address.trim() } : {}),
         }),
       });

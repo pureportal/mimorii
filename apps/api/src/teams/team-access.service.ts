@@ -21,6 +21,7 @@ const OWNED_TABLES = {
   notification_delivery: "notification_deliveries",
   status_page: "status_pages",
   dashboard: "dashboards",
+  traffic_site: "traffic_sites",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

@@ -81,6 +81,18 @@ export type DashboardWithKey =
   operations["update_dashboard"]["responses"][200]["content"]["application/json"];
 export type PublicDashboard =
   operations["get_public_dashboard"]["responses"][200]["content"]["application/json"];
+export type TrafficSite =
+  operations["get_traffic_site"]["responses"][200]["content"]["application/json"];
+export type TrafficReport =
+  operations["get_traffic_report"]["responses"][200]["content"]["application/json"];
+export type TrafficTotals = TrafficReport["totals"];
+export type TrafficLive =
+  operations["get_live_traffic"]["responses"][200]["content"]["application/json"];
+export type TrafficHeatmap =
+  operations["get_traffic_heatmap"]["responses"][200]["content"]["application/json"];
+export type TrafficHeatmapLink =
+  operations["create_heatmap_link"]["responses"][200]["content"]["application/json"];
+export type CreatedApp = operations["create_app"]["responses"][201]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

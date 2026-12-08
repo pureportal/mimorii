@@ -1,4 +1,3 @@
-import type { TrafficLive, TrafficReport, TrafficSiteSummary } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +8,8 @@ import { TrafficOverview } from "../components/traffic/traffic-overview";
 import { TrafficPerformance } from "../components/traffic/traffic-performance";
 import { TrafficSetup } from "../components/traffic/traffic-setup";
 import { Button } from "../components/ui/button";
+import type { TrafficLive, TrafficReport, TrafficSite } from "../api/client";
+import { trafficSiteKey, trafficSitesKey } from "../api/traffic";
 import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
@@ -37,18 +38,18 @@ export function TrafficSitePage() {
   const [rangeId, setRangeId] = useState<TrafficRangeId>("7d");
   const [range, setRange] = useState(() => trafficRangeParameters("7d"));
   const site = useQuery({
-    queryKey: ["traffic-site", teamId, id],
-    queryFn: () => api<TrafficSiteSummary>(`/teams/${teamId}/traffic/sites/${id}`),
+    queryKey: [...trafficSiteKey, id],
+    queryFn: () => api<TrafficSite>(`/v1/traffic-sites/${id}`),
     refetchInterval: (query) => (query.state.data?.lastEventAt ? 60_000 : 5_000),
   });
   const report = useQuery({
-    queryKey: ["traffic-report", teamId, id, range.toString()],
-    queryFn: () => api<TrafficReport>(`/teams/${teamId}/traffic/sites/${id}/report?${range}`),
+    queryKey: ["get", "/traffic-sites/{trafficSiteId}/report", id, range.toString()],
+    queryFn: () => api<TrafficReport>(`/v1/traffic-sites/${id}/report?${range}`),
     enabled: tab !== "setup",
   });
   const live = useQuery({
-    queryKey: ["traffic-live", teamId, id],
-    queryFn: () => api<TrafficLive>(`/teams/${teamId}/traffic/sites/${id}/live`),
+    queryKey: ["get", "/traffic-sites/{trafficSiteId}/live", id],
+    queryFn: () => api<TrafficLive>(`/v1/traffic-sites/${id}/live`),
     refetchInterval: 15_000,
   });
 
@@ -67,7 +68,7 @@ export function TrafficSitePage() {
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-display text-3xl font-black tracking-tight">
               <Link to={appRoutes.resource(site.data.resourceId)} className="hover:underline">
-                {site.data.resourceName}
+                {site.data.title}
               </Link>
             </h2>
             <span className="flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success-strong">
@@ -133,15 +134,14 @@ export function TrafficSitePage() {
 
       {tab === "setup" ? (
         <TrafficSetup
-          teamId={teamId}
           site={site.data}
           canManage={canManage}
           onChanged={async () => {
-            await queryClient.invalidateQueries({ queryKey: ["traffic-site", teamId, id] });
-            await queryClient.invalidateQueries({ queryKey: ["traffic-sites", teamId] });
+            await queryClient.invalidateQueries({ queryKey: [...trafficSiteKey, id] });
+            await queryClient.invalidateQueries({ queryKey: [...trafficSitesKey, teamId] });
           }}
           onDeleted={() => {
-            void queryClient.invalidateQueries({ queryKey: ["traffic-sites", teamId] });
+            void queryClient.invalidateQueries({ queryKey: [...trafficSitesKey, teamId] });
             void navigate(appRoutes.traffic);
           }}
         />
@@ -150,7 +150,7 @@ export function TrafficSitePage() {
       ) : report.isError || !report.data ? (
         <ErrorState retry={() => void report.refetch()} />
       ) : tab === "heatmaps" ? (
-        <TrafficHeatmaps teamId={teamId} site={site.data} report={report.data} range={range} />
+        <TrafficHeatmaps site={site.data} report={report.data} range={range} />
       ) : tab === "performance" ? (
         <TrafficPerformance report={report.data} />
       ) : (

@@ -186,9 +186,3 @@ export interface CreateAppInput {
   name: string;
   address?: string;
 }
-
-export interface CreatedApp {
-  resource: { id: string; title: string; logQuery: string | null };
-  enrollmentCode: string | null;
-  logToken: string | null;
-}

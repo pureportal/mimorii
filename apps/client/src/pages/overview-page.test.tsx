@@ -1,5 +1,4 @@
-import type { TrafficSiteSummary } from "@mimorii/contracts";
-import type { TeamOverview } from "../api/client";
+import type { TeamOverview, TrafficSite } from "../api/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +19,9 @@ vi.mock("../lib/api", async () => ({
     }
     if (path === resourcesPath) return { items: [resource], nextCursor: null };
     if (path === "/teams/team-1/overview") return analytics;
+    if (path.startsWith("/traffic-sites?teamId=team-1&limit=100")) {
+      return { items: [site], nextCursor: null };
+    }
     throw new Error(`Unexpected API request: ${path}`);
   }),
 }));
@@ -61,10 +63,13 @@ const analytics: TeamOverview = {
   latencyTimeline: [],
 };
 
-const site: TrafficSiteSummary = {
+const site: TrafficSite = {
   id: "site-1",
+  uri: "mimorii://traffic_site/site-1",
+  webUrl: "https://mimorii.test/open/traffic_site/site-1",
+  title: "Marketing site",
+  teamId: "team-1",
   resourceId: "resource-2",
-  resourceName: "Marketing site",
   publicKey: "mim_site_key",
   domains: ["example.com"],
   heatmapsEnabled: true,
@@ -72,16 +77,16 @@ const site: TrafficSiteSummary = {
   visitorsToday: 1284,
   liveVisitors: 3,
   createdAt: "2026-11-01T00:00:00.000Z",
+  updatedAt: "2026-11-01T00:00:00.000Z",
 };
 
 describe("OverviewPage", () => {
   beforeEach(() => {
     apiMock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1", name: "Team" } });
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/traffic/sites") return Promise.resolve([site]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    apiMock.mockImplementation((path: string) =>
+      Promise.reject(new Error(`Unexpected API request: ${path}`))
+    );
   });
 
   afterEach(cleanup);

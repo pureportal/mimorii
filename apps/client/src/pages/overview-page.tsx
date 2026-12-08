@@ -1,5 +1,3 @@
-import type { TrafficSiteSummary } from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   ArrowRight,
@@ -22,7 +20,6 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { mimoriiApi, type TeamOverview } from "../api/client";
 import { useTeamOverview } from "../api/reports";
-import { api } from "../lib/api";
 import { StatusReason, resourceReason } from "../components/status-reason";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
@@ -32,6 +29,7 @@ import { formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels, resourceTypeLabel } from "../lib/resource-option-labels";
 import { useChecks } from "../api/checks";
 import { useResources } from "../api/resources";
+import { useTrafficSites } from "../api/traffic";
 
 export function OverviewPage() {
   const { activeTeam } = useAuth();
@@ -45,11 +43,7 @@ export function OverviewPage() {
     { refetchInterval: 30_000 }
   );
   const checks = useChecks(teamId, { refetchInterval: 30_000 });
-  const trafficSites = useQuery({
-    queryKey: ["traffic-sites", teamId],
-    queryFn: () => api<TrafficSiteSummary[]>(`/teams/${teamId}/traffic/sites`),
-    refetchInterval: 30_000,
-  });
+  const trafficSites = useTrafficSites(teamId, 30_000);
 
   if (overview.isLoading || resources.isLoading) return <LoadingState />;
   if (overview.isError || resources.isError || !overview.data)
@@ -357,7 +351,7 @@ export function OverviewPage() {
                       <MousePointerClick className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{site.resourceName}</p>
+                      <p className="truncate text-sm font-semibold">{site.title}</p>
                       <p className="truncate text-xs text-muted">
                         {site.liveVisitors ? `${site.liveVisitors} live` : site.domains[0]}
                       </p>

@@ -2,20 +2,11 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   rateWebVital,
   trafficDevices,
-  type TrafficBreakdownRow,
   type TrafficDevice,
-  type TrafficErrorRow,
-  type TrafficEventRow,
-  type TrafficHeatmap,
   type TrafficHeatmapOverlay,
-  type TrafficLive,
-  type TrafficPageRow,
-  type TrafficReport,
-  type TrafficSeriesPoint,
-  type TrafficTotals,
-  type TrafficVitalRow,
   type WebVitalName,
 } from "@mimorii/contracts";
+import type { TrafficHeatmap, TrafficLive, TrafficReport } from "../contract/traffic.js";
 import { DatabaseService } from "../database/database.service.js";
 import { normalizePath } from "./traffic-request.js";
 
@@ -37,6 +28,7 @@ const breakdownColumns = {
 } as const;
 
 type BreakdownKey = keyof typeof breakdownColumns;
+type BreakdownRow = TrafficReport["referrers"][number];
 
 const sessionsCte = `
   WITH pv AS (
@@ -86,7 +78,7 @@ export class TrafficReportsService {
     ]);
     const breakdownByKey = Object.fromEntries(
       breakdownKeys.map((key, index) => [key, breakdowns[index]!])
-    ) as Record<BreakdownKey, TrafficBreakdownRow[]>;
+    ) as Record<BreakdownKey, BreakdownRow[]>;
     return {
       from: window.from.toISOString(),
       to: window.to.toISOString(),
@@ -125,11 +117,11 @@ export class TrafficReportsService {
 
   async heatmap(
     siteId: string,
-    input: { path?: string; device?: string; from?: string; to?: string }
+    input: { path: string; device: TrafficDevice; from?: string; to?: string }
   ): Promise<TrafficHeatmap> {
     const window = parseWindow(input);
-    const path = requirePath(input.path);
-    const device = parseDevice(input.device);
+    const path = normalizePath(new URL(input.path, "https://page.invalid"));
+    const device = input.device;
     const scope = [siteId, path, device, window.from, window.to];
     const [elements, totals, scroll] = await Promise.all([
       this.database.all<{
@@ -224,7 +216,7 @@ export class TrafficReportsService {
     };
   }
 
-  private async totals(siteId: string, window: Window): Promise<TrafficTotals> {
+  private async totals(siteId: string, window: Window): Promise<TrafficReport["totals"]> {
     const row = await this.database.get<{
       pageviews: number;
       visitors: number;
@@ -263,8 +255,8 @@ export class TrafficReportsService {
     siteId: string,
     window: Window,
     granularity: "hour" | "day"
-  ): Promise<TrafficSeriesPoint[]> {
-    return this.database.all<TrafficSeriesPoint>(
+  ): Promise<TrafficReport["series"]> {
+    return this.database.all<TrafficReport["series"][number]>(
       `SELECT to_char(b.bucket AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS bucket,
          COALESCE(s.visitors, 0)::int AS visitors, COALESCE(s.pageviews, 0)::int AS pageviews
        FROM generate_series(date_trunc(?, ?::timestamptz), ?::timestamptz - interval '1 microsecond',
@@ -288,7 +280,7 @@ export class TrafficReportsService {
     );
   }
 
-  private async pages(siteId: string, window: Window): Promise<TrafficPageRow[]> {
+  private async pages(siteId: string, window: Window): Promise<TrafficReport["pages"]> {
     const rows = await this.database.all<{
       path: string;
       visitors: number;
@@ -326,8 +318,8 @@ export class TrafficReportsService {
     }));
   }
 
-  private entryPages(siteId: string, window: Window): Promise<TrafficBreakdownRow[]> {
-    return this.database.all<TrafficBreakdownRow>(
+  private entryPages(siteId: string, window: Window): Promise<BreakdownRow[]> {
+    return this.database.all<BreakdownRow>(
       `${sessionsCte}
        SELECT path AS value, COUNT(DISTINCT visitor_hash)::int AS visitors, COUNT(*)::int AS pageviews
        FROM pv WHERE starts = 1 GROUP BY path ORDER BY pageviews DESC, path LIMIT 10`,
@@ -337,13 +329,9 @@ export class TrafficReportsService {
     );
   }
 
-  private breakdown(
-    siteId: string,
-    window: Window,
-    key: BreakdownKey
-  ): Promise<TrafficBreakdownRow[]> {
+  private breakdown(siteId: string, window: Window, key: BreakdownKey): Promise<BreakdownRow[]> {
     const column = breakdownColumns[key];
-    return this.database.all<TrafficBreakdownRow>(
+    return this.database.all<BreakdownRow>(
       `SELECT ${column} AS value, COUNT(DISTINCT visitor_hash)::int AS visitors, COUNT(*)::int AS pageviews
        FROM traffic_events
        WHERE site_id = ? AND kind = 'pageview' AND occurred_at >= ? AND occurred_at < ?
@@ -355,8 +343,8 @@ export class TrafficReportsService {
     );
   }
 
-  private events(siteId: string, window: Window): Promise<TrafficEventRow[]> {
-    return this.database.all<TrafficEventRow>(
+  private events(siteId: string, window: Window): Promise<TrafficReport["events"]> {
+    return this.database.all<TrafficReport["events"][number]>(
       `SELECT name, COUNT(*)::int AS count, COUNT(DISTINCT visitor_hash)::int AS visitors
        FROM traffic_events
        WHERE site_id = ? AND kind = 'event' AND occurred_at >= ? AND occurred_at < ?
@@ -367,7 +355,7 @@ export class TrafficReportsService {
     );
   }
 
-  private async vitals(siteId: string, window: Window): Promise<TrafficVitalRow[]> {
+  private async vitals(siteId: string, window: Window): Promise<TrafficReport["vitals"]> {
     const rows = await this.database.all<{ name: WebVitalName; p75: number; samples: number }>(
       `SELECT name, percentile_cont(0.75) WITHIN GROUP (ORDER BY value) AS p75, COUNT(*)::int AS samples
        FROM traffic_events
@@ -378,14 +366,14 @@ export class TrafficReportsService {
       window.to
     );
     return rows.map((row) => ({
-      name: row.name,
+      name: row.name.toLowerCase() as Lowercase<WebVitalName>,
       p75: row.name === "CLS" ? Math.round(row.p75 * 1000) / 1000 : Math.round(row.p75),
       samples: row.samples,
       rating: rateWebVital(row.name, row.p75),
     }));
   }
 
-  private async errors(siteId: string, window: Window): Promise<TrafficErrorRow[]> {
+  private async errors(siteId: string, window: Window): Promise<TrafficReport["errors"]> {
     const rows = await this.database.all<{
       message: string;
       count: number;

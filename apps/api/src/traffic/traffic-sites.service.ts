@@ -4,9 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { TeamRole, TrafficSiteSummary } from "@mimorii/contracts";
+import type { TeamRole } from "@mimorii/contracts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { AuditService } from "../common/audit.service.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type { TrafficSite } from "../contract/traffic.js";
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { normalizeDomain } from "./traffic-request.js";
@@ -23,11 +25,12 @@ export interface TrafficSiteRow {
   visitors_today: number;
   live_visitors: number;
   created_at: string;
+  updated_at: string;
 }
 
 const siteSelect = `
   SELECT ts.id, ts.team_id, ts.resource_id, r.name AS resource_name, ts.public_key, ts.domains,
-    ts.heatmaps_enabled, ts.last_event_at, ts.created_at,
+    ts.heatmaps_enabled, ts.last_event_at, ts.created_at, ts.updated_at,
     (SELECT COUNT(DISTINCT e.visitor_hash)::int FROM traffic_events e
      WHERE e.site_id = ts.id AND e.kind = 'pageview' AND e.occurred_at >= date_trunc('day', now())) AS visitors_today,
     (SELECT COUNT(DISTINCT e.visitor_hash)::int FROM traffic_events e
@@ -42,7 +45,7 @@ export class TrafficSitesService {
     private readonly audit: AuditService
   ) {}
 
-  async list(userId: string, teamId: string): Promise<TrafficSiteSummary[]> {
+  async list(userId: string, teamId: string): Promise<TrafficSite[]> {
     await this.access.require(userId, teamId, "viewer");
     const rows = await this.database.all<TrafficSiteRow>(
       `${siteSelect} WHERE ts.team_id = ? ORDER BY LOWER(r.name)`,
@@ -51,7 +54,7 @@ export class TrafficSitesService {
     return rows.map(mapSite);
   }
 
-  async get(userId: string, teamId: string, id: string): Promise<TrafficSiteSummary> {
+  async get(userId: string, teamId: string, id: string): Promise<TrafficSite> {
     return mapSite(await this.require(userId, teamId, id, "viewer"));
   }
 
@@ -75,7 +78,7 @@ export class TrafficSitesService {
     userId: string,
     teamId: string,
     input: { resourceId: string; domains?: string[] }
-  ): Promise<TrafficSiteSummary> {
+  ): Promise<TrafficSite> {
     await this.access.require(userId, teamId, "admin");
     const resource = await this.database.get<{ id: string; urls: string[] | null }>(
       `SELECT r.id, ARRAY(
@@ -123,7 +126,7 @@ export class TrafficSitesService {
     teamId: string,
     id: string,
     input: { domains?: string[]; heatmapsEnabled?: boolean }
-  ): Promise<TrafficSiteSummary> {
+  ): Promise<TrafficSite> {
     const current = await this.require(userId, teamId, id, "admin");
     await this.database.run(
       `UPDATE traffic_sites SET domains = ARRAY(SELECT jsonb_array_elements_text(?::jsonb)), heatmaps_enabled = ?, updated_at = ?
@@ -167,17 +170,20 @@ export class TrafficSitesService {
   }
 }
 
-function mapSite(row: TrafficSiteRow): TrafficSiteSummary {
+function mapSite(row: TrafficSiteRow): TrafficSite {
   return {
     id: row.id,
+    ...entityLinks("traffic_site", row.id),
+    title: row.resource_name,
+    teamId: row.team_id,
     resourceId: row.resource_id,
-    resourceName: row.resource_name,
     publicKey: row.public_key,
     domains: row.domains,
     heatmapsEnabled: row.heatmaps_enabled,
-    lastEventAt: row.last_event_at ? new Date(row.last_event_at).toISOString() : null,
+    lastEventAt: isoTimestampOrNull(row.last_event_at),
     visitorsToday: row.visitors_today,
     liveVisitors: row.live_visitors,
-    createdAt: new Date(row.created_at).toISOString(),
+    createdAt: isoTimestamp(row.created_at),
+    updatedAt: isoTimestamp(row.updated_at),
   };
 }

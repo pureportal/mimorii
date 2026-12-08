@@ -4,7 +4,6 @@ import {
   resourceAlertMetrics,
   resourceAlertOperators,
   snakeCase,
-  type TrafficSiteSummary,
 } from "@mimorii/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -47,7 +46,6 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "../components/ui/field";
 import { Input, Select, Textarea } from "../components/ui/input";
-import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import {
@@ -70,6 +68,7 @@ import { heartbeatsKey, useHeartbeats } from "../api/heartbeats";
 import { useAgents } from "../api/agents";
 import { resourcesKey } from "../api/resources";
 import { overviewKey } from "../api/reports";
+import { useTrafficSites } from "../api/traffic";
 
 type AlertMetric = ResourceAlert["metric"];
 type AlertOperator = ResourceAlert["operator"];
@@ -121,11 +120,8 @@ export function ResourceDetailPage() {
     enabled: resource.data?.agent?.kind === "mobile",
     refetchInterval: 30_000,
   });
-  const trafficSite = useQuery({
-    queryKey: ["traffic-sites", teamId],
-    queryFn: () => api<TrafficSiteSummary[]>(`/teams/${teamId}/traffic/sites`),
-    select: (sites) => sites.find((site) => site.resourceId === id) ?? null,
-  });
+  const trafficSites = useTrafficSites(teamId);
+  const trafficSite = trafficSites.data?.find((site) => site.resourceId === id) ?? null;
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["resource", teamId, id] }),
@@ -231,9 +227,9 @@ export function ResourceDetailPage() {
               </Link>
             </Button>
           ) : null}
-          {trafficSite.data ? (
+          {trafficSite ? (
             <Button asChild variant="outline">
-              <Link to={appRoutes.trafficSite(trafficSite.data.id)}>
+              <Link to={appRoutes.trafficSite(trafficSite.id)}>
                 <MousePointerClick /> Traffic
               </Link>
             </Button>

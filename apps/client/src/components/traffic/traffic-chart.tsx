@@ -1,4 +1,4 @@
-import type { TrafficReport } from "@mimorii/contracts";
+import type { TrafficReport } from "../../api/client";
 import { useId } from "react";
 import {
   Area,

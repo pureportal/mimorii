@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AppIntegrationsModule } from "../app-integrations/app-integrations.module.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { AgentsModule } from "../agents/agents.module.js";
 import { ChecksModule } from "../checks/checks.module.js";
@@ -14,10 +15,12 @@ import { ReportsModule } from "../reports/reports.module.js";
 import { ResourcesModule } from "../resources/resources.module.js";
 import { StatusPagesModule } from "../status-pages/status-pages.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
+import { TrafficModule } from "../traffic/traffic.module.js";
 import { PurePortalService } from "./pureportal.service.js";
 
 @Module({
   imports: [
+    AppIntegrationsModule,
     AuthModule,
     AgentsModule,
     ChecksModule,
@@ -33,6 +36,7 @@ import { PurePortalService } from "./pureportal.service.js";
     ResourcesModule,
     StatusPagesModule,
     TeamsModule,
+    TrafficModule,
   ],
   providers: [PurePortalService],
   exports: [PurePortalService],

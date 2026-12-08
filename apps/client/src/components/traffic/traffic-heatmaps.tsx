@@ -1,15 +1,14 @@
-import {
-  trafficDevices,
-  type TrafficDevice,
-  type TrafficHeatmap,
-  type TrafficHeatmapLink,
-  type TrafficReport,
-  type TrafficSiteSummary,
-} from "@mimorii/contracts";
+import { trafficDevices, type TrafficDevice } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Flame } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import type {
+  TrafficHeatmap,
+  TrafficHeatmapLink,
+  TrafficReport,
+  TrafficSite,
+} from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { LoadingState } from "../page-state";
@@ -18,13 +17,11 @@ import { Card, CardContent, CardHeader } from "../ui/card";
 import { Select } from "../ui/input";
 
 export function TrafficHeatmaps({
-  teamId,
   site,
   report,
   range,
 }: {
-  teamId: string;
-  site: TrafficSiteSummary;
+  site: TrafficSite;
   report: TrafficReport;
   range: URLSearchParams;
 }) {
@@ -32,10 +29,10 @@ export function TrafficHeatmaps({
   const [device, setDevice] = useState<TrafficDevice>("desktop");
   const [opening, setOpening] = useState(false);
   const heatmap = useQuery({
-    queryKey: ["traffic-heatmap", teamId, site.id, path, device, range.toString()],
+    queryKey: ["get", "/traffic-sites/{trafficSiteId}/heatmap", site.id, path, device, `${range}`],
     queryFn: () =>
       api<TrafficHeatmap>(
-        `/teams/${teamId}/traffic/sites/${site.id}/heatmap?${new URLSearchParams({
+        `/v1/traffic-sites/${site.id}/heatmap?${new URLSearchParams({
           ...Object.fromEntries(range),
           path,
           device,
@@ -48,10 +45,10 @@ export function TrafficHeatmaps({
     const opened = window.open("", "_blank");
     setOpening(true);
     try {
-      const link = await api<TrafficHeatmapLink>(
-        `/teams/${teamId}/traffic/sites/${site.id}/heatmap-link`,
-        { method: "POST", ...jsonBody({ path, device }) }
-      );
+      const link = await api<TrafficHeatmapLink>(`/v1/traffic-sites/${site.id}/heatmap-link`, {
+        method: "POST",
+        ...jsonBody({ path, device }),
+      });
       if (opened) opened.location.href = link.url;
       else window.location.assign(link.url);
     } catch (error) {

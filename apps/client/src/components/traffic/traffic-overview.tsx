@@ -1,4 +1,4 @@
-import type { TrafficReport, TrafficTotals } from "@mimorii/contracts";
+import type { TrafficReport, TrafficTotals } from "../../api/client";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { formatMilliseconds, formatPercent } from "../../lib/format";

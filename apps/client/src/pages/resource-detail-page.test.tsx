@@ -45,6 +45,7 @@ describe("ResourceDetailPage", () => {
       if (path === checksPath("resource-1")) return page([]);
       if (path === "/resources/resource-1") return resource;
       if (path === agentsPath) return page([]);
+      if (path.startsWith("/traffic-sites?teamId=team-1&limit=100")) return page([]);
       if (
         path ===
         "/heartbeats?teamId=team-1&limit=100&responseFormat=detailed&resourceId=resource-1&cursor="
@@ -52,10 +53,9 @@ describe("ResourceDetailPage", () => {
         return page([]);
       throw new Error(`Unexpected API request: ${method} ${path}`);
     });
-    apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/traffic/sites") return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    apiMock.mockImplementation((path: string) =>
+      Promise.reject(new Error(`Unexpected API request: ${path}`))
+    );
   });
 
   afterEach(cleanup);

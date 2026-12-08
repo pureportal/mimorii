@@ -1,7 +1,8 @@
-import type { TrafficSiteSummary } from "@mimorii/contracts";
 import { Check, Copy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import type { TrafficSite } from "../../api/client";
+import { splitDomains } from "../../api/traffic";
 import { api, jsonBody } from "../../lib/api";
 import { trackingSnippet } from "../../lib/traffic";
 import { Button } from "../ui/button";
@@ -12,14 +13,12 @@ import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 
 export function TrafficSetup({
-  teamId,
   site,
   canManage,
   onChanged,
   onDeleted,
 }: {
-  teamId: string;
-  site: TrafficSiteSummary;
+  site: TrafficSite;
   canManage: boolean;
   onChanged: () => Promise<void>;
   onDeleted: () => void;
@@ -34,7 +33,7 @@ export function TrafficSetup({
   async function update(input: { domains?: string[]; heatmapsEnabled?: boolean }) {
     setSaving(true);
     try {
-      await api(`/teams/${teamId}/traffic/sites/${site.id}`, {
+      await api(`/v1/traffic-sites/${site.id}`, {
         method: "PATCH",
         ...jsonBody(input),
       });
@@ -50,7 +49,7 @@ export function TrafficSetup({
   async function remove() {
     setDeleting(true);
     try {
-      await api(`/teams/${teamId}/traffic/sites/${site.id}`, { method: "DELETE" });
+      await api(`/v1/traffic-sites/${site.id}`, { method: "DELETE" });
       onDeleted();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Website could not be deleted");
@@ -110,7 +109,7 @@ export function TrafficSetup({
               className="flex flex-col gap-3 sm:flex-row sm:items-end"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
-                void update({ domains: domains.split(",") });
+                void update({ domains: splitDomains(domains) });
               }}
             >
               <Field className="flex-1">
@@ -147,7 +146,7 @@ export function TrafficSetup({
       <ConfirmationDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Stop tracking ${site.resourceName}?`}
+        title={`Stop tracking ${site.title}?`}
         description="All traffic and heatmap data for this website will be deleted."
         confirmLabel="Stop tracking"
         pending={deleting}

@@ -1,4 +1,4 @@
-import type { TrafficReport, TrafficSiteSummary, TrafficTotals } from "@mimorii/contracts";
+import type { TrafficReport, TrafficSite, TrafficTotals } from "../api/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -17,10 +17,13 @@ vi.mock("../lib/api", () => ({
 }));
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 
-const site: TrafficSiteSummary = {
+const site: TrafficSite = {
   id: "site-1",
+  uri: "mimorii://traffic_site/site-1",
+  webUrl: "https://mimorii.test/open/traffic_site/site-1",
+  title: "Marketing site",
+  teamId: "team-1",
   resourceId: "resource-1",
-  resourceName: "Marketing site",
   publicKey: "mim_site_key",
   domains: ["example.com"],
   heatmapsEnabled: true,
@@ -28,6 +31,7 @@ const site: TrafficSiteSummary = {
   visitorsToday: 12,
   liveVisitors: 2,
   createdAt: "2026-11-01T00:00:00.000Z",
+  updatedAt: "2026-11-01T00:00:00.000Z",
 };
 
 const totals: TrafficTotals = {
@@ -72,11 +76,11 @@ describe("TrafficSitePage", () => {
     apiMock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1", role: "owner" } });
     apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/traffic/sites/site-1") return Promise.resolve(site);
-      if (path.startsWith("/teams/team-1/traffic/sites/site-1/report?")) {
+      if (path === "/v1/traffic-sites/site-1") return Promise.resolve(site);
+      if (path.startsWith("/v1/traffic-sites/site-1/report?")) {
         return Promise.resolve(report);
       }
-      if (path === "/teams/team-1/traffic/sites/site-1/live") {
+      if (path === "/v1/traffic-sites/site-1/live") {
         return Promise.resolve({ visitors: 2, pages: [] });
       }
       return Promise.reject(new Error(`Unexpected API request: ${path}`));

@@ -1,12 +1,13 @@
 import type { INestApplication } from "@nestjs/common";
-import type { CreatedApp, TrafficHeatmap, TrafficReport } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
+import type { CreatedApp } from "../src/contract/apps.js";
 import type { LogAlert } from "../src/contract/logs.js";
+import type { TrafficHeatmap, TrafficReport } from "../src/contract/traffic.js";
 import type { Incident } from "../src/incidents/incidents.service.js";
 import { LogAlertsService } from "../src/logs/log-alerts.service.js";
 import { registerAccount, signIn } from "./fixtures/two-factor.js";
@@ -68,11 +69,12 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .expect(200);
 
     const machdoch = await request(server)
-      .post(`/api/teams/${teamId}/apps`)
+      .post("/api/v1/apps")
       .set("authorization", authorization)
-      .send({ kind: "machdoch-cloud", name: "Machdoch", address: "https://example.com" })
+      .send({ teamId, kind: "machdoch_cloud", title: "Machdoch", address: "https://example.com" })
       .expect(201);
     const created = machdoch.body as CreatedApp;
+    expect(machdoch.headers.location).toBe(`/api/v1/resources/${created.resource.id}`);
     expect(created.resource).toMatchObject({
       app: "machdoch_cloud",
       logQuery: '{service="machdoch-cloud"}',
@@ -164,9 +166,9 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     const teamId = owner.teams[0]!.id;
 
     const lifie = await request(server)
-      .post(`/api/teams/${teamId}/apps`)
+      .post("/api/v1/apps")
       .set("authorization", authorization)
-      .send({ kind: "lifie", name: "Lifie", address: "example.com" })
+      .send({ teamId, kind: "lifie", title: "Lifie", address: "example.com" })
       .expect(201);
     const created = lifie.body as CreatedApp;
     expect(created.resource).toMatchObject({ title: "Lifie", kind: "service", app: "lifie" });
@@ -185,16 +187,21 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     });
 
     const foxytail = await request(server)
-      .post(`/api/teams/${teamId}/apps`)
+      .post("/api/v1/apps")
       .set("authorization", authorization)
-      .send({ kind: "foxytail", name: "Foxytail" })
+      .send({ teamId, kind: "foxytail", title: "Foxytail" })
       .expect(201);
     expect(foxytail.body.enrollmentCode).toEqual(expect.any(String));
     await request(server)
-      .post(`/api/teams/${teamId}/apps`)
+      .post("/api/v1/apps")
       .set("authorization", authorization)
-      .send({ kind: "machdoch-cloud", name: "Machdoch" })
+      .send({ teamId, kind: "machdoch_cloud", title: "Machdoch" })
       .expect(403);
+    await request(server)
+      .post("/api/v1/apps")
+      .set("authorization", authorization)
+      .send({ teamId, kind: "machdoch-cloud", title: "Machdoch" })
+      .expect(422);
 
     await request(server)
       .post("/api/v1/resource-alerts")
@@ -209,10 +216,16 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .expect(422);
 
     const site = await request(server)
-      .post(`/api/teams/${teamId}/traffic/sites`)
+      .post("/api/v1/traffic-sites")
       .set("authorization", authorization)
-      .send({ resourceId: created.resource.id })
+      .send({ teamId, resourceId: created.resource.id })
       .expect(201);
+    expect(site.headers.location).toBe(`/api/v1/traffic-sites/${site.body.id}`);
+    expect(site.body).toMatchObject({
+      title: "Lifie",
+      teamId,
+      uri: `mimorii://traffic_site/${site.body.id}`,
+    });
     expect(site.body.domains).toEqual(["example.com"]);
     expect(site.body.heatmapsEnabled).toBe(true);
     const siteId: string = site.body.id;
@@ -264,7 +277,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     expect(foreign.body).toEqual({ heatmaps: false });
 
     const report = await request(server)
-      .get(`/api/teams/${teamId}/traffic/sites/${siteId}/report`)
+      .get(`/api/v1/traffic-sites/${siteId}/report`)
       .set("authorization", authorization)
       .expect(200);
     const data = report.body as TrafficReport;
@@ -278,7 +291,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     expect(data.browsers.map((row) => row.value).toSorted()).toEqual(["Firefox", "Safari"]);
     expect(data.events).toEqual([expect.objectContaining({ name: "Signup", count: 1 })]);
     expect(data.vitals).toEqual([
-      expect.objectContaining({ name: "LCP", p75: 1800, rating: "good" }),
+      expect.objectContaining({ name: "lcp", p75: 1800, rating: "good" }),
     ]);
     expect(data.errors[0]).toMatchObject({
       message: "TypeError: price is undefined",
@@ -295,13 +308,13 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     expect(JSON.stringify(stored)).not.toContain("127.0.0.1");
 
     const live = await request(server)
-      .get(`/api/teams/${teamId}/traffic/sites/${siteId}/live`)
+      .get(`/api/v1/traffic-sites/${siteId}/live`)
       .set("authorization", authorization)
       .expect(200);
     expect(live.body.visitors).toBe(2);
 
     const heatmap = await request(server)
-      .get(`/api/teams/${teamId}/traffic/sites/${siteId}/heatmap`)
+      .get(`/api/v1/traffic-sites/${siteId}/heatmap`)
       .query({ path: "/pricing", device: "desktop" })
       .set("authorization", authorization)
       .expect(200);
@@ -312,9 +325,19 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       label: "Buy now",
     });
     expect(heatmapData.scroll.find((row) => row.depth === 75)?.pageviews).toBe(1);
+    await request(server)
+      .get(`/api/v1/traffic-sites/${siteId}/heatmap`)
+      .query({ path: "pricing", device: "desktop" })
+      .set("authorization", authorization)
+      .expect(422);
+    await request(server)
+      .get(`/api/v1/traffic-sites/${siteId}/report`)
+      .query({ from: "2026-01-01T00:00:00Z", to: "2025-01-01T00:00:00Z" })
+      .set("authorization", authorization)
+      .expect(422);
 
     const link = await request(server)
-      .post(`/api/teams/${teamId}/traffic/sites/${siteId}/heatmap-link`)
+      .post(`/api/v1/traffic-sites/${siteId}/heatmap-link`)
       .set("authorization", authorization)
       .send({ path: "/pricing", device: "desktop" })
       .expect(200);
@@ -334,7 +357,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .expect(401);
 
     await request(server)
-      .patch(`/api/teams/${teamId}/traffic/sites/${siteId}`)
+      .patch(`/api/v1/traffic-sites/${siteId}`)
       .set("authorization", authorization)
       .send({ heatmapsEnabled: false })
       .expect(200);
@@ -345,9 +368,28 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     expect(Number(remainingClicks?.count)).toBe(0);
 
     const sites = await request(server)
-      .get(`/api/teams/${teamId}/traffic/sites`)
+      .get("/api/v1/traffic-sites")
+      .query({ teamId })
       .set("authorization", authorization)
       .expect(200);
-    expect(sites.body[0]).toMatchObject({ id: siteId, visitorsToday: 2, liveVisitors: 2 });
+    expect(sites.body.items[0]).toMatchObject({ id: siteId, visitorsToday: 2, liveVisitors: 2 });
+
+    const outsider = await registerAccount(app, {
+      name: "Outsider",
+      email: `traffic-outsider-${randomUUID().slice(0, 8)}@example.com`,
+      password: "SecurePassword123",
+    });
+    await request(server)
+      .get(`/api/v1/traffic-sites/${siteId}/report`)
+      .set("authorization", `Bearer ${outsider.accessToken}`)
+      .expect(404);
+    await request(server)
+      .delete(`/api/v1/traffic-sites/${siteId}`)
+      .set("authorization", authorization)
+      .expect(204);
+    await request(server)
+      .get(`/api/v1/traffic-sites/${siteId}`)
+      .set("authorization", authorization)
+      .expect(404);
   }, 120_000);
 });

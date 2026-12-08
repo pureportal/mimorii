@@ -1,5 +1,4 @@
-import type { TrafficSiteSummary } from "@mimorii/contracts";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,12 +7,12 @@ import { ResourceImage } from "../components/resource-image";
 import { AddWebsiteDialog } from "../components/traffic/add-website-dialog";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { api } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { useCreateIntent } from "../lib/create-intent";
 import { formatRelative } from "../lib/format";
 import { useResources } from "../api/resources";
+import { trafficSitesKey, useTrafficSites } from "../api/traffic";
 
 export function TrafficPage() {
   const { activeTeam } = useAuth();
@@ -22,11 +21,7 @@ export function TrafficPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [addOpen, setAddOpen] = useState(false);
-  const sites = useQuery({
-    queryKey: ["traffic-sites", teamId],
-    queryFn: () => api<TrafficSiteSummary[]>(`/teams/${teamId}/traffic/sites`),
-    refetchInterval: 30_000,
-  });
+  const sites = useTrafficSites(teamId, 30_000);
   const resources = useResources(teamId);
   useCreateIntent(canManage && resources.isSuccess, () => setAddOpen(true));
 
@@ -61,7 +56,7 @@ export function TrafficPage() {
                       <ResourceImage resource={resource} className="size-10 rounded-xl" />
                     ) : null}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{site.resourceName}</p>
+                      <p className="truncate font-semibold">{site.title}</p>
                       <p className="truncate text-xs text-muted">{site.domains.join(", ")}</p>
                     </div>
                     {site.liveVisitors ? (
@@ -115,7 +110,7 @@ export function TrafficPage() {
         resources={available}
         onCreated={(site) => {
           setAddOpen(false);
-          void queryClient.invalidateQueries({ queryKey: ["traffic-sites", teamId] });
+          void queryClient.invalidateQueries({ queryKey: [...trafficSitesKey, teamId] });
           void navigate(`${appRoutes.trafficSite(site.id)}?tab=setup`);
         }}
       />

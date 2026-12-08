@@ -1,11 +1,11 @@
-import type { TrafficSiteSummary } from "@mimorii/contracts";
 import { useState, type FormEvent } from "react";
 import { api, jsonBody } from "../../lib/api";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Input, Select } from "../ui/input";
-import type { Resource } from "../../api/client";
+import type { Resource, TrafficSite } from "../../api/client";
+import { splitDomains } from "../../api/traffic";
 
 export function AddWebsiteDialog({
   open,
@@ -18,7 +18,7 @@ export function AddWebsiteDialog({
   onOpenChange: (open: boolean) => void;
   teamId: string;
   resources: Resource[];
-  onCreated: (site: TrafficSiteSummary) => void;
+  onCreated: (site: TrafficSite) => void;
 }) {
   const [resourceId, setResourceId] = useState("");
   const [domain, setDomain] = useState("");
@@ -31,11 +31,13 @@ export function AddWebsiteDialog({
     setBusy(true);
     setError("");
     try {
-      const site = await api<TrafficSiteSummary>(`/teams/${teamId}/traffic/sites`, {
+      const domains = splitDomains(domain);
+      const site = await api<TrafficSite>("/v1/traffic-sites", {
         method: "POST",
         ...jsonBody({
+          teamId,
           resourceId: selectedResourceId,
-          ...(domain.trim() ? { domains: domain.split(",") } : {}),
+          ...(domains.length ? { domains } : {}),
         }),
       });
       setDomain("");

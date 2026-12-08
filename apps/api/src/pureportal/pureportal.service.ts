@@ -11,6 +11,7 @@ import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { databaseConnection } from "../mikro-orm.config.js";
 import { AgentsRouter } from "../agents/agents.router.js";
+import { AppsRouter } from "../app-integrations/apps.router.js";
 import { ChecksRouter } from "../checks/checks.router.js";
 import { DashboardsRouter } from "../dashboards/dashboards.router.js";
 import { HeartbeatsRouter } from "../heartbeats/heartbeats.router.js";
@@ -26,6 +27,7 @@ import { ReportsRouter } from "../reports/reports.router.js";
 import { ResourcesRouter } from "../resources/resources.router.js";
 import { StatusPagesRouter } from "../status-pages/status-pages.router.js";
 import { TeamsRouter } from "../teams/teams.router.js";
+import { TrafficRouter } from "../traffic/traffic.router.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
 
@@ -58,7 +60,9 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly notifications: NotificationsRouter,
     private readonly pushEndpoints: PushEndpointsRouter,
     private readonly statusPages: StatusPagesRouter,
-    private readonly dashboards: DashboardsRouter
+    private readonly dashboards: DashboardsRouter,
+    private readonly traffic: TrafficRouter,
+    private readonly apps: AppsRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -89,6 +93,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         pushEndpoints: this.pushEndpoints.create(),
         statusPages: this.statusPages.create(),
         dashboards: this.dashboards.create(),
+        traffic: this.traffic.create(),
+        apps: this.apps.create(),
       },
       origin,
       title: TITLE,

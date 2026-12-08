@@ -1,9 +1,5 @@
-import {
-  webVitalNames,
-  type TrafficReport,
-  type WebVitalName,
-  type WebVitalRating,
-} from "@mimorii/contracts";
+import { webVitalNames, type WebVitalName, type WebVitalRating } from "@mimorii/contracts";
+import type { TrafficReport } from "../../api/client";
 import { formatMilliseconds, formatRelative } from "../../lib/format";
 import { StatusBadge } from "../ui/badge";
 import { Card, CardContent, CardHeader } from "../ui/card";
@@ -18,23 +14,25 @@ const vitalLabels: Record<WebVitalName, string> = {
 
 const ratingStatus: Record<WebVitalRating, "up" | "degraded" | "down"> = {
   good: "up",
-  "needs-improvement": "degraded",
+  needs_improvement: "degraded",
   poor: "down",
 };
 
 const ratingLabels: Record<WebVitalRating, string> = {
   good: "Good",
-  "needs-improvement": "Needs improvement",
+  needs_improvement: "Needs improvement",
   poor: "Poor",
 };
 
 export function TrafficPerformance({ report }: { report: TrafficReport }) {
-  const vitals = new Map(report.vitals.map((vital) => [vital.name, vital]));
+  const vitals = new Map<string, TrafficReport["vitals"][number]>(
+    report.vitals.map((vital) => [vital.name, vital])
+  );
   return (
     <div className="space-y-6">
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {webVitalNames.map((name) => {
-          const vital = vitals.get(name);
+          const vital = vitals.get(name.toLowerCase());
           return (
             <Card key={name} className="p-5">
               <div className="flex items-center justify-between gap-2">

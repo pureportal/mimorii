@@ -4,9 +4,9 @@ import {
   logsDisabledMessage,
   type AppDefinition,
   type CreateAppInput,
-  type CreatedApp,
   type HttpCheckConfig,
 } from "@mimorii/contracts";
+import type { CreatedApp } from "../contract/apps.js";
 import { ChecksService } from "../checks/checks.service.js";
 import { DatabaseService } from "../database/database.service.js";
 import { HeartbeatsService } from "../heartbeats/heartbeats.service.js";
