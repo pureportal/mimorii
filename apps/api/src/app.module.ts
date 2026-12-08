@@ -33,7 +33,10 @@ import { TrafficModule } from "./traffic/traffic.module.js";
 
 @Module({
   imports: [
-    MikroOrmModule.forRoot(databaseConfig),
+    MikroOrmModule.forRoot({
+      ...databaseConfig,
+      migrations: { ...databaseConfig.migrations, snapshot: false },
+    }),
     DatabaseModule,
     CommonModule,
     PlatformSettingsModule,
