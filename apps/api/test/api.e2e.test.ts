@@ -2202,19 +2202,21 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ name: "Nightly import", kind: "service" })
       .expect(201);
     const created = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/heartbeats`)
+      .post("/api/v1/heartbeats")
       .set("authorization", authorization)
       .send({
+        teamId,
         resourceId: resource.body.id,
-        name: "Import schedule",
+        title: "Import schedule",
         intervalSeconds: 60,
         graceSeconds: 0,
         maxRuntimeSeconds: 60,
       })
       .expect(201);
     expect(created.body).toMatchObject({
-      heartbeat: { status: "pending", resourceName: "Nightly import" },
+      heartbeat: { status: "pending", resourceName: "Nightly import", title: "Import schedule" },
     });
+    expect(created.headers.location).toBe(`/api/v1/heartbeats/${created.body.heartbeat.id}`);
     expect(created.body.pingToken).toMatch(/^mim_hb_/);
     const token = created.body.pingToken as string;
     const statusPage = await request(app.getHttpServer())
@@ -2253,7 +2255,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     }
 
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/heartbeats/${created.body.heartbeat.id}`)
+      .get(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => expect(body).toMatchObject({ status: "down" }));
@@ -2281,17 +2283,23 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(202)
       .expect(({ body }) => expect(body.status).toBe("up"));
     const history = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/heartbeats/${created.body.heartbeat.id}/history`)
+      .get(`/api/v1/heartbeats/${created.body.heartbeat.id}/history?limit=3`)
       .set("authorization", authorization)
       .expect(200);
-    expect(history.body.map((event: { type: string }) => event.type)).toEqual([
-      "succeeded",
-      "missed",
-      "succeeded",
-      "started",
-    ]);
+    const olderHistory = await request(app.getHttpServer())
+      .get(
+        `/api/v1/heartbeats/${created.body.heartbeat.id}/history?cursor=${history.body.nextCursor}`
+      )
+      .set("authorization", authorization)
+      .expect(200);
+    expect(olderHistory.body.nextCursor).toBeNull();
+    expect(
+      [...history.body.items, ...olderHistory.body.items].map(
+        (event: { type: string }) => event.type
+      )
+    ).toEqual(["succeeded", "missed", "succeeded", "started"]);
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/heartbeats/${created.body.heartbeat.id}`)
+      .get(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => {
@@ -2336,7 +2344,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(({ body }) => expect(body).toMatchObject({ heartbeats: 1, passing: 1, down: 0 }));
 
     const rotated = await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/heartbeats/${created.body.heartbeat.id}/rotate-token`)
+      .post(`/api/v1/heartbeats/${created.body.heartbeat.id}/rotate-token`)
       .set("authorization", authorization)
       .expect(200);
     await request(app.getHttpServer()).post(`/api/heartbeats/${token}`).send({}).expect(404);
@@ -2344,7 +2352,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .post(`/api/heartbeats/${rotated.body.pingToken}`)
       .expect(202);
     await request(app.getHttpServer())
-      .patch(`/api/teams/${teamId}/heartbeats/${created.body.heartbeat.id}`)
+      .patch(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
       .set("authorization", authorization)
       .send({ enabled: false })
       .expect(200)
@@ -2354,7 +2362,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({})
       .expect(404);
     await request(app.getHttpServer())
-      .delete(`/api/teams/${teamId}/heartbeats/${created.body.heartbeat.id}`)
+      .get(`/api/v1/heartbeats?teamId=${teamId}&query=import`)
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.items).toHaveLength(1);
+        expect(body.items[0]).toMatchObject({ title: "Import schedule", status: "paused" });
+        expect(body.items[0]).not.toHaveProperty("timeline");
+      });
+    await request(app.getHttpServer())
+      .delete(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
       .set("authorization", authorization)
       .expect(204);
   });

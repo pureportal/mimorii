@@ -1,16 +1,18 @@
-import type { HeartbeatMonitorSummary } from "@mimorii/contracts";
 import { describe, expect, it } from "vitest";
+import type { Heartbeat } from "../api/client";
 import { heartbeatProblems, heartbeatState, timelineTone, timelineTotals } from "./heartbeat-state";
 
 const now = Date.parse("2026-11-12T12:00:00.000Z");
 
-function heartbeat(overrides: Partial<HeartbeatMonitorSummary> = {}): HeartbeatMonitorSummary {
+function heartbeat(overrides: Partial<Heartbeat> = {}): Heartbeat {
   return {
     id: "heartbeat-1",
+    uri: "mimorii://heartbeat/heartbeat-1",
+    webUrl: "https://mimorii.test/open/heartbeat/heartbeat-1",
+    title: "Foxytail",
     teamId: "team-1",
     resourceId: "resource-1",
     resourceName: "Foxytail",
-    name: "Foxytail",
     status: "down",
     enabled: true,
     intervalSeconds: 60,
@@ -33,6 +35,7 @@ function heartbeat(overrides: Partial<HeartbeatMonitorSummary> = {}): HeartbeatM
     successRate30d: 0,
     averageDurationMs30d: null,
     createdAt: "2026-11-05T23:10:31.244Z",
+    updatedAt: "2026-11-12T11:59:40.000Z",
     ...overrides,
   };
 }

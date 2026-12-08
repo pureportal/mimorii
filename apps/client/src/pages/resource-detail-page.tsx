@@ -1,6 +1,5 @@
 import type {
   AgentSummary,
-  HeartbeatMonitorSummary,
   ResourceAlertMetric,
   ResourceAlertOperator,
   ResourceAlertRuleSummary,
@@ -61,6 +60,7 @@ import { formatInterval, formatPercent, formatRelative } from "../lib/format";
 import { resourceTypeLabel } from "../lib/resource-option-labels";
 import type { Check } from "../api/client";
 import { useCheckHistory, useChecks } from "../api/checks";
+import { heartbeatsKey, useHeartbeats } from "../api/heartbeats";
 
 export function ResourceDetailPage() {
   const { id = "" } = useParams();
@@ -82,11 +82,7 @@ export function ResourceDetailPage() {
     refetchInterval: 30_000,
   });
   const checks = useChecks(teamId, { resourceId: id, refetchInterval: 30_000 });
-  const heartbeats = useQuery({
-    queryKey: ["heartbeats", teamId, id],
-    queryFn: () => api<HeartbeatMonitorSummary[]>(`/teams/${teamId}/heartbeats?resourceId=${id}`),
-    refetchInterval: 30_000,
-  });
+  const heartbeats = useHeartbeats(teamId, { resourceId: id, refetchInterval: 30_000 });
   const agents = useQuery({
     queryKey: ["agents", teamId],
     queryFn: () => api<AgentSummary[]>(`/teams/${teamId}/agents`),
@@ -112,7 +108,7 @@ export function ResourceDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["resource", teamId, id] }),
       queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
-      queryClient.invalidateQueries({ queryKey: ["heartbeats", teamId] }),
+      queryClient.invalidateQueries({ queryKey: heartbeatsKey }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["resource-alerts", teamId, id] }),
     ]);
@@ -267,7 +263,7 @@ export function ResourceDetailPage() {
                 {activeCheckId
                   ? checks.data?.find((check) => check.id === activeCheckId)?.title
                   : historyHeartbeat
-                    ? historyHeartbeat.name
+                    ? historyHeartbeat.title
                     : "No check selected"}
               </p>
             </div>
@@ -378,7 +374,7 @@ export function ResourceDetailPage() {
                       <Radio className="size-4" />
                     </span>
                     <p className="min-w-0 flex-1 truncate text-sm font-semibold">
-                      {heartbeat.name}
+                      {heartbeat.title}
                     </p>
                     <HeartbeatStatusBadge heartbeat={heartbeat} />
                   </div>

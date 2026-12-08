@@ -1,4 +1,5 @@
-import type { AppKind, HeartbeatMonitorSummary, HeartbeatTimelineBucket } from "@mimorii/contracts";
+import type { AppKind } from "@mimorii/contracts";
+import type { Heartbeat } from "../api/client";
 import { appHighlights } from "../lib/app-metrics";
 import { cn } from "../lib/cn";
 import { formatCount, formatMilliseconds, formatPercent, formatRelative } from "../lib/format";
@@ -25,12 +26,12 @@ const toneBar: Record<HeartbeatTone, string> = {
   neutral: "bg-ink/10",
 };
 
-export function HeartbeatStatusBadge({ heartbeat }: { heartbeat: HeartbeatMonitorSummary }) {
+export function HeartbeatStatusBadge({ heartbeat }: { heartbeat: Heartbeat }) {
   const state = heartbeatState(heartbeat);
   return <StatusBadge status={state.badge}>{state.label}</StatusBadge>;
 }
 
-export function HeartbeatStateLine({ heartbeat }: { heartbeat: HeartbeatMonitorSummary }) {
+export function HeartbeatStateLine({ heartbeat }: { heartbeat: Heartbeat }) {
   const state = heartbeatState(heartbeat);
   const due =
     heartbeat.enabled &&
@@ -50,7 +51,7 @@ export function HeartbeatStateLine({ heartbeat }: { heartbeat: HeartbeatMonitorS
   );
 }
 
-export function HeartbeatProblems({ heartbeat }: { heartbeat: HeartbeatMonitorSummary }) {
+export function HeartbeatProblems({ heartbeat }: { heartbeat: Heartbeat }) {
   const problems = heartbeatProblems(heartbeat);
   if (!problems.length) {
     return heartbeat.lastMessage && heartbeat.status === "down" ? (
@@ -74,7 +75,7 @@ export function HeartbeatProblems({ heartbeat }: { heartbeat: HeartbeatMonitorSu
   );
 }
 
-export function HeartbeatTimeline({ timeline }: { timeline: HeartbeatTimelineBucket[] }) {
+export function HeartbeatTimeline({ timeline }: { timeline: Heartbeat["timeline"] }) {
   const totals = timelineTotals(timeline);
   const reports = totals.succeeded + totals.failed;
   return (
@@ -102,7 +103,7 @@ export function HeartbeatTimeline({ timeline }: { timeline: HeartbeatTimelineBuc
   );
 }
 
-export function HeartbeatFacts({ heartbeat }: { heartbeat: HeartbeatMonitorSummary }) {
+export function HeartbeatFacts({ heartbeat }: { heartbeat: Heartbeat }) {
   const facts = [
     {
       label: "30-day success",
@@ -121,13 +122,7 @@ export function HeartbeatFacts({ heartbeat }: { heartbeat: HeartbeatMonitorSumma
   return <FactGrid facts={facts} />;
 }
 
-export function AppHighlights({
-  app,
-  heartbeat,
-}: {
-  app: AppKind;
-  heartbeat: HeartbeatMonitorSummary;
-}) {
+export function AppHighlights({ app, heartbeat }: { app: AppKind; heartbeat: Heartbeat }) {
   const highlights = appHighlights(app, heartbeat.latestMetadata);
   if (!highlights.length) return null;
   return <FactGrid facts={highlights} />;
@@ -157,7 +152,7 @@ export function FactGrid({
   );
 }
 
-function bucketTitle(bucket: HeartbeatTimelineBucket): string {
+function bucketTitle(bucket: Heartbeat["timeline"][number]): string {
   const hour = new Date(bucket.start).toLocaleTimeString(undefined, {
     hour: "2-digit",
     minute: "2-digit",

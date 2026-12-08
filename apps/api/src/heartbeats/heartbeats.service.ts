@@ -1,23 +1,22 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Interval } from "@nestjs/schedule";
-import type {
-  CreatedHeartbeatMonitor,
-  HeartbeatEventSummary,
-  HeartbeatEventType,
-  HeartbeatMonitorSummary,
-  HeartbeatTimelineBucket,
-} from "@mimorii/contracts";
+import type { CheckStatus, HeartbeatEventType } from "@mimorii/contracts";
 import { randomUUID } from "node:crypto";
+import type * as z from "zod";
 import { AuditService } from "../common/audit.service.js";
 import { createSecret, hashSecret } from "../common/crypto.js";
+import { entityLinks, isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
+import type {
+  HeartbeatChanges,
+  HeartbeatSettings,
+  heartbeat,
+  heartbeatEvent,
+  heartbeatWithToken,
+} from "../contract/heartbeats.js";
 import { DatabaseService } from "../database/database.service.js";
 import { IncidentsService } from "../incidents/incidents.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
-import type {
-  CreateHeartbeatMonitorDto,
-  HeartbeatSignalDto,
-  UpdateHeartbeatMonitorDto,
-} from "./heartbeats.dto.js";
+import type { HeartbeatSignalDto } from "./heartbeats.dto.js";
 import { publicBaseUrl } from "../common/public-url.js";
 
 interface HeartbeatRow {
@@ -30,7 +29,7 @@ interface HeartbeatRow {
   grace_seconds: number;
   max_runtime_seconds: number | null;
   enabled: number;
-  current_status: HeartbeatMonitorSummary["status"];
+  current_status: CheckStatus;
   last_ping_at: string | null;
   last_started_at: string | null;
   running_since: string | null;
@@ -40,6 +39,7 @@ interface HeartbeatRow {
   last_success_at: string | null;
   status_changed_at: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 interface HeartbeatSummaryRow extends HeartbeatRow {
@@ -72,6 +72,22 @@ interface TimelineRow {
 
 type SignalType = Exclude<HeartbeatEventType, "missed">;
 
+export type Heartbeat = z.infer<typeof heartbeat>;
+export type HeartbeatEvent = z.infer<typeof heartbeatEvent>;
+export type HeartbeatWithToken = z.infer<typeof heartbeatWithToken>;
+
+export interface HeartbeatListOptions {
+  resourceId?: string;
+  query?: string;
+  limit: number;
+  after?: { title: string; id: string } | null;
+}
+
+export interface HeartbeatHistoryOptions {
+  limit: number;
+  after?: { occurredAt: string; id: string } | null;
+}
+
 const TIMELINE_HOURS = 24;
 const HOUR_MS = 3_600_000;
 
@@ -86,19 +102,28 @@ export class HeartbeatsService {
     private readonly audit: AuditService
   ) {}
 
-  async list(
-    userId: string,
-    teamId: string,
-    resourceId?: string
-  ): Promise<HeartbeatMonitorSummary[]> {
+  async list(userId: string, teamId: string, options: HeartbeatListOptions): Promise<Heartbeat[]> {
     await this.access.require(userId, teamId, "viewer");
-    const rows = resourceId
-      ? await this.rows("WHERE hm.team_id = ? AND hm.resource_id = ?", teamId, resourceId)
-      : await this.rows("WHERE hm.team_id = ?", teamId);
-    return this.summaries(rows);
+    const clauses = ["hm.team_id = ?"];
+    const parameters: string[] = [teamId];
+    if (options.resourceId) {
+      clauses.push("hm.resource_id = ?");
+      parameters.push(options.resourceId);
+    }
+    if (options.query) {
+      clauses.push("hm.name ILIKE ?");
+      parameters.push(`%${options.query.replace(/[\\%_]/g, "\\$&")}%`);
+    }
+    if (options.after) {
+      clauses.push("(LOWER(hm.name), hm.id) > (LOWER(?), ?)");
+      parameters.push(options.after.title, options.after.id);
+    }
+    return this.summaries(
+      await this.rows(`WHERE ${clauses.join(" AND ")}`, parameters, options.limit)
+    );
   }
 
-  async get(userId: string, teamId: string, id: string): Promise<HeartbeatMonitorSummary> {
+  async get(userId: string, teamId: string, id: string): Promise<Heartbeat> {
     await this.access.require(userId, teamId, "viewer");
     return this.summary(await this.requireRow(teamId, id));
   }
@@ -106,8 +131,8 @@ export class HeartbeatsService {
   async create(
     userId: string,
     teamId: string,
-    input: CreateHeartbeatMonitorDto
-  ): Promise<CreatedHeartbeatMonitor> {
+    input: HeartbeatSettings
+  ): Promise<HeartbeatWithToken> {
     await this.access.require(userId, teamId, "member");
     const count = (await this.database.get<{ count: number }>(
       "SELECT COUNT(*) AS count FROM heartbeat_monitors WHERE team_id = ?",
@@ -132,7 +157,7 @@ export class HeartbeatsService {
       id,
       teamId,
       input.resourceId,
-      input.name.trim(),
+      input.title.trim(),
       hashSecret(token),
       input.intervalSeconds,
       input.graceSeconds ?? 60,
@@ -159,8 +184,8 @@ export class HeartbeatsService {
     userId: string,
     teamId: string,
     id: string,
-    input: UpdateHeartbeatMonitorDto
-  ): Promise<HeartbeatMonitorSummary> {
+    input: HeartbeatChanges
+  ): Promise<Heartbeat> {
     await this.access.require(userId, teamId, "member");
     const current = await this.requireRow(teamId, id);
     const resourceId = input.resourceId ?? current.resource_id;
@@ -192,7 +217,7 @@ export class HeartbeatsService {
        current_status = ?, running_since = ?, next_expected_at = ?, updated_at = ?
        WHERE id = ? AND team_id = ?`,
       resourceId,
-      input.name?.trim() ?? current.name,
+      input.title?.trim() ?? current.name,
       intervalSeconds,
       input.graceSeconds ?? current.grace_seconds,
       input.maxRuntimeSeconds === undefined ? current.max_runtime_seconds : input.maxRuntimeSeconds,
@@ -216,9 +241,9 @@ export class HeartbeatsService {
     return this.summary(await this.requireRow(teamId, id));
   }
 
-  async rotateToken(userId: string, teamId: string, id: string): Promise<CreatedHeartbeatMonitor> {
+  async rotateToken(userId: string, teamId: string, id: string): Promise<HeartbeatWithToken> {
     await this.access.require(userId, teamId, "member");
-    const current = await this.requireRow(teamId, id);
+    await this.requireRow(teamId, id);
     const token = createSecret("mim_hb");
     await this.database.run(
       "UPDATE heartbeat_monitors SET token_hash = ?, updated_at = ? WHERE id = ?",
@@ -233,7 +258,7 @@ export class HeartbeatsService {
       subjectType: "heartbeat",
       subjectId: id,
     });
-    return this.createdResult(await this.summary(current), token);
+    return this.createdResult(await this.summary(await this.requireRow(teamId, id)), token);
   }
 
   async remove(userId: string, teamId: string, id: string): Promise<void> {
@@ -264,15 +289,18 @@ export class HeartbeatsService {
     userId: string,
     teamId: string,
     id: string,
-    limit = 200
-  ): Promise<HeartbeatEventSummary[]> {
+    options: HeartbeatHistoryOptions
+  ): Promise<HeartbeatEvent[]> {
     await this.access.require(userId, teamId, "viewer");
     await this.requireRow(teamId, id);
+    const after = options.after ? [options.after.occurredAt, options.after.id] : [];
     const rows = await this.database.all<HeartbeatEventRow>(
       `SELECT * FROM heartbeat_events WHERE heartbeat_id = ?
+         ${options.after ? "AND (occurred_at, id) < (?::timestamptz, ?)" : ""}
          ORDER BY occurred_at DESC, id DESC LIMIT ?`,
       id,
-      Math.min(Math.max(limit, 1), 1_000)
+      ...after,
+      options.limit
     );
     return rows.map((row) => this.mapEvent(row));
   }
@@ -458,7 +486,11 @@ export class HeartbeatsService {
     });
   }
 
-  private rows(where: string, ...parameters: string[]): Promise<HeartbeatSummaryRow[]> {
+  private rows(
+    where: string,
+    parameters: string[],
+    limit?: number
+  ): Promise<HeartbeatSummaryRow[]> {
     return this.database.all<HeartbeatSummaryRow>(
       `SELECT hm.*, r.name AS resource_name,
        COALESCE(hs.runs, 0) AS runs_30d,
@@ -480,9 +512,10 @@ export class HeartbeatsService {
          WHERE heartbeat_id = hm.id AND type != 'started'
          ORDER BY occurred_at DESC, id DESC LIMIT 1
        ) latest ON TRUE ${where}
-       ORDER BY LOWER(hm.name)`,
+       ORDER BY LOWER(hm.name), hm.id${limit === undefined ? "" : " LIMIT ?"}`,
       new Date(Date.now() - 30 * 86_400_000).toISOString(),
-      ...parameters
+      ...parameters,
+      ...(limit === undefined ? [] : [limit])
     );
   }
 
@@ -496,7 +529,7 @@ export class HeartbeatsService {
   }
 
   private async requireRow(teamId: string, id: string): Promise<HeartbeatSummaryRow> {
-    const row = (await this.rows("WHERE hm.team_id = ? AND hm.id = ?", teamId, id))[0];
+    const row = (await this.rows("WHERE hm.team_id = ? AND hm.id = ?", [teamId, id]))[0];
     if (!row) throw new NotFoundException("Heartbeat monitor not found");
     return row;
   }
@@ -562,11 +595,11 @@ export class HeartbeatsService {
     return metadata;
   }
 
-  private async summary(row: HeartbeatSummaryRow): Promise<HeartbeatMonitorSummary> {
+  private async summary(row: HeartbeatSummaryRow): Promise<Heartbeat> {
     return (await this.summaries([row]))[0]!;
   }
 
-  private async summaries(rows: HeartbeatSummaryRow[]): Promise<HeartbeatMonitorSummary[]> {
+  private async summaries(rows: HeartbeatSummaryRow[]): Promise<Heartbeat[]> {
     if (!rows.length) return [];
     const start = Math.floor(Date.now() / HOUR_MS) * HOUR_MS - (TIMELINE_HOURS - 1) * HOUR_MS;
     const startAt = new Date(start).toISOString();
@@ -583,7 +616,7 @@ export class HeartbeatsService {
       rows.map((row) => row.id),
       startAt
     );
-    const timelines = new Map<string, HeartbeatTimelineBucket[]>(
+    const timelines = new Map<string, Heartbeat["timeline"]>(
       rows.map((row) => [
         row.id,
         Array.from({ length: TIMELINE_HOURS }, (_, index) => ({
@@ -604,60 +637,56 @@ export class HeartbeatsService {
     return rows.map((row) => this.map(row, timelines.get(row.id) ?? []));
   }
 
-  private map(
-    row: HeartbeatSummaryRow,
-    timeline: HeartbeatTimelineBucket[]
-  ): HeartbeatMonitorSummary {
+  private map(row: HeartbeatSummaryRow, timeline: Heartbeat["timeline"]): Heartbeat {
     return {
       id: row.id,
+      ...entityLinks("heartbeat", row.id),
+      title: row.name,
+      createdAt: isoTimestamp(row.created_at),
+      updatedAt: isoTimestamp(row.updated_at),
       teamId: row.team_id,
       resourceId: row.resource_id,
       resourceName: row.resource_name,
-      name: row.name,
       status: row.current_status,
       enabled: Boolean(row.enabled),
       intervalSeconds: row.interval_seconds,
       graceSeconds: row.grace_seconds,
       maxRuntimeSeconds: row.max_runtime_seconds,
-      lastPingAt: row.last_ping_at,
-      lastStartedAt: row.last_started_at,
-      runningSince: row.running_since,
-      nextExpectedAt: row.next_expected_at,
+      lastPingAt: isoTimestampOrNull(row.last_ping_at),
+      lastStartedAt: isoTimestampOrNull(row.last_started_at),
+      runningSince: isoTimestampOrNull(row.running_since),
+      nextExpectedAt: isoTimestampOrNull(row.next_expected_at),
       nextDeadlineAt: this.deadline(row)?.toISOString() ?? null,
       lastDurationMs: row.last_duration_ms,
       lastMessage: row.last_message,
       lastEventType: row.last_event_type,
-      lastSuccessAt: row.last_success_at,
-      statusSince: row.status_changed_at,
+      lastSuccessAt: isoTimestampOrNull(row.last_success_at),
+      statusSince: isoTimestampOrNull(row.status_changed_at),
       latestMetadata: row.latest_metadata_json
-        ? (JSON.parse(row.latest_metadata_json) as HeartbeatMonitorSummary["latestMetadata"])
+        ? (JSON.parse(row.latest_metadata_json) as Heartbeat["latestMetadata"])
         : {},
       timeline,
       runs30d: row.runs_30d,
       successfulRuns30d: row.successful_runs_30d,
       successRate30d: row.success_rate_30d,
       averageDurationMs30d: row.average_duration_ms_30d,
-      createdAt: row.created_at,
     };
   }
 
-  private mapEvent(row: HeartbeatEventRow): HeartbeatEventSummary {
+  private mapEvent(row: HeartbeatEventRow): HeartbeatEvent {
     return {
       id: row.id,
       heartbeatId: row.heartbeat_id,
       type: row.type,
       durationMs: row.duration_ms,
       message: row.message,
-      metadata: JSON.parse(row.metadata_json) as HeartbeatEventSummary["metadata"],
-      occurredAt: row.occurred_at,
-      receivedAt: row.received_at,
+      metadata: JSON.parse(row.metadata_json) as HeartbeatEvent["metadata"],
+      occurredAt: isoTimestamp(row.occurred_at),
+      receivedAt: isoTimestamp(row.received_at),
     };
   }
 
-  private createdResult(
-    heartbeat: HeartbeatMonitorSummary,
-    token: string
-  ): CreatedHeartbeatMonitor {
+  private createdResult(heartbeat: Heartbeat, token: string): HeartbeatWithToken {
     const baseUrl = publicBaseUrl();
     const apiBase = baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
     return {

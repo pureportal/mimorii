@@ -1,4 +1,5 @@
-import type { AppKind, HeartbeatEventSummary } from "@mimorii/contracts";
+import type { AppKind } from "@mimorii/contracts";
+import type { HeartbeatEvent } from "../api/client";
 import { useState } from "react";
 import { appMetricGroups } from "../lib/app-metrics";
 import { cn } from "../lib/cn";
@@ -15,7 +16,7 @@ export function AppReportDetails({
   latest,
 }: {
   app: AppKind;
-  metadata: HeartbeatEventSummary["metadata"];
+  metadata: HeartbeatEvent["metadata"];
   latest: boolean;
 }) {
   const [expanded, setExpanded] = useState(latest);

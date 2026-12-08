@@ -1,13 +1,11 @@
-import type {
-  CreatedHeartbeatMonitor,
-  HeartbeatMonitorSummary,
-  ResourceSummary,
-} from "@mimorii/contracts";
+import type { ResourceSummary } from "@mimorii/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { mimoriiApi, type Heartbeat, type HeartbeatWithToken } from "../api/client";
+import { heartbeatsKey, useHeartbeats } from "../api/heartbeats";
 import { HeartbeatCard } from "../components/heartbeat-card";
 import { HeartbeatDialog } from "../components/heartbeat-dialog";
 import { HeartbeatHistoryDialog } from "../components/heartbeat-history-dialog";
@@ -25,7 +23,7 @@ import { resourceOptionLabels } from "../lib/resource-option-labels";
 
 interface HeartbeatConfirmation {
   action: "rotate" | "delete";
-  heartbeat: HeartbeatMonitorSummary;
+  heartbeat: Heartbeat;
 }
 
 export function HeartbeatsPage() {
@@ -34,16 +32,12 @@ export function HeartbeatsPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
-  const [selected, setSelected] = useState<HeartbeatMonitorSummary | null>(null);
-  const [historyHeartbeat, setHistoryHeartbeat] = useState<HeartbeatMonitorSummary | null>(null);
-  const [created, setCreated] = useState<CreatedHeartbeatMonitor | null>(null);
+  const [selected, setSelected] = useState<Heartbeat | null>(null);
+  const [historyHeartbeat, setHistoryHeartbeat] = useState<Heartbeat | null>(null);
+  const [created, setCreated] = useState<HeartbeatWithToken | null>(null);
   const [confirmation, setConfirmation] = useState<HeartbeatConfirmation | null>(null);
   const resourceId = searchParams.get("resourceId") ?? "";
-  const heartbeats = useQuery({
-    queryKey: ["heartbeats", teamId],
-    queryFn: () => api<HeartbeatMonitorSummary[]>(`/teams/${teamId}/heartbeats`),
-    refetchInterval: 30_000,
-  });
+  const heartbeats = useHeartbeats(teamId, { refetchInterval: 30_000 });
   const resources = useQuery({
     queryKey: ["resources", teamId],
     queryFn: () => api<ResourceSummary[]>(`/teams/${teamId}/resources`),
@@ -55,16 +49,18 @@ export function HeartbeatsPage() {
   });
   const refresh = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["heartbeats", teamId] }),
+      queryClient.invalidateQueries({ queryKey: heartbeatsKey }),
       queryClient.invalidateQueries({ queryKey: ["resources", teamId] }),
       queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
     ]);
   };
   const rotate = useMutation({
-    mutationFn: (id: string) =>
-      api<CreatedHeartbeatMonitor>(`/teams/${teamId}/heartbeats/${id}/rotate-token`, {
-        method: "POST",
-      }),
+    mutationFn: async (heartbeatId: string) => {
+      const { data } = await mimoriiApi().client.POST("/heartbeats/{heartbeatId}/rotate-token", {
+        params: { path: { heartbeatId } },
+      });
+      return data!;
+    },
     onSuccess: async (result) => {
       setCreated(result);
       await refresh();
@@ -73,7 +69,10 @@ export function HeartbeatsPage() {
     onSettled: () => setConfirmation(null),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api(`/teams/${teamId}/heartbeats/${id}`, { method: "DELETE" }),
+    mutationFn: (heartbeatId: string) =>
+      mimoriiApi().client.DELETE("/heartbeats/{heartbeatId}", {
+        params: { path: { heartbeatId } },
+      }),
     onSuccess: async () => {
       await refresh();
       toast.success("Heartbeat deleted");
@@ -201,8 +200,8 @@ export function HeartbeatsPage() {
         }}
         title={
           confirmation?.action === "rotate"
-            ? `Rotate the token for ${confirmation.heartbeat.name}?`
-            : `Delete ${confirmation?.heartbeat.name ?? "heartbeat"}?`
+            ? `Rotate the token for ${confirmation.heartbeat.title}?`
+            : `Delete ${confirmation?.heartbeat.title ?? "heartbeat"}?`
         }
         confirmLabel={confirmation?.action === "rotate" ? "Rotate token" : "Delete heartbeat"}
         pending={rotate.isPending || remove.isPending}
@@ -220,7 +219,6 @@ export function HeartbeatsPage() {
       <HeartbeatHistoryDialog
         app={appFor(historyHeartbeat?.resourceId)}
         heartbeat={historyHeartbeat}
-        teamId={teamId}
         onClose={() => setHistoryHeartbeat(null)}
       />
     </div>
@@ -234,7 +232,7 @@ function HeartbeatActions({
   onEdit,
   onDelete,
 }: {
-  heartbeat: HeartbeatMonitorSummary;
+  heartbeat: Heartbeat;
   onHistory: () => void;
   onRotate: () => void;
   onEdit: () => void;
@@ -245,7 +243,7 @@ function HeartbeatActions({
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`View ${heartbeat.name} history`}
+        aria-label={`View ${heartbeat.title} history`}
         onClick={onHistory}
       >
         <History />
@@ -253,18 +251,18 @@ function HeartbeatActions({
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`Rotate ${heartbeat.name} token`}
+        aria-label={`Rotate ${heartbeat.title} token`}
         onClick={onRotate}
       >
         <KeyRound />
       </Button>
-      <Button variant="ghost" size="icon" aria-label={`Edit ${heartbeat.name}`} onClick={onEdit}>
+      <Button variant="ghost" size="icon" aria-label={`Edit ${heartbeat.title}`} onClick={onEdit}>
         <Pencil />
       </Button>
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`Delete ${heartbeat.name}`}
+        aria-label={`Delete ${heartbeat.title}`}
         onClick={onDelete}
       >
         <Trash2 />

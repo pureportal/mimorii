@@ -1170,60 +1170,6 @@ export interface AgentHeartbeatResponse {
 export const heartbeatEventTypes = ["started", "succeeded", "failed", "missed"] as const;
 export type HeartbeatEventType = (typeof heartbeatEventTypes)[number];
 
-export interface HeartbeatTimelineBucket {
-  start: string;
-  succeeded: number;
-  failed: number;
-  missed: number;
-}
-
-export interface HeartbeatMonitorSummary {
-  id: string;
-  teamId: string;
-  resourceId: string;
-  resourceName: string;
-  name: string;
-  status: CheckStatus;
-  enabled: boolean;
-  intervalSeconds: number;
-  graceSeconds: number;
-  maxRuntimeSeconds: number | null;
-  lastPingAt: string | null;
-  lastStartedAt: string | null;
-  runningSince: string | null;
-  nextExpectedAt: string | null;
-  nextDeadlineAt: string | null;
-  lastDurationMs: number | null;
-  lastMessage: string | null;
-  lastEventType: HeartbeatEventType | null;
-  lastSuccessAt: string | null;
-  statusSince: string | null;
-  latestMetadata: Record<string, string | number | boolean | null>;
-  timeline: HeartbeatTimelineBucket[];
-  runs30d: number;
-  successfulRuns30d: number;
-  successRate30d: number | null;
-  averageDurationMs30d: number | null;
-  createdAt: string;
-}
-
-export interface CreatedHeartbeatMonitor {
-  heartbeat: HeartbeatMonitorSummary;
-  pingToken: string;
-  pingUrl: string;
-}
-
-export interface HeartbeatEventSummary {
-  id: string;
-  heartbeatId: string;
-  type: HeartbeatEventType;
-  durationMs: number | null;
-  message: string | null;
-  metadata: Record<string, string | number | boolean | null>;
-  occurredAt: string;
-  receivedAt: string;
-}
-
 export interface ApiTokenTeamSummary {
   id: string;
   name: string;

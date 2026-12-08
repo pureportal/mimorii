@@ -111,6 +111,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/heartbeats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search heartbeats
+         * @description Lists a team's heartbeat monitors (cron jobs and apps that ping Mimorii) with their status, by name. Filter by resource or by words in the name.
+         */
+        get: operations["search_heartbeats"];
+        put?: never;
+        /**
+         * Create a heartbeat
+         * @description Adds a heartbeat monitor to a resource and returns its ping URL. A run that does not ping within the interval plus grace opens an incident.
+         */
+        post: operations["create_heartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/heartbeats/{heartbeatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a heartbeat
+         * @description Reads one heartbeat with its schedule, deadline, last 24 hours and 30-day success rate. Find heartbeats with search_heartbeats.
+         */
+        get: operations["get_heartbeat"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a heartbeat
+         * @description Deletes a heartbeat monitor and its history.
+         */
+        delete: operations["delete_heartbeat"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a heartbeat
+         * @description Changes a heartbeat's schedule, grace or resource, or pauses it with enabled false.
+         */
+        patch: operations["update_heartbeat"];
+        trace?: never;
+    };
+    "/heartbeats/{heartbeatId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get heartbeat events
+         * @description Lists a heartbeat's starts, successes, failures and misses, newest first. Find heartbeats with search_heartbeats.
+         */
+        get: operations["get_heartbeat_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/heartbeats/{heartbeatId}/rotate-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a heartbeat token
+         * @description Replaces a heartbeat's ping token. Jobs using the old ping URL stop counting until they use the new one.
+         */
+        post: operations["rotate_heartbeat_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/incidents": {
         parameters: {
             query?: never;
@@ -1928,6 +2020,542 @@ export interface operations {
                             /** Format: date-time */
                             checkedAt: string;
                         } | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    search_heartbeats: {
+        parameters: {
+            query: {
+                teamId: string;
+                resourceId?: string;
+                query?: string;
+                cursor?: string;
+                limit?: number;
+                responseFormat?: "concise" | "detailed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: ({
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            resourceId: string;
+                            resourceName: string;
+                            /** @enum {string} */
+                            status: "pending" | "up" | "degraded" | "down" | "paused";
+                            enabled: boolean;
+                            lastPingAt: string | null;
+                            nextDeadlineAt: string | null;
+                            lastMessage: string | null;
+                            intervalSeconds: number;
+                            graceSeconds: number;
+                            maxRuntimeSeconds: number | null;
+                            lastStartedAt: string | null;
+                            runningSince: string | null;
+                            nextExpectedAt: string | null;
+                            lastDurationMs: number | null;
+                            lastEventType: ("started" | "succeeded" | "failed" | "missed") | null;
+                            lastSuccessAt: string | null;
+                            statusSince: string | null;
+                            latestMetadata: {
+                                [key: string]: string | number | boolean | null;
+                            };
+                            timeline: {
+                                /** Format: date-time */
+                                start: string;
+                                succeeded: number;
+                                failed: number;
+                                missed: number;
+                            }[];
+                            runs30d: number;
+                            successfulRuns30d: number;
+                            successRate30d: number | null;
+                            averageDurationMs30d: number | null;
+                        } | {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            resourceId: string;
+                            resourceName: string;
+                            /** @enum {string} */
+                            status: "pending" | "up" | "degraded" | "down" | "paused";
+                            enabled: boolean;
+                            lastPingAt: string | null;
+                            nextDeadlineAt: string | null;
+                            lastMessage: string | null;
+                        })[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_heartbeat: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Team ID. Find teams with list_teams. */
+                    teamId: string;
+                    /** @description Resource the heartbeat belongs to. Find resources with search_resources. */
+                    resourceId: string;
+                    title: string;
+                    /** @description Expected time between successful pings. */
+                    intervalSeconds: number;
+                    graceSeconds?: number;
+                    /** @description Longest a started run may take before it counts as missed. */
+                    maxRuntimeSeconds?: number | null;
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        heartbeat: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            resourceId: string;
+                            resourceName: string;
+                            /** @enum {string} */
+                            status: "pending" | "up" | "degraded" | "down" | "paused";
+                            enabled: boolean;
+                            lastPingAt: string | null;
+                            nextDeadlineAt: string | null;
+                            lastMessage: string | null;
+                            intervalSeconds: number;
+                            graceSeconds: number;
+                            maxRuntimeSeconds: number | null;
+                            lastStartedAt: string | null;
+                            runningSince: string | null;
+                            nextExpectedAt: string | null;
+                            lastDurationMs: number | null;
+                            lastEventType: ("started" | "succeeded" | "failed" | "missed") | null;
+                            lastSuccessAt: string | null;
+                            statusSince: string | null;
+                            latestMetadata: {
+                                [key: string]: string | number | boolean | null;
+                            };
+                            timeline: {
+                                /** Format: date-time */
+                                start: string;
+                                succeeded: number;
+                                failed: number;
+                                missed: number;
+                            }[];
+                            runs30d: number;
+                            successfulRuns30d: number;
+                            successRate30d: number | null;
+                            averageDurationMs30d: number | null;
+                        };
+                        /** @description Secret for the ping URLs. It is shown only once. */
+                        pingToken: string;
+                        /**
+                         * Format: uri
+                         * @description POST here when the job succeeds; append /start or /fail.
+                         */
+                        pingUrl: string;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_heartbeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                heartbeatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        resourceId: string;
+                        resourceName: string;
+                        /** @enum {string} */
+                        status: "pending" | "up" | "degraded" | "down" | "paused";
+                        enabled: boolean;
+                        lastPingAt: string | null;
+                        nextDeadlineAt: string | null;
+                        lastMessage: string | null;
+                        intervalSeconds: number;
+                        graceSeconds: number;
+                        maxRuntimeSeconds: number | null;
+                        lastStartedAt: string | null;
+                        runningSince: string | null;
+                        nextExpectedAt: string | null;
+                        lastDurationMs: number | null;
+                        lastEventType: ("started" | "succeeded" | "failed" | "missed") | null;
+                        lastSuccessAt: string | null;
+                        statusSince: string | null;
+                        latestMetadata: {
+                            [key: string]: string | number | boolean | null;
+                        };
+                        timeline: {
+                            /** Format: date-time */
+                            start: string;
+                            succeeded: number;
+                            failed: number;
+                            missed: number;
+                        }[];
+                        runs30d: number;
+                        successfulRuns30d: number;
+                        successRate30d: number | null;
+                        averageDurationMs30d: number | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_heartbeat: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                heartbeatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_heartbeat: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                heartbeatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Resource the heartbeat belongs to. Find resources with search_resources. */
+                    resourceId?: string;
+                    title?: string;
+                    /** @description Expected time between successful pings. */
+                    intervalSeconds?: number;
+                    graceSeconds?: number;
+                    /** @description Longest a started run may take before it counts as missed. */
+                    maxRuntimeSeconds?: number | null;
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        uri: string;
+                        /** Format: uri */
+                        webUrl: string;
+                        title: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        teamId: string;
+                        resourceId: string;
+                        resourceName: string;
+                        /** @enum {string} */
+                        status: "pending" | "up" | "degraded" | "down" | "paused";
+                        enabled: boolean;
+                        lastPingAt: string | null;
+                        nextDeadlineAt: string | null;
+                        lastMessage: string | null;
+                        intervalSeconds: number;
+                        graceSeconds: number;
+                        maxRuntimeSeconds: number | null;
+                        lastStartedAt: string | null;
+                        runningSince: string | null;
+                        nextExpectedAt: string | null;
+                        lastDurationMs: number | null;
+                        lastEventType: ("started" | "succeeded" | "failed" | "missed") | null;
+                        lastSuccessAt: string | null;
+                        statusSince: string | null;
+                        latestMetadata: {
+                            [key: string]: string | number | boolean | null;
+                        };
+                        timeline: {
+                            /** Format: date-time */
+                            start: string;
+                            succeeded: number;
+                            failed: number;
+                            missed: number;
+                        }[];
+                        runs30d: number;
+                        successfulRuns30d: number;
+                        successRate30d: number | null;
+                        averageDurationMs30d: number | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_heartbeat_history: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                heartbeatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            heartbeatId: string;
+                            /** @enum {string} */
+                            type: "started" | "succeeded" | "failed" | "missed";
+                            durationMs: number | null;
+                            message: string | null;
+                            metadata: {
+                                [key: string]: string | number | boolean | null;
+                            };
+                            /** Format: date-time */
+                            occurredAt: string;
+                            /** Format: date-time */
+                            receivedAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rotate_heartbeat_token: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                heartbeatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        heartbeat: {
+                            id: string;
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            teamId: string;
+                            resourceId: string;
+                            resourceName: string;
+                            /** @enum {string} */
+                            status: "pending" | "up" | "degraded" | "down" | "paused";
+                            enabled: boolean;
+                            lastPingAt: string | null;
+                            nextDeadlineAt: string | null;
+                            lastMessage: string | null;
+                            intervalSeconds: number;
+                            graceSeconds: number;
+                            maxRuntimeSeconds: number | null;
+                            lastStartedAt: string | null;
+                            runningSince: string | null;
+                            nextExpectedAt: string | null;
+                            lastDurationMs: number | null;
+                            lastEventType: ("started" | "succeeded" | "failed" | "missed") | null;
+                            lastSuccessAt: string | null;
+                            statusSince: string | null;
+                            latestMetadata: {
+                                [key: string]: string | number | boolean | null;
+                            };
+                            timeline: {
+                                /** Format: date-time */
+                                start: string;
+                                succeeded: number;
+                                failed: number;
+                                missed: number;
+                            }[];
+                            runs30d: number;
+                            successfulRuns30d: number;
+                            successRate30d: number | null;
+                            averageDurationMs30d: number | null;
+                        };
+                        /** @description Secret for the ping URLs. It is shown only once. */
+                        pingToken: string;
+                        /**
+                         * Format: uri
+                         * @description POST here when the job succeeds; append /start or /fail.
+                         */
+                        pingUrl: string;
                     };
                 };
             };

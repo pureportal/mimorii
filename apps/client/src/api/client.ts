@@ -16,6 +16,12 @@ export type CheckConfig =
   operations["create_check"]["requestBody"]["content"]["application/json"]["config"];
 export type CheckResultPage =
   operations["get_check_history"]["responses"][200]["content"]["application/json"];
+export type Heartbeat =
+  operations["get_heartbeat"]["responses"][200]["content"]["application/json"];
+export type HeartbeatEvent =
+  operations["get_heartbeat_history"]["responses"][200]["content"]["application/json"]["items"][number];
+export type HeartbeatWithToken =
+  operations["create_heartbeat"]["responses"][201]["content"]["application/json"];
 
 interface Page<TItem> {
   items: TItem[];

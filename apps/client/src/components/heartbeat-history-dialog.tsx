@@ -1,42 +1,44 @@
-import type { AppKind, HeartbeatEventSummary, HeartbeatMonitorSummary } from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
+import type { AppKind } from "@mimorii/contracts";
+import { mimoriiApi, type Heartbeat, type HeartbeatEvent } from "../api/client";
 import { ErrorState, LoadingState } from "./page-state";
+import { Button } from "./ui/button";
 import { StatusBadge } from "./ui/badge";
 import { Dialog, DialogContent, DialogHeader } from "./ui/dialog";
-import { api } from "../lib/api";
 import { AppReportDetails } from "./app-report";
 import { formatMilliseconds, formatRelative } from "../lib/format";
 
 export function HeartbeatHistoryDialog({
   heartbeat,
-  teamId,
   onClose,
   app = null,
 }: {
-  heartbeat: HeartbeatMonitorSummary | null;
-  teamId: string;
+  heartbeat: Heartbeat | null;
   onClose: () => void;
   app?: AppKind | null;
 }) {
-  const history = useQuery({
-    queryKey: ["heartbeat-history", teamId, heartbeat?.id],
-    queryFn: () =>
-      api<HeartbeatEventSummary[]>(
-        `/teams/${teamId}/heartbeats/${heartbeat!.id}/history?limit=1000`
-      ),
-    enabled: Boolean(heartbeat),
-    refetchInterval: heartbeat ? 30_000 : false,
-  });
+  const history = mimoriiApi().query.useInfiniteQuery(
+    "get",
+    "/heartbeats/{heartbeatId}/history",
+    { params: { path: { heartbeatId: heartbeat?.id ?? "" }, query: { limit: 100 } } },
+    {
+      pageParamName: "cursor",
+      initialPageParam: "",
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      enabled: Boolean(heartbeat),
+      refetchInterval: heartbeat ? 30_000 : false,
+    }
+  );
+  const events = history.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <Dialog open={Boolean(heartbeat)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-3xl">
-        <DialogHeader title={heartbeat?.name ?? "Heartbeat history"} />
+        <DialogHeader title={heartbeat?.title ?? "Heartbeat history"} />
         {history.isLoading ? <LoadingState /> : null}
         {history.isError ? <ErrorState retry={() => void history.refetch()} /> : null}
-        {history.data?.length ? (
+        {events.length ? (
           <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-line">
-            {history.data.map((event, index) => (
+            {events.map((event, index) => (
               <div
                 key={event.id}
                 className="grid gap-2 border-b border-line p-4 last:border-b-0 sm:grid-cols-[110px_1fr_auto]"
@@ -58,6 +60,18 @@ export function HeartbeatHistoryDialog({
                 </div>
               </div>
             ))}
+            {history.hasNextPage ? (
+              <div className="grid p-3">
+                <Button
+                  variant="outline"
+                  className="justify-self-center"
+                  disabled={history.isFetchingNextPage}
+                  onClick={() => void history.fetchNextPage()}
+                >
+                  Load more
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : history.isSuccess ? (
           <div className="grid h-32 place-items-center text-sm text-muted">No heartbeat events</div>
@@ -67,7 +81,7 @@ export function HeartbeatHistoryDialog({
   );
 }
 
-function eventStatus(type: HeartbeatEventSummary["type"]): "delivered" | "failed" | "active" {
+function eventStatus(type: HeartbeatEvent["type"]): "delivered" | "failed" | "active" {
   if (type === "failed" || type === "missed") return "failed";
   return type === "started" ? "active" : "delivered";
 }

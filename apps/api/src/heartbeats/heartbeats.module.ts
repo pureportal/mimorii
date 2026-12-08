@@ -1,14 +1,14 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../auth/auth.module.js";
 import { IncidentsModule } from "../incidents/incidents.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
-import { HeartbeatIngestionController, HeartbeatsController } from "./heartbeats.controller.js";
+import { HeartbeatIngestionController } from "./heartbeats.controller.js";
+import { HeartbeatsRouter } from "./heartbeats.router.js";
 import { HeartbeatsService } from "./heartbeats.service.js";
 
 @Module({
-  imports: [AuthModule, TeamsModule, IncidentsModule],
-  controllers: [HeartbeatsController, HeartbeatIngestionController],
-  providers: [HeartbeatsService],
-  exports: [HeartbeatsService],
+  imports: [TeamsModule, IncidentsModule],
+  controllers: [HeartbeatIngestionController],
+  providers: [HeartbeatsService, HeartbeatsRouter],
+  exports: [HeartbeatsService, HeartbeatsRouter],
 })
 export class HeartbeatsModule {}

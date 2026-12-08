@@ -1,12 +1,9 @@
-import type {
-  CreatedHeartbeatMonitor,
-  HeartbeatMonitorSummary,
-  ResourceSummary,
-} from "@mimorii/contracts";
+import type { ResourceSummary } from "@mimorii/contracts";
 import { Radio } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { api, jsonBody } from "../lib/api";
+import { mimoriiApi, type Heartbeat, type HeartbeatWithToken } from "../api/client";
+import { formText } from "../lib/form-data";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
@@ -25,11 +22,11 @@ export function HeartbeatDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  heartbeat: HeartbeatMonitorSummary | null;
+  heartbeat: Heartbeat | null;
   resources: ResourceSummary[];
   defaultResourceId?: string;
   teamId: string;
-  onSaved: (created?: CreatedHeartbeatMonitor) => Promise<void>;
+  onSaved: (created?: HeartbeatWithToken) => Promise<void>;
 }) {
   const resourceLabels = resourceOptionLabels(resources);
   const [saving, setSaving] = useState(false);
@@ -39,8 +36,8 @@ export function HeartbeatDialog({
     const form = new FormData(event.currentTarget);
     const maxRuntime = form.get("maxRuntimeSeconds");
     const payload = {
-      resourceId: form.get("resourceId"),
-      name: form.get("name"),
+      resourceId: formText(form, "resourceId"),
+      title: formText(form, "title"),
       intervalSeconds: Number(form.get("intervalSeconds")),
       graceSeconds: Number(form.get("graceSeconds")),
       maxRuntimeSeconds: maxRuntime ? Number(maxRuntime) : null,
@@ -49,19 +46,18 @@ export function HeartbeatDialog({
     setSaving(true);
     try {
       if (heartbeat) {
-        await api(`/teams/${teamId}/heartbeats/${heartbeat.id}`, {
-          method: "PATCH",
-          ...jsonBody(payload),
+        await mimoriiApi().client.PATCH("/heartbeats/{heartbeatId}", {
+          params: { path: { heartbeatId: heartbeat.id } },
+          body: payload,
         });
         onOpenChange(false);
         await onSaved();
       } else {
-        const created = await api<CreatedHeartbeatMonitor>(`/teams/${teamId}/heartbeats`, {
-          method: "POST",
-          ...jsonBody(payload),
+        const { data } = await mimoriiApi().client.POST("/heartbeats", {
+          body: { teamId, ...payload },
         });
         onOpenChange(false);
-        await onSaved(created);
+        await onSaved(data);
       }
       toast.success(heartbeat ? "Heartbeat updated" : "Heartbeat added");
     } catch (error) {
@@ -80,8 +76,8 @@ export function HeartbeatDialog({
             <FieldLabel htmlFor="heartbeat-name">Name</FieldLabel>
             <Input
               id="heartbeat-name"
-              name="name"
-              defaultValue={heartbeat?.name}
+              name="title"
+              defaultValue={heartbeat?.title}
               required
               maxLength={100}
             />

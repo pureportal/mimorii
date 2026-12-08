@@ -1,4 +1,4 @@
-import type { HeartbeatMonitorSummary, HeartbeatTimelineBucket } from "@mimorii/contracts";
+import type { Heartbeat } from "../api/client";
 import { formatDuration } from "./format";
 
 export type HeartbeatTone = "success" | "warning" | "danger" | "neutral";
@@ -15,10 +15,7 @@ export interface HeartbeatProblem {
   value: string | null;
 }
 
-export function heartbeatState(
-  heartbeat: HeartbeatMonitorSummary,
-  now = Date.now()
-): HeartbeatState {
+export function heartbeatState(heartbeat: Heartbeat, now = Date.now()): HeartbeatState {
   const since = heartbeat.statusSince ? sinceLabel(heartbeat.statusSince, now) : null;
   if (!heartbeat.enabled || heartbeat.status === "paused") {
     return { badge: "paused", label: "Paused", tone: "neutral", headline: "Paused" };
@@ -63,7 +60,7 @@ export function heartbeatState(
   };
 }
 
-export function heartbeatProblems(heartbeat: HeartbeatMonitorSummary): HeartbeatProblem[] {
+export function heartbeatProblems(heartbeat: Heartbeat): HeartbeatProblem[] {
   if (heartbeat.lastEventType !== "failed" || !heartbeat.lastMessage) return [];
   return heartbeat.lastMessage
     .split(";")
@@ -79,14 +76,14 @@ export function heartbeatProblems(heartbeat: HeartbeatMonitorSummary): Heartbeat
     });
 }
 
-export function timelineTone(bucket: HeartbeatTimelineBucket): HeartbeatTone {
+export function timelineTone(bucket: Heartbeat["timeline"][number]): HeartbeatTone {
   if (bucket.missed > 0 || (bucket.failed > 0 && bucket.succeeded === 0)) return "danger";
   if (bucket.failed > 0) return "warning";
   if (bucket.succeeded > 0) return "success";
   return "neutral";
 }
 
-export function timelineTotals(timeline: HeartbeatTimelineBucket[]) {
+export function timelineTotals(timeline: Heartbeat["timeline"]) {
   return timeline.reduce(
     (totals, bucket) => ({
       succeeded: totals.succeeded + bucket.succeeded,

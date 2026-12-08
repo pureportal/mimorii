@@ -7,3 +7,7 @@ export function entityLinks(type: string, id: string): { uri: string; webUrl: st
 export function isoTimestamp(value: string | Date): string {
   return new Date(value).toISOString();
 }
+
+export function isoTimestampOrNull(value: string | Date | null): string | null {
+  return value === null ? null : isoTimestamp(value);
+}

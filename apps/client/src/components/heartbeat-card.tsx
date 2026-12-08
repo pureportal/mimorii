@@ -1,7 +1,8 @@
-import type { AppKind, HeartbeatMonitorSummary } from "@mimorii/contracts";
+import type { AppKind } from "@mimorii/contracts";
 import { Radio } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import type { Heartbeat } from "../api/client";
 import { appRoutes } from "../lib/app-navigation";
 import { formatInterval } from "../lib/format";
 import {
@@ -20,7 +21,7 @@ export function HeartbeatCard({
   app,
   actions,
 }: {
-  heartbeat: HeartbeatMonitorSummary;
+  heartbeat: Heartbeat;
   resourceName: string;
   app: AppKind | null;
   actions: ReactNode;
@@ -33,7 +34,7 @@ export function HeartbeatCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h3 className="truncate font-display text-base font-bold">{heartbeat.name}</h3>
+            <h3 className="truncate font-display text-base font-bold">{heartbeat.title}</h3>
             <HeartbeatStatusBadge heartbeat={heartbeat} />
           </div>
           <p className="mt-0.5 text-xs text-muted">

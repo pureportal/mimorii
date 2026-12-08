@@ -1,12 +1,8 @@
-import {
-  appDefinitions,
-  type AppKind,
-  type AppMetricDefinition,
-  type HeartbeatMonitorSummary,
-} from "@mimorii/contracts";
+import { appDefinitions, type AppKind, type AppMetricDefinition } from "@mimorii/contracts";
+import type { Heartbeat } from "../api/client";
 import { formatBytes } from "./format";
 
-export type AppMetadata = HeartbeatMonitorSummary["latestMetadata"];
+export type AppMetadata = Heartbeat["latestMetadata"];
 
 export interface AppMetricFact {
   key: string;

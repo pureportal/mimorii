@@ -46,11 +46,15 @@ describe("ResourceDetailPage", () => {
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1" } });
     v1Mock.mockImplementation((method: string, path: string) => {
       if (path === checksPath("resource-1")) return page([]);
+      if (
+        path ===
+        "/heartbeats?teamId=team-1&limit=100&responseFormat=detailed&resourceId=resource-1&cursor="
+      )
+        return page([]);
       throw new Error(`Unexpected API request: ${method} ${path}`);
     });
     apiMock.mockImplementation((path: string) => {
       if (path === "/teams/team-1/resources/resource-1") return Promise.resolve(resource);
-      if (path === "/teams/team-1/heartbeats?resourceId=resource-1") return Promise.resolve([]);
       if (path === "/teams/team-1/agents") return Promise.resolve([]);
       if (path === "/teams/team-1/traffic/sites") return Promise.resolve([]);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));

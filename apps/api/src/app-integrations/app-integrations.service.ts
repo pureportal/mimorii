@@ -59,7 +59,7 @@ export class AppIntegrationsService {
       const heartbeat = definition.heartbeat
         ? await this.heartbeats.create(userId, teamId, {
             resourceId: resource.id,
-            name,
+            title: name,
             intervalSeconds: definition.heartbeat.intervalSeconds,
             graceSeconds: definition.heartbeat.graceSeconds,
             enabled: !definition.heartbeat.enabledByApp,

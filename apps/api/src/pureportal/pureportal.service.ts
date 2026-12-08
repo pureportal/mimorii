@@ -11,6 +11,7 @@ import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { databaseConnection } from "../mikro-orm.config.js";
 import { ChecksRouter } from "../checks/checks.router.js";
+import { HeartbeatsRouter } from "../heartbeats/heartbeats.router.js";
 import { IncidentsRouter } from "../incidents/incidents.router.js";
 import { MaintenanceRouter } from "../maintenance/maintenance.router.js";
 import { ObjectivesRouter } from "../objectives/objectives.router.js";
@@ -34,7 +35,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly incidents: IncidentsRouter,
     private readonly maintenance: MaintenanceRouter,
     private readonly objectives: ObjectivesRouter,
-    private readonly checks: ChecksRouter
+    private readonly checks: ChecksRouter,
+    private readonly heartbeats: HeartbeatsRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -50,6 +52,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     this.api = createApiHandler({
       router: {
         checks: this.checks.create(),
+        heartbeats: this.heartbeats.create(),
         incidents: this.incidents.create(),
         maintenance: this.maintenance.create(),
         objectives: this.objectives.create(),

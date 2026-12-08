@@ -285,7 +285,14 @@ export function registerMcpTools(
     },
     ({ teamId, resourceId, offset, limit }) =>
       executeTool(async () =>
-        page(await services.heartbeats.list(userId, teamId, resourceId), offset, limit)
+        page(
+          await services.heartbeats.list(userId, teamId, {
+            ...(resourceId ? { resourceId } : {}),
+            limit: 2_000,
+          }),
+          offset,
+          limit
+        )
       )
   );
 
@@ -317,7 +324,7 @@ export function registerMcpTools(
     },
     ({ teamId, heartbeatId, limit }) =>
       executeTool(async () => ({
-        items: await services.heartbeats.history(userId, teamId, heartbeatId, limit),
+        items: await services.heartbeats.history(userId, teamId, heartbeatId, { limit }),
       }))
   );
 

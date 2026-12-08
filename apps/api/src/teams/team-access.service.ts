@@ -10,6 +10,7 @@ const OWNED_TABLES = {
   maintenance_window: "maintenance_windows",
   objective: "service_level_objectives",
   check: "checks",
+  heartbeat: "heartbeat_monitors",
 } as const;
 
 export type OwnedEntity = keyof typeof OWNED_TABLES;

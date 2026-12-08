@@ -1,7 +1,8 @@
-import { appDefinitions, type AppKind, type CreatedHeartbeatMonitor } from "@mimorii/contracts";
+import { appDefinitions, type AppKind } from "@mimorii/contracts";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { HeartbeatWithToken } from "../api/client";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogHeader } from "./ui/dialog";
 import { Input } from "./ui/input";
@@ -11,7 +12,7 @@ export function HeartbeatSecretDialog({
   onClose,
   app = null,
 }: {
-  created: CreatedHeartbeatMonitor | null;
+  created: HeartbeatWithToken | null;
   onClose: () => void;
   app?: AppKind | null;
 }) {
