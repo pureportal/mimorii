@@ -42,6 +42,7 @@ import { formatCount, formatDateTimeRange } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { ExportMenu } from "../components/export-menu";
 import { useResources, resourcesKey } from "../api/resources";
+import { overviewKey } from "../api/reports";
 
 export type OperationsView = "incidents" | "maintenance";
 
@@ -96,7 +97,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
       queryClient.invalidateQueries({ queryKey: ["get", "/incidents"] }),
       queryClient.invalidateQueries({ queryKey: ["get", "/maintenance-windows"] }),
       queryClient.invalidateQueries({ queryKey: resourcesKey }),
-      queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...overviewKey, teamId] }),
     ]);
   };
 

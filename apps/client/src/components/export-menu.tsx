@@ -3,6 +3,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Download, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { ExportDatasetId } from "../api/client";
 import { apiBlob } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { saveBlob } from "../lib/download";
@@ -15,7 +16,7 @@ const formats: Array<{ id: ExportFormatId; label: string }> = [
 ];
 
 export interface ExportChoice {
-  dataset: string;
+  dataset: ExportDatasetId;
   label: string;
 }
 
@@ -29,13 +30,13 @@ export function ExportMenu({
   const { activeTeam } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  async function download(dataset: string, format: ExportFormatId) {
+  async function download(dataset: ExportDatasetId, format: ExportFormatId) {
     if (!activeTeam) return;
     setBusy(true);
     try {
       const query = new URLSearchParams({ format });
       for (const [key, value] of Object.entries(parameters)) if (value) query.set(key, value);
-      const blob = await apiBlob(`/teams/${activeTeam.id}/exports/${dataset}?${query}`);
+      const blob = await apiBlob(`/v1/teams/${activeTeam.id}/exports/${dataset}?${query}`);
       saveBlob(blob, `mimorii-${dataset}-${new Date().toISOString().slice(0, 10)}.${format}`);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "The export failed");

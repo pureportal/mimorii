@@ -1,4 +1,4 @@
-import type { TeamRole } from "@mimorii/contracts";
+import type { ExportDatasetId, TeamRole } from "@mimorii/contracts";
 
 export type ExportValue = string | number | boolean | null;
 export type ExportRow = Readonly<Record<string, ExportValue>>;
@@ -17,7 +17,7 @@ export interface ExportRequest {
 }
 
 export abstract class ExportDataset {
-  abstract readonly id: string;
+  abstract readonly id: ExportDatasetId;
   abstract readonly label: string;
   abstract readonly columns: readonly ExportColumn[];
   readonly minimumRole: TeamRole = "viewer";

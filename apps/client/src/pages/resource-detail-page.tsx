@@ -69,6 +69,7 @@ import { useCheckHistory, useChecks } from "../api/checks";
 import { heartbeatsKey, useHeartbeats } from "../api/heartbeats";
 import { useAgents } from "../api/agents";
 import { resourcesKey } from "../api/resources";
+import { overviewKey } from "../api/reports";
 
 type AlertMetric = ResourceAlert["metric"];
 type AlertOperator = ResourceAlert["operator"];
@@ -131,7 +132,7 @@ export function ResourceDetailPage() {
       queryClient.invalidateQueries({ queryKey: resourcesKey }),
       queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
       queryClient.invalidateQueries({ queryKey: heartbeatsKey }),
-      queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...overviewKey, teamId] }),
       queryClient.invalidateQueries({ queryKey: ["resource-alerts", teamId, id] }),
     ]);
   };

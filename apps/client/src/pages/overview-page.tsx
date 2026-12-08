@@ -1,4 +1,4 @@
-import type { OverviewAnalytics, TrafficSiteSummary } from "@mimorii/contracts";
+import type { TrafficSiteSummary } from "@mimorii/contracts";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -20,7 +20,8 @@ import { AvailabilityBars, LatencyArea, type TimelinePoint } from "../components
 import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
-import { mimoriiApi } from "../api/client";
+import { mimoriiApi, type TeamOverview } from "../api/client";
+import { useTeamOverview } from "../api/reports";
 import { api } from "../lib/api";
 import { StatusReason, resourceReason } from "../components/status-reason";
 import { appRoutes } from "../lib/app-navigation";
@@ -35,11 +36,7 @@ import { useResources } from "../api/resources";
 export function OverviewPage() {
   const { activeTeam } = useAuth();
   const teamId = activeTeam!.id;
-  const overview = useQuery({
-    queryKey: ["overview", teamId],
-    queryFn: () => api<OverviewAnalytics>(`/teams/${teamId}/analytics/overview`),
-    refetchInterval: 30_000,
-  });
+  const overview = useTeamOverview(teamId, { refetchInterval: 30_000 });
   const resources = useResources(teamId, { refetchInterval: 30_000 });
   const activeIncidents = mimoriiApi().query.useQuery(
     "get",
@@ -381,7 +378,7 @@ export function OverviewPage() {
 
 const HOUR_MS = 3_600_000;
 
-function lastDayTimeline(data: OverviewAnalytics, now: number): TimelinePoint[] {
+function lastDayTimeline(data: TeamOverview, now: number): TimelinePoint[] {
   const currentHour = Math.floor(now / HOUR_MS) * HOUR_MS;
   const statuses = new Map(data.statusTimeline.map((entry) => [entry.bucket, entry]));
   const latencies = new Map(data.latencyTimeline.map((entry) => [entry.bucket, entry.latencyMs]));

@@ -1127,10 +1127,19 @@ export interface OverviewAnalytics {
 }
 
 export const exportFormatIds = ["csv", "json", "ndjson"] as const;
+export const exportDatasetIds = [
+  "resources",
+  "checks",
+  "check-results",
+  "availability",
+  "incidents",
+  "audit-log",
+] as const;
+export type ExportDatasetId = (typeof exportDatasetIds)[number];
 export type ExportFormatId = (typeof exportFormatIds)[number];
 
 export interface ExportDatasetSummary {
-  id: string;
+  id: ExportDatasetId;
   label: string;
   usesTimeRange: boolean;
   filters: string[];

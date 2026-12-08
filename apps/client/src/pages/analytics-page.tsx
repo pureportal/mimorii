@@ -1,5 +1,3 @@
-import type { AnalyticsReport } from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
 import { Activity, Clock3, Gauge, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ErrorState, LoadingState, StateArtwork } from "../components/page-state";
@@ -8,14 +6,13 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
-import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
 import { isHealthCheckType } from "../lib/check-health";
 import { formatCount, formatDuration, formatLatency, formatPercent } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { ExportMenu } from "../components/export-menu";
-import type { Check } from "../api/client";
+import { mimoriiApi, type AvailabilityReport, type Check } from "../api/client";
 import { useChecks } from "../api/checks";
 import { useResources } from "../api/resources";
 
@@ -29,16 +26,15 @@ export function AnalyticsPage() {
   const [checkId, setCheckId] = useState("");
   const resources = useResources(teamId);
   const checks = useChecks(teamId);
-  const report = useQuery({
-    queryKey: ["analytics-report", teamId, from, to, resourceId, checkId],
-    queryFn: () => {
-      const parameters = new URLSearchParams({
+  const report = mimoriiApi().query.useQuery("get", "/teams/{teamId}/availability-report", {
+    params: {
+      path: { teamId },
+      query: {
         from: new Date(`${from}T00:00:00`).toISOString(),
         to: new Date(`${to}T23:59:59.999`).toISOString(),
-      });
-      if (resourceId) parameters.set("resourceId", resourceId);
-      if (checkId) parameters.set("checkId", checkId);
-      return api<AnalyticsReport>(`/teams/${teamId}/analytics/report?${parameters}`);
+        ...(resourceId ? { resourceId } : {}),
+        ...(checkId ? { checkId } : {}),
+      },
     },
   });
   const availableChecks = checks.data?.filter(
@@ -82,7 +78,7 @@ export function AnalyticsPage() {
         <ExportMenu
           choices={[
             { dataset: "availability", label: "Daily availability" },
-            { dataset: "check-results", label: "Check results" },
+            { dataset: "check_results", label: "Check results" },
             { dataset: "incidents", label: "Incidents" },
           ]}
           parameters={{
@@ -264,7 +260,7 @@ function checkOptionLabel(
 const DAY_MS = 86_400_000;
 const rangePresets = [7, 30, 90] as const;
 
-function dailyTimeline(report: AnalyticsReport): TimelinePoint[] {
+function dailyTimeline(report: AvailabilityReport): TimelinePoint[] {
   const days = new Map(report.daily.map((day) => [day.date, day]));
   const first = Date.parse(`${report.from.slice(0, 10)}T00:00:00.000Z`);
   const last = Date.parse(`${report.to.slice(0, 10)}T00:00:00.000Z`);

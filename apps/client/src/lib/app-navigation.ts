@@ -1,4 +1,5 @@
-import { appRoutes, type OverviewAnalytics } from "@mimorii/contracts";
+import { appRoutes } from "@mimorii/contracts";
+import type { TeamOverview } from "../api/client";
 import { createIntentPath } from "./create-intent";
 
 export { appRoutes } from "@mimorii/contracts";
@@ -196,7 +197,7 @@ export interface NavigationBadge {
 export type NavigationBadges = Partial<Record<NavigationItemId, NavigationBadge>>;
 
 export function navigationBadges(
-  overview: Pick<OverviewAnalytics, "openIncidents" | "activeMaintenance" | "breachedObjectives">
+  overview: Pick<TeamOverview, "openIncidents" | "activeMaintenance" | "breachedObjectives">
 ): NavigationBadges {
   const badges: NavigationBadges = {};
   if (overview.openIncidents) {

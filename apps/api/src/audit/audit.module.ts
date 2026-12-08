@@ -1,10 +1,10 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../auth/auth.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
-import { AuditController } from "./audit.controller.js";
+import { AuditEventsService } from "./audit-events.service.js";
 
 @Module({
-  imports: [AuthModule, TeamsModule],
-  controllers: [AuditController],
+  imports: [TeamsModule],
+  providers: [AuditEventsService],
+  exports: [AuditEventsService],
 })
 export class AuditModule {}

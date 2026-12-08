@@ -523,6 +523,106 @@ export interface paths {
         patch: operations["update_objective"];
         trace?: never;
     };
+    "/teams/{teamId}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a team overview
+         * @description Summarizes a team's monitoring right now: monitor counts by status, uptime over 24 hours and 30 days, open incidents, active maintenance and breached objectives, with hourly timelines for the last 24 hours.
+         */
+        get: operations["get_team_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/availability-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an availability report
+         * @description Reports availability, latency percentiles, recovery times and daily results for a team, a resource or a check. Covers the last 30 days unless from and to say otherwise; a range spans at most 366 days.
+         */
+        get: operations["get_availability_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List audit events
+         * @description Lists who changed what in a team, newest first. Needs the admin role and Mimorii Plus.
+         */
+        get: operations["list_audit_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List exports
+         * @description Lists the datasets you can download from a team, with their formats and filters.
+         */
+        get: operations["list_exports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/exports/{dataset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an export
+         * @description Downloads a dataset as CSV, JSON or NDJSON.
+         */
+        get: operations["download_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/resources/{resourceId}/alerts": {
         parameters: {
             query?: never;
@@ -4964,6 +5064,261 @@ export interface operations {
                         /** @enum {string} */
                         status: "met" | "at_risk" | "breached" | "no_data";
                     };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_team_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        resources: number;
+                        checks: number;
+                        heartbeats: number;
+                        passing: number;
+                        warning: number;
+                        critical: number;
+                        down: number;
+                        pending: number;
+                        paused: number;
+                        /** @description Availability in percent over the last 24 hours. */
+                        uptime24h: number | null;
+                        /** @description Availability in percent over the last 30 days. */
+                        uptime30d: number | null;
+                        averageLatencyMs: number | null;
+                        openIncidents: number;
+                        activeMaintenance: number;
+                        breachedObjectives: number;
+                        statusTimeline: {
+                            /** Format: date-time */
+                            bucket: string;
+                            up: number;
+                            degraded: number;
+                            down: number;
+                        }[];
+                        latencyTimeline: {
+                            /** Format: date-time */
+                            bucket: string;
+                            latencyMs: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_availability_report: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                resourceId?: string;
+                checkId?: string;
+            };
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        from: string;
+                        /** Format: date-time */
+                        to: string;
+                        totalResults: number;
+                        availabilityPercent: number | null;
+                        degradedPercent: number | null;
+                        latencyP50Ms: number | null;
+                        latencyP95Ms: number | null;
+                        latencyP99Ms: number | null;
+                        meanTimeToRecoverySeconds: number | null;
+                        meanTimeBetweenFailuresSeconds: number | null;
+                        incidentCount: number;
+                        daily: {
+                            /** Format: date */
+                            date: string;
+                            up: number;
+                            degraded: number;
+                            down: number;
+                            availabilityPercent: number | null;
+                            averageLatencyMs: number | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_audit_events: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                action?: string;
+            };
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            action: string;
+                            subjectType: string;
+                            subjectId: string | null;
+                            metadata: {
+                                [key: string]: unknown;
+                            };
+                            actorName: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_exports: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            id: "resources" | "checks" | "check_results" | "availability" | "incidents" | "audit_log";
+                            label: string;
+                            usesTimeRange: boolean;
+                            /** @description Query parameters that narrow the dataset. */
+                            filters: string[];
+                            formats: ("csv" | "json" | "ndjson")[];
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    download_export: {
+        parameters: {
+            query?: {
+                format?: "csv" | "json" | "ndjson";
+                from?: string;
+                to?: string;
+                resourceId?: string;
+                checkId?: string;
+            };
+            header?: never;
+            path: {
+                teamId: string;
+                dataset: "resources" | "checks" | "check_results" | "availability" | "incidents" | "audit_log";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File download */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/json": string;
+                    "application/x-ndjson": string;
                 };
             };
             /** @description Problem details */

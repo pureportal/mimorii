@@ -39,6 +39,7 @@ import { resourceOptionLabels } from "../lib/resource-option-labels";
 import type { Check } from "../api/client";
 import { useChecks } from "../api/checks";
 import { useResources, resourcesKey } from "../api/resources";
+import { overviewKey } from "../api/reports";
 
 export function ChecksPage() {
   const { activeTeam } = useAuth();
@@ -64,7 +65,7 @@ export function ChecksPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
       queryClient.invalidateQueries({ queryKey: resourcesKey }),
-      queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...overviewKey, teamId] }),
     ]);
   };
 

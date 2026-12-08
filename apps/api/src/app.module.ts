@@ -5,9 +5,7 @@ import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AgentsModule } from "./agents/agents.module.js";
 import { AdminModule } from "./admin/admin.module.js";
-import { AnalyticsModule } from "./analytics/analytics.module.js";
 import { AppIntegrationsModule } from "./app-integrations/app-integrations.module.js";
-import { AuditModule } from "./audit/audit.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { BillingModule } from "./billing/billing.module.js";
 import { ChecksModule } from "./checks/checks.module.js";
@@ -15,7 +13,6 @@ import { CommonModule } from "./common/common.module.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { DashboardsModule } from "./dashboards/dashboards.module.js";
 import databaseConfig from "./mikro-orm.config.js";
-import { ExportsModule } from "./exports/exports.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { HeartbeatsModule } from "./heartbeats/heartbeats.module.js";
 import { IncidentsModule } from "./incidents/incidents.module.js";
@@ -63,7 +60,6 @@ import { TrafficModule } from "./traffic/traffic.module.js";
     HeartbeatsModule,
     AgentsModule,
     IncidentsModule,
-    ExportsModule,
     LogsModule,
     MaintenanceModule,
     McpModule,
@@ -72,8 +68,6 @@ import { TrafficModule } from "./traffic/traffic.module.js";
     StatusPagesModule,
     TechnologiesModule,
     TrafficModule,
-    AnalyticsModule,
-    AuditModule,
     HealthModule,
     PurePortalModule,
   ],

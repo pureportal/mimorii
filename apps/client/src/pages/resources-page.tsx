@@ -22,6 +22,7 @@ import { resourceTypeLabel } from "../lib/resource-option-labels";
 import { useAgents } from "../api/agents";
 import { useResources, resourcesKey } from "../api/resources";
 import type { Resource } from "../api/client";
+import { overviewKey } from "../api/reports";
 
 export function ResourcesPage() {
   const { activeTeam } = useAuth();
@@ -73,7 +74,7 @@ export function ResourcesPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: resourcesKey }),
       queryClient.invalidateQueries({ queryKey: ["get", "/checks"] }),
-      queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...overviewKey, teamId] }),
     ]);
   };
 

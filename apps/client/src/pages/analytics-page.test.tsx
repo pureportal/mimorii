@@ -1,9 +1,8 @@
-import type { AnalyticsReport } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsPage } from "./analytics-page";
-import type { Check, Resource } from "../api/client";
+import type { AvailabilityReport, Check, Resource } from "../api/client";
 import { checksPath, page, testCheck } from "../test/checks";
 import { resourcesPath, testResource } from "../test/resources";
 
@@ -24,7 +23,7 @@ const checks = [
   check("check-storefront", "resource-storefront"),
   check("check-api", "resource-api"),
 ];
-const report: AnalyticsReport = {
+const report: AvailabilityReport = {
   from: "2026-08-01T00:00:00.000Z",
   to: "2026-08-28T23:59:59.999Z",
   totalResults: 24,
@@ -56,12 +55,12 @@ describe("AnalyticsPage", () => {
     v1Mock.mockImplementation((method: string, path: string) => {
       if (path === checksPath()) return page(checks);
       if (path === resourcesPath) return page(resources);
+      if (path.startsWith("/teams/team-1/availability-report?")) return report;
       throw new Error(`Unexpected API request: ${method} ${path}`);
     });
-    apiMock.mockImplementation((path: string) => {
-      if (path.startsWith("/teams/team-1/analytics/report?")) return Promise.resolve(report);
-      return Promise.reject(new Error(`Unexpected API request: ${path}`));
-    });
+    apiMock.mockImplementation((path: string) =>
+      Promise.reject(new Error(`Unexpected API request: ${path}`))
+    );
   });
 
   afterEach(cleanup);

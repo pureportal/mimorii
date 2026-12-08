@@ -1,4 +1,4 @@
-import { appRoutes, type AuditEventSummary } from "@mimorii/contracts";
+import { appRoutes } from "@mimorii/contracts";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ClipboardList, Search } from "lucide-react";
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { UpgradeState } from "../components/upgrade";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { Input } from "../components/ui/input";
-import { api } from "../lib/api";
+import { mimoriiApi } from "../api/client";
 import { useAuth } from "../lib/auth";
 import { useBillingPlan } from "../lib/billing";
 import { formatCount, formatRelative } from "../lib/format";
@@ -34,21 +34,20 @@ function AuditEvents() {
   const teamId = activeTeam!.id;
   const [search, setSearch] = useState("");
   const events = useInfiniteQuery({
-    queryKey: ["audit", teamId],
+    queryKey: ["get", "/teams/{teamId}/audit-events", teamId],
     initialPageParam: "",
-    queryFn: ({ pageParam }) =>
-      api<AuditEventSummary[]>(
-        `/teams/${teamId}/audit?limit=${PAGE_SIZE}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""}`
-      ),
-    getNextPageParam: (page) => {
-      const last = page.at(-1);
-      return page.length === PAGE_SIZE && last ? `${last.createdAt}|${last.id}` : undefined;
-    },
+    queryFn: async ({ pageParam }) =>
+      (
+        await mimoriiApi().client.GET("/teams/{teamId}/audit-events", {
+          params: { path: { teamId }, query: { limit: PAGE_SIZE, cursor: pageParam } },
+        })
+      ).data!,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
   if (events.isLoading) return <LoadingState />;
   if (events.isError) return <ErrorState retry={() => void events.refetch()} />;
-  const rows = events.data?.pages.flat() ?? [];
+  const rows = events.data?.pages.flatMap((page) => page.items) ?? [];
   const query = search.trim().toLowerCase();
   const visible = query
     ? rows.filter((event) =>
@@ -81,7 +80,7 @@ function AuditEvents() {
           </p>
         </div>
         <ExportMenu
-          choices={[{ dataset: "audit-log", label: "Audit log" }]}
+          choices={[{ dataset: "audit_log", label: "Audit log" }]}
           parameters={{ from: new Date(Date.now() - 90 * 86_400_000).toISOString() }}
         />
       </div>

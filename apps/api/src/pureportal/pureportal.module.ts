@@ -7,6 +7,7 @@ import { IncidentsModule } from "../incidents/incidents.module.js";
 import { MaintenanceModule } from "../maintenance/maintenance.module.js";
 import { ObjectivesModule } from "../objectives/objectives.module.js";
 import { ResourceAlertsModule } from "../resource-alerts/resource-alerts.module.js";
+import { ReportsModule } from "../reports/reports.module.js";
 import { ResourcesModule } from "../resources/resources.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
 import { PurePortalService } from "./pureportal.service.js";
@@ -21,6 +22,7 @@ import { PurePortalService } from "./pureportal.service.js";
     MaintenanceModule,
     ObjectivesModule,
     ResourceAlertsModule,
+    ReportsModule,
     ResourcesModule,
     TeamsModule,
   ],

@@ -6,17 +6,20 @@ import { appPaths, appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
 import { ProtectedLayout } from "./dashboard-layout";
 
-const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn() }));
+const { v1Mock } = vi.hoisted(() => ({ v1Mock: vi.fn() }));
 
-vi.mock("../lib/api", () => ({ api: apiMock }));
+vi.mock("../lib/api", async () => ({
+  api: () => new Promise(() => undefined),
+  ...(await import("../test/v1-api")).v1Api(v1Mock),
+}));
 vi.mock("../lib/auth", () => ({ useAuth: vi.fn() }));
 
 const useAuthMock = vi.mocked(useAuth);
 
 describe("ProtectedLayout navigation", () => {
   beforeEach(() => {
-    apiMock.mockReset();
-    apiMock.mockResolvedValue({ openIncidents: 0, activeMaintenance: 0, breachedObjectives: 0 });
+    v1Mock.mockReset();
+    v1Mock.mockReturnValue({ openIncidents: 0, activeMaintenance: 0, breachedObjectives: 0 });
     useAuthMock.mockReturnValue({
       session: {
         accessToken: "session-token",
@@ -126,7 +129,7 @@ describe("ProtectedLayout navigation", () => {
   });
 
   it("counts open incidents, active maintenance and breached goals in the navigation", async () => {
-    apiMock.mockResolvedValue({ openIncidents: 3, activeMaintenance: 1, breachedObjectives: 0 });
+    v1Mock.mockReturnValue({ openIncidents: 3, activeMaintenance: 1, breachedObjectives: 0 });
     renderLayout(appRoutes.resource("resource-1"));
 
     const desktop = screen.getByRole("navigation", { name: "Primary navigation" });
@@ -138,7 +141,7 @@ describe("ProtectedLayout navigation", () => {
       appRoutes.maintenance
     );
     expect(within(desktop).getByRole("link", { name: "Service goals" })).toBeVisible();
-    expect(apiMock).toHaveBeenCalledWith("/teams/team-1/analytics/overview");
+    expect(v1Mock).toHaveBeenCalledWith("GET", "/teams/team-1/overview", undefined);
   });
 
   it("offers every creation flow from the header", async () => {

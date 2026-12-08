@@ -525,7 +525,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     ]);
 
     const overview = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/analytics/overview`)
+      .get(`/api/v1/teams/${teamId}/overview`)
       .set("authorization", authorization)
       .expect(200);
     expect(overview.body).toMatchObject({ resources: 1, checks: 1, passing: 1, uptime24h: 100 });
@@ -841,14 +841,14 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     await submitResult("down");
 
     const downOverview = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/analytics/overview`)
+      .get(`/api/v1/teams/${teamId}/overview`)
       .set("authorization", authorization)
       .expect(200);
     expect(downOverview.body).toMatchObject({ down: 1, openIncidents: 1 });
 
     await submitResult("up");
     const recoveredOverview = await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/analytics/overview`)
+      .get(`/api/v1/teams/${teamId}/overview`)
       .set("authorization", authorization)
       .expect(200);
     expect(recoveredOverview.body).toMatchObject({ passing: 1, openIncidents: 0 });
@@ -1654,7 +1654,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
 
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/analytics/report`)
+      .get(`/api/v1/teams/${teamId}/availability-report`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => {
@@ -2323,7 +2323,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expect(body.components[0].uptime30d).toBeCloseTo(66.67, 1);
       });
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/analytics/report?resourceId=${resource.body.id}`)
+      .get(`/api/v1/teams/${teamId}/availability-report?resourceId=${resource.body.id}`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => {
@@ -2346,7 +2346,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expect(body.availabilityPercent).toBeCloseTo(66.67, 1);
       });
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/analytics/overview`)
+      .get(`/api/v1/teams/${teamId}/overview`)
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) => expect(body).toMatchObject({ heartbeats: 1, passing: 1, down: 0 }));
@@ -2501,7 +2501,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     const readOnlyAuthorization = `Bearer ${readOnly.body.token}`;
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/audit`)
+      .get(`/api/teams/${teamId}/logs/searches`)
       .set("authorization", readOnlyAuthorization)
       .expect(200);
     await request(app.getHttpServer())
@@ -2539,7 +2539,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ currentPassword: "SecurePassword123", newPassword: "AnotherSecurePassword456" })
       .expect(204);
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/audit`)
+      .get(`/api/teams/${teamId}/logs/searches`)
       .set("authorization", readOnlyAuthorization)
       .expect(401);
   });
@@ -2800,6 +2800,23 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ title: "Platform operations" })
       .expect(200)
       .expect(({ body }) => expect(body.title).toBe("Platform operations"));
+    await request(app.getHttpServer())
+      .get(`/api/v1/teams/${teamId}/audit-events?action=team.updated&limit=1`)
+      .set("authorization", authorization)
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toEqual({
+          items: [
+            expect.objectContaining({
+              action: "team.updated",
+              subjectType: "team",
+              subjectId: teamId,
+              actorName: "Team owner",
+            }),
+          ],
+          nextCursor: null,
+        })
+      );
 
     const logoInput = await sharp({
       create: {

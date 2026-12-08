@@ -33,6 +33,13 @@ export type TeamInvitation =
   operations["list_team_invitations"]["responses"][200]["content"]["application/json"]["items"][number];
 export type CreatedTeamInvitation =
   operations["create_team_invitation"]["responses"][201]["content"]["application/json"];
+export type TeamOverview =
+  operations["get_team_overview"]["responses"][200]["content"]["application/json"];
+export type AvailabilityReport =
+  operations["get_availability_report"]["responses"][200]["content"]["application/json"];
+export type AuditEvent =
+  operations["list_audit_events"]["responses"][200]["content"]["application/json"]["items"][number];
+export type ExportDatasetId = operations["download_export"]["parameters"]["path"]["dataset"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 

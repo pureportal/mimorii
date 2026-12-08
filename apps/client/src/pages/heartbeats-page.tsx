@@ -20,6 +20,7 @@ import { useAuth } from "../lib/auth";
 import { formatCount } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { useResources, resourcesKey } from "../api/resources";
+import { overviewKey } from "../api/reports";
 
 interface HeartbeatConfirmation {
   action: "rotate" | "delete";
@@ -48,7 +49,7 @@ export function HeartbeatsPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: heartbeatsKey }),
       queryClient.invalidateQueries({ queryKey: resourcesKey }),
-      queryClient.invalidateQueries({ queryKey: ["overview", teamId] }),
+      queryClient.invalidateQueries({ queryKey: [...overviewKey, teamId] }),
     ]);
   };
   const rotate = useMutation({

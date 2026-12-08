@@ -1,5 +1,4 @@
-import type { OverviewAnalytics, TeamSummary } from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
+import type { TeamSummary } from "@mimorii/contracts";
 import {
   Activity,
   BarChart3,
@@ -30,7 +29,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
-import { api } from "../lib/api";
+import { useTeamOverview } from "../api/reports";
 import { useAuth } from "../lib/auth";
 import {
   appRoutes,
@@ -87,12 +86,7 @@ export function ProtectedLayout() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const navigationRef = useRef<HTMLElement>(null);
-  const overview = useQuery({
-    queryKey: ["overview", activeTeam?.id],
-    queryFn: () => api<OverviewAnalytics>(`/teams/${activeTeam!.id}/analytics/overview`),
-    enabled: Boolean(activeTeam),
-    refetchInterval: 60_000,
-  });
+  const overview = useTeamOverview(activeTeam?.id, { refetchInterval: 60_000 });
   useEffect(() => {
     const openSearch = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;

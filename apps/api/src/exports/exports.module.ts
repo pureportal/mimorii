@@ -10,7 +10,6 @@ import {
 } from "./datasets/monitoring-exports.js";
 import type { ExportDataset } from "./export-dataset.js";
 import { CsvExportFormat, JsonExportFormat, NdjsonExportFormat } from "./export-formats.js";
-import { ExportsController } from "./exports.controller.js";
 import { EXPORT_DATASETS, EXPORT_FORMATS, ExportsService } from "./exports.service.js";
 
 const datasets = [
@@ -24,7 +23,6 @@ const datasets = [
 
 @Module({
   imports: [AuthModule, TeamsModule],
-  controllers: [ExportsController],
   providers: [
     ...datasets,
     {
@@ -38,5 +36,6 @@ const datasets = [
     },
     ExportsService,
   ],
+  exports: [ExportsService],
 })
 export class ExportsModule {}

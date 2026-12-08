@@ -1,4 +1,5 @@
-import type { OverviewAnalytics, TrafficSiteSummary } from "@mimorii/contracts";
+import type { TrafficSiteSummary } from "@mimorii/contracts";
+import type { TeamOverview } from "../api/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +19,7 @@ vi.mock("../lib/api", async () => ({
       return { items: [], nextCursor: null };
     }
     if (path === resourcesPath) return { items: [resource], nextCursor: null };
+    if (path === "/teams/team-1/overview") return analytics;
     throw new Error(`Unexpected API request: ${path}`);
   }),
 }));
@@ -39,7 +41,7 @@ const resource = testResource("resource-1", "Disk host", {
   imageUpdatedAt: null,
 });
 
-const analytics: OverviewAnalytics = {
+const analytics: TeamOverview = {
   resources: 1,
   checks: 1,
   heartbeats: 0,
@@ -77,7 +79,6 @@ describe("OverviewPage", () => {
     apiMock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1", name: "Team" } });
     apiMock.mockImplementation((path: string) => {
-      if (path === "/teams/team-1/analytics/overview") return Promise.resolve(analytics);
       if (path === "/teams/team-1/traffic/sites") return Promise.resolve([site]);
       return Promise.reject(new Error(`Unexpected API request: ${path}`));
     });

@@ -130,17 +130,18 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     expect((await bulk("run", ids)).body).toEqual({ affected: 2 });
 
     const catalog = await request(server)
-      .get(`/api/teams/${teamId}/exports`)
+      .get(`/api/v1/teams/${teamId}/exports`)
       .set("authorization", authorization)
       .expect(200);
-    expect(catalog.body.map((dataset: { id: string }) => dataset.id)).toEqual(
-      expect.arrayContaining(["resources", "checks", "check-results", "incidents", "audit-log"])
+    expect(catalog.body.items.map((dataset: { id: string }) => dataset.id)).toEqual(
+      expect.arrayContaining(["resources", "checks", "check_results", "incidents", "audit_log"])
     );
     const csv = await request(server)
-      .get(`/api/teams/${teamId}/exports/checks?format=csv&resourceId=${resource.body.id}`)
+      .get(`/api/v1/teams/${teamId}/exports/checks?format=csv&resourceId=${resource.body.id}`)
       .set("authorization", authorization)
       .expect(200);
     expect(csv.headers["content-type"]).toContain("text/csv");
+    expect(csv.headers["content-disposition"]).toMatch(/^attachment; filename="mimorii-checks-/);
     expect(csv.text.trim().split("\r\n")).toHaveLength(5);
 
     expect((await bulk("delete", [smtp.body.id, domain.body.id])).body).toEqual({ affected: 2 });
