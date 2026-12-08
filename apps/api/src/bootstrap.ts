@@ -148,6 +148,9 @@ function configureClientApplication(app: INestApplication): void {
         if (filePath.endsWith(".html")) {
           response.setHeader("Content-Security-Policy", clientContentSecurityPolicy);
         }
+        if (filePath.endsWith(".md")) {
+          response.setHeader("Content-Type", "text/plain; charset=utf-8");
+        }
       },
     })
   );

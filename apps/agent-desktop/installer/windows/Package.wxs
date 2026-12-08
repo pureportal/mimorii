@@ -88,6 +88,17 @@
                         On="uninstall" />
         </Component>
 
+<?ifdef ThirdPartyNotices?>
+        <Component Id="ThirdPartyNoticesComponent"
+                   Guid="454c14aa-f63c-45a4-ba7c-bee34a7d39f4"
+                   Bitness="always64">
+          <File Id="ThirdPartyNotices"
+                Source="$(var.ThirdPartyNotices)"
+                Name="THIRD_PARTY_NOTICES.md"
+                KeyPath="yes" />
+        </Component>
+<?endif?>
+
         <Component Id="PathComponent"
                    Guid="cbda5ad6-59ec-4585-ab36-7cfa51de722c"
                    Bitness="always64">
@@ -162,6 +173,9 @@
       <ComponentRef Id="AgentUiComponent" />
       <ComponentRef Id="PathComponent" />
       <ComponentRef Id="AgentDataComponent" />
+<?ifdef ThirdPartyNotices?>
+      <ComponentRef Id="ThirdPartyNoticesComponent" />
+<?endif?>
     </Feature>
   </Package>
 </Wix>

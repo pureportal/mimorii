@@ -25,6 +25,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: runtime
       args:
         VITE_MIMORII_TRAFFIC_SITE: ${VITE_MIMORII_TRAFFIC_SITE:-}
       secrets:

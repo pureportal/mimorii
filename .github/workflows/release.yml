@@ -74,10 +74,69 @@ jobs:
     with:
       delivery_gate: true
 
+  notices:
+    name: Third-party notices
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: app
+
+      - name: Checkout PurePortal kit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: pureportal/pureportal-kit
+          token: ${{ secrets.PUREPORTAL_KIT_TOKEN }}
+          path: pureportal-kit
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install cargo-about
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6
+        with:
+          tool: cargo-about
+
+      - name: Install dependencies
+        working-directory: app
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Generate third-party notices
+        working-directory: app
+        run: pnpm run licenses:notices
+
+      - name: Upload third-party notices
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: third-party-notices
+          path: app/THIRD_PARTY_NOTICES.md
+          if-no-files-found: error
+          retention-days: 7
+
   android:
     name: Android agent and client
     if: needs.metadata.outputs.release == 'true'
-    needs: metadata
+    needs:
+      - metadata
+      - notices
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -227,6 +286,11 @@ jobs:
       - name: Initialize Android project
         run: pnpm tauri:android:init
 
+      - name: Download third-party notices
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: third-party-notices
+
       - name: Build and sign Android client
         id: android_client
         env:
@@ -304,7 +368,9 @@ jobs:
   linux:
     name: Linux x64 agent for Ubuntu and Debian
     if: needs.metadata.outputs.release == 'true'
-    needs: metadata
+    needs:
+      - metadata
+      - notices
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     permissions:
@@ -359,6 +425,11 @@ jobs:
             exit 1
           fi
 
+      - name: Download third-party notices
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: third-party-notices
+
       - name: Package Linux agent
         id: agent_artifacts
         run: |
@@ -369,6 +440,7 @@ jobs:
           install -m 0755 \
             apps/agent-desktop/target/x86_64-unknown-linux-musl/release/mimorii-agent-desktop \
             "$package_directory/mimorii-agent-desktop"
+          install -m 0644 THIRD_PARTY_NOTICES.md "$package_directory/THIRD_PARTY_NOTICES.md"
           tar \
             --create \
             --file=- \
@@ -379,6 +451,7 @@ jobs:
             --owner=0 \
             --sort=name \
             --directory="$package_directory" \
+            THIRD_PARTY_NOTICES.md \
             mimorii-agent-desktop | gzip -9n > "$output_directory/$artifact"
           echo "artifact_path=$output_directory/$artifact" >> "$GITHUB_OUTPUT"
 
@@ -404,7 +477,9 @@ jobs:
   windows:
     name: Windows x64 agent
     if: needs.metadata.outputs.release == 'true'
-    needs: metadata
+    needs:
+      - metadata
+      - notices
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -469,6 +544,11 @@ jobs:
             throw "Unexpected Windows agent UI version: $uiVersion"
           }
 
+      - name: Download third-party notices
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: third-party-notices
+
       - name: Build Windows installer
         id: windows_agent_artifacts
         shell: pwsh
@@ -514,6 +594,7 @@ jobs:
         always() &&
         needs.metadata.result == 'success' &&
         needs.validation.result == 'success' &&
+        needs.notices.result == 'success' &&
         (
           needs.metadata.outputs.release != 'true' ||
           (
@@ -526,6 +607,7 @@ jobs:
     needs:
       - metadata
       - validation
+      - notices
       - android
       - linux
       - windows
@@ -557,6 +639,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Download third-party notices
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: third-party-notices
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8
@@ -596,6 +683,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
+          build-contexts: notices=.
           platforms: linux/amd64,linux/arm64
           pull: true
           push: true

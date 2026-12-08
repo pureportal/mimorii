@@ -41,6 +41,10 @@ const resourcesPath = join(androidDirectory, "app/src/main/res/xml");
 const manifest = readFileSync(manifestPath, "utf8");
 const build = readFileSync(buildPath, "utf8");
 const appBuild = readFileSync(appBuildPath, "utf8");
+const legalAssetsBuild = readFileSync(
+  join(repoRoot, "scripts/android/legal-assets.gradle.kts"),
+  "utf8"
+);
 const strings = readFileSync(stringsPath, "utf8");
 const configuredMainActivity = `package ${product.applicationId}
 
@@ -99,8 +103,12 @@ const pureportalRepository = `maven {
         }`;
 const configuredBuild = build
   .replace(
-    /classpath\("org\.jetbrains\.kotlin:kotlin-gradle-plugin:[^"]+"\)/,
-    'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")'
+    /classpath\("org\.jetbrains\.kotlin:kotlin-gradle-plugin:[^"]+"\)(?![\s\S]*gradle-license-report)/,
+    'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")\n        classpath("com.github.jk1:gradle-license-report:3.1.6")'
+  )
+  .replace(
+    /(buildscript \{\s*repositories \{\s*google\(\)\s*mavenCentral\(\))(?![\s\S]*includeGroup\("com\.github\.jk1"\))/,
+    '$1\n        gradlePluginPortal { content { includeGroup("com.github.jk1") } }'
   )
   .replace(
     /(allprojects \{\s*repositories \{\s*google\(\)\s*mavenCentral\(\))(?![\s\S]*pureportal-kit)/,
@@ -116,7 +124,8 @@ const configuredAppBuild = appBuild
     /isMinifyEnabled = true\r?\n(?!\s*isShrinkResources = true)/,
     "isMinifyEnabled = true\n            isShrinkResources = true\n"
   )
-  .replace(/applicationId = "[^"]+"/, `applicationId = "${product.applicationId}"`);
+  .replace(/applicationId = "[^"]+"/, `applicationId = "${product.applicationId}"`)
+  .concat(appBuild.includes("prepareLegalAssets") ? "" : legalAssetsBuild);
 let configuredStrings = strings
   .replace(
     /<string name="app_name">[\s\S]*?<\/string>/,
@@ -135,6 +144,12 @@ if (/leanback/i.test(configuredManifest)) {
 }
 if (!configuredBuild.includes("kotlin-gradle-plugin:2.1.20")) {
   throw new Error("Generated Android project does not use Kotlin 2.1.20");
+}
+if (!configuredBuild.includes("com.github.jk1:gradle-license-report:3.1.6")) {
+  throw new Error("Generated Android project does not include the licence report plugin");
+}
+if (!configuredAppBuild.includes("prepareLegalAssets")) {
+  throw new Error("Generated Android project does not package the third-party notices");
 }
 if (!configuredAppBuild.includes("androidx.activity:activity-ktx:1.12.4")) {
   throw new Error("Generated Android project does not use AndroidX Activity 1.12.4");

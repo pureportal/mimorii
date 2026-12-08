@@ -66,6 +66,9 @@ function main() {
       resolve(root, "apps/agent-desktop-ui/target/release/mimorii-agent-desktop-ui.exe")
   );
   const output = resolve(option("--output") ?? resolve(root, "dist/release/windows-installer"));
+  const notices = process.argv.includes("--without-notices")
+    ? undefined
+    : resolve(option("--notices") ?? resolve(root, "THIRD_PARTY_NOTICES.md"));
 
   if (!process.argv.includes("--skip-agent-build")) {
     run("cargo", ["build", "--locked", "--release", "--manifest-path", manifest]);
@@ -74,6 +77,11 @@ function main() {
   if (!existsSync(executable)) throw new Error(`Agent executable does not exist: ${executable}`);
   if (!existsSync(uiExecutable)) {
     throw new Error(`Agent UI executable does not exist: ${uiExecutable}`);
+  }
+  if (notices && !existsSync(notices)) {
+    throw new Error(
+      `Third-party notices do not exist: ${notices}. Run pnpm licenses:notices first.`
+    );
   }
 
   run("dotnet", [
@@ -88,6 +96,7 @@ function main() {
     `-p:ProductCode=${productCode(version)}`,
     `-p:AgentExecutable=${executable}`,
     `-p:AgentUiExecutable=${uiExecutable}`,
+    ...(notices ? [`-p:ThirdPartyNotices=${notices}`] : []),
   ]);
   const installer = resolve(output, "mimorii-agent-windows-x64.msi");
   if (!existsSync(installer)) throw new Error(`Installer was not produced: ${installer}`);

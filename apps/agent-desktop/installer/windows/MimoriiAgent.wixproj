@@ -6,6 +6,7 @@
     <AgentExecutable Condition="'$(AgentExecutable)' == ''">$(MSBuildThisFileDirectory)..\..\target\release\mimorii-agent-desktop.exe</AgentExecutable>
     <AgentUiExecutable Condition="'$(AgentUiExecutable)' == ''">$(MSBuildThisFileDirectory)..\..\..\agent-desktop-ui\target\release\mimorii-agent-desktop-ui.exe</AgentUiExecutable>
     <DefineConstants>ProductVersion=$(ProductVersion);ProductCode=$(ProductCode);AgentExecutable=$(AgentExecutable);AgentUiExecutable=$(AgentUiExecutable)</DefineConstants>
+    <DefineConstants Condition="'$(ThirdPartyNotices)' != ''">$(DefineConstants);ThirdPartyNotices=$(ThirdPartyNotices)</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.Util.wixext" Version="6.0.2" />
@@ -15,5 +16,6 @@
     <Error Condition="'$(ProductCode)' == ''" Text="ProductCode is required." />
     <Error Condition="!Exists('$(AgentExecutable)')" Text="AgentExecutable does not exist." />
     <Error Condition="!Exists('$(AgentUiExecutable)')" Text="AgentUiExecutable does not exist." />
+    <Error Condition="'$(ThirdPartyNotices)' != '' And !Exists('$(ThirdPartyNotices)')" Text="ThirdPartyNotices does not exist." />
   </Target>
 </Project>

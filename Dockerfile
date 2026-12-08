@@ -48,3 +48,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "--eval", "fetch('http://127.0.0.1:4310/api/health').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))"]
 USER node
 CMD ["node", "dist/main.js"]
+
+FROM runtime AS release
+COPY --chown=node:node THIRD_PARTY_NOTICES.md ./client/THIRD_PARTY_NOTICES.md

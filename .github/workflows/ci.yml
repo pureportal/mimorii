@@ -164,9 +164,9 @@ jobs:
       - name: Build installer lifecycle packages
         shell: pwsh
         run: |
-          node scripts/build-windows-agent-installer.mjs --skip-agent-build --version 1.0.0 --output dist/test/windows-base
-          node scripts/build-windows-agent-installer.mjs --skip-agent-build --output dist/test/windows-upgrade
-          node scripts/build-windows-agent-installer.mjs --skip-agent-build --output dist/test/windows-reinstall
+          node scripts/build-windows-agent-installer.mjs --skip-agent-build --without-notices --version 1.0.0 --output dist/test/windows-base
+          node scripts/build-windows-agent-installer.mjs --skip-agent-build --without-notices --output dist/test/windows-upgrade
+          node scripts/build-windows-agent-installer.mjs --skip-agent-build --without-notices --output dist/test/windows-reinstall
 
       - name: Test installer lifecycle
         shell: pwsh
@@ -205,6 +205,7 @@ jobs:
         with:
           context: ./apps/agent-desktop
           file: ./apps/agent-desktop/Dockerfile
+          target: runtime
           load: true
           platforms: linux/amd64
           pull: true
@@ -248,6 +249,7 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
+          target: runtime
           load: true
           platforms: linux/amd64
           pull: true

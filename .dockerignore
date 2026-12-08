@@ -8,6 +8,7 @@
 .env*
 secrets/
 *.md
+!THIRD_PARTY_NOTICES.md
 *.code-workspace
 *.db
 *.db-shm

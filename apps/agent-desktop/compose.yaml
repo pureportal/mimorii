@@ -5,6 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: runtime
     environment:
       MIMORII_AGENT_SERVER: ${MIMORII_AGENT_SERVER:?Set MIMORII_AGENT_SERVER}
       MIMORII_AGENT_KEY: ${MIMORII_AGENT_KEY:?Set MIMORII_AGENT_KEY}

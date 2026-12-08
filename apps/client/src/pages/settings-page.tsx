@@ -67,6 +67,8 @@ export function SettingsPage() {
 
   const docsUrl = new URL(getServerUrl());
   docsUrl.pathname = "/docs";
+  const noticesUrl = new URL(getServerUrl());
+  noticesUrl.pathname = "/THIRD_PARTY_NOTICES.md";
 
   return (
     <div data-guide-page="account-settings" className="grid gap-6 xl:grid-cols-2">
@@ -208,6 +210,9 @@ export function SettingsPage() {
               <Link to="/privacy">Privacy</Link>
               <Link to="/terms">Terms</Link>
               <Link to="/imprint">Imprint</Link>
+              <a href={noticesUrl.toString()} target="_blank" rel="noreferrer">
+                Third-party notices
+              </a>
             </nav>
             <PrivacySettingsButton variant="outline" className="justify-self-start">
               Privacy settings
