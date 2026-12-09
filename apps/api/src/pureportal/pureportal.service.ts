@@ -1,4 +1,4 @@
-import { Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { createApiHandler, type ApiHandler } from "@pureportal/api";
 import { createPgIdempotencyStore } from "@pureportal/api/pg";
 import {
@@ -13,6 +13,7 @@ import { jwtSecret } from "../auth/jwt-secret.js";
 import { SessionService } from "../auth/session.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
 import { mimoriiDocument, TITLE } from "../contract/index.js";
+import { DatabaseService } from "../database/database.service.js";
 import { SLUG } from "../contract/shared.js";
 import { applicationVersion } from "../version.js";
 import { AccountRouter } from "../auth/account.router.js";
@@ -38,6 +39,7 @@ import { TeamsRouter } from "../teams/teams.router.js";
 import { TrafficRouter } from "../traffic/traffic.router.js";
 import { mimoriiEvents } from "../webhooks/events.js";
 import { KitService } from "./kit.service.js";
+import { mimoriiPrompts } from "./prompts.js";
 import { showTeamHealth, teamHealthView } from "./team-health.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
@@ -104,6 +106,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
 
   constructor(
     private readonly kit: KitService,
+    @Inject(DatabaseService) private readonly database: DatabaseService,
     private readonly sessions: SessionService,
     private readonly incidents: IncidentsRouter,
     private readonly maintenance: MaintenanceRouter,
@@ -186,6 +189,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
       tools: [showTeamHealth],
       views: [teamHealthView],
       resources: RESOURCES,
+      prompts: mimoriiPrompts(this.database),
       allowedHostnames: allowedHostnames(),
     });
   }
