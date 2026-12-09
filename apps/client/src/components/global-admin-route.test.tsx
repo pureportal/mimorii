@@ -15,10 +15,6 @@ function renderRoute(isGlobalAdmin: boolean | null) {
       isGlobalAdmin === null
         ? null
         : {
-            accessToken: "session-token",
-            expiresAt: new Date(Date.now() + 60_000).toISOString(),
-            refreshToken: "refresh-token",
-            refreshExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
             user: {
               id: "user-id",
               email: "user@example.com",
@@ -32,9 +28,6 @@ function renderRoute(isGlobalAdmin: boolean | null) {
     profileReady: true,
     activeTeam: null,
     setActiveTeamId: vi.fn(),
-    login: vi.fn(),
-    register: vi.fn(),
-    completeSignIn: vi.fn(),
     refreshIdentity: vi.fn(),
     acknowledgeTour: vi.fn(),
     logout: vi.fn(),

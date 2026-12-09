@@ -1,4 +1,3 @@
-import { hashPassword } from "../../common/crypto.js";
 import type { DatabaseService } from "../database.service.js";
 import type { SeedContext } from "./context.js";
 import { seedIdentity } from "./identity.js";
@@ -14,7 +13,6 @@ export async function seedDevelopmentData(
     userId: string;
     teamId: string;
     agentId: string;
-    password: string;
   }
 ): Promise<void> {
   const team = await database.get<{ id: string }>(
@@ -28,7 +26,6 @@ export async function seedDevelopmentData(
     teamId: input.teamId,
     teamKey: team.id,
     agentId: input.agentId,
-    passwordHash: await hashPassword(input.password),
     now: new Date(),
   };
   await database.transaction(async () => {

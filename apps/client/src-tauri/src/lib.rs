@@ -5,6 +5,8 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(feature = "client-app")]
     let builder = builder.plugin(tauri_plugin_push::init());
+    #[cfg(feature = "client-app")]
+    let builder = builder.plugin(tauri_plugin_native_sign_in::init());
     #[cfg(all(feature = "client-app", target_os = "android"))]
     let builder = builder.plugin(tauri_plugin_pureportal_play_billing::init_for_server(
         pureportal_billing::catalog::app("mimorii").expect("Mimorii is in the billing catalogue"),

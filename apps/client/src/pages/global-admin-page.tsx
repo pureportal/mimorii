@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PlatformStatistics } from "../api/client";
 import { AdminAudit } from "../components/admin/admin-audit";
 import { AdminSettings } from "../components/admin/admin-settings";
+import { SignInProviderCard } from "../components/admin/sign-in-provider-card";
 import { AdminTeams } from "../components/admin/admin-teams";
 import { AdminUsers } from "../components/admin/admin-users";
 import { ErrorState, LoadingState } from "../components/page-state";
@@ -43,7 +44,12 @@ export function GlobalAdminPage({ section }: { section: PlatformSection }) {
         ) : null}
         {section === "users" ? <AdminUsers /> : null}
         {section === "teams" ? <AdminTeams /> : null}
-        {section === "settings" ? <AdminSettings /> : null}
+        {section === "settings" ? (
+          <div className="space-y-6">
+            <AdminSettings />
+            <SignInProviderCard />
+          </div>
+        ) : null}
         {section === "audit" ? <AdminAudit /> : null}
       </div>
     </div>

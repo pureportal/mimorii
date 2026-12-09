@@ -17,6 +17,7 @@ tauri-build = { version = "2.5", features = [] }
 [features]
 client-app = [
   "dep:tauri-plugin-push",
+  "dep:tauri-plugin-native-sign-in",
   "dep:pureportal-billing",
   "dep:tauri-plugin-pureportal-play-billing",
 ]
@@ -27,6 +28,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2.13", features = [] }
 tauri-plugin-agent-mobile = { path = "../../agent-mobile", optional = true }
+tauri-plugin-native-sign-in = { path = "plugins/native-sign-in", optional = true }
 tauri-plugin-push = { path = "plugins/push", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]

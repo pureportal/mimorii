@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { ConnectedApp, CreatedAccessToken } from "../api/client";
 import { api, jsonBody } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import {
   connectedAppsQueryKey,
   revokeConnectedApp,
@@ -11,6 +12,7 @@ import {
   useConnectedApps,
 } from "../lib/connections";
 import { formatRelative } from "../lib/format";
+import { useStepUpGuard } from "../lib/use-step-up-guard";
 import { OneTimeSecretDialog } from "./one-time-secret-dialog";
 import { ErrorState, LoadingState } from "./page-state";
 import { Button } from "./ui/button";
@@ -121,6 +123,8 @@ export function AccessTokensCard() {
 }
 
 function AccessTokenForm({ onCreated }: { onCreated: (token: CreatedAccessToken) => void }) {
+  const { session } = useAuth();
+  const { guarded, dialog } = useStepUpGuard(session?.user.email);
   const [write, setWrite] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -130,14 +134,16 @@ function AccessTokenForm({ onCreated }: { onCreated: (token: CreatedAccessToken)
     setPending(true);
     try {
       onCreated(
-        await api<CreatedAccessToken>("/v1/access-tokens", {
-          method: "POST",
-          ...jsonBody({
-            name: form.get("name"),
-            scopes: write ? ["mcp:read", "mcp:write"] : ["mcp:read"],
-            expiresAt: new Date(Date.now() + Number(form.get("expiresInDays")) * DAY_MS),
-          }),
-        })
+        await guarded(() =>
+          api<CreatedAccessToken>("/v1/access-tokens", {
+            method: "POST",
+            ...jsonBody({
+              name: form.get("name"),
+              scopes: write ? ["mcp:read", "mcp:write"] : ["mcp:read"],
+              expiresAt: new Date(Date.now() + Number(form.get("expiresInDays")) * DAY_MS),
+            }),
+          })
+        )
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Token could not be created");
@@ -147,26 +153,29 @@ function AccessTokenForm({ onCreated }: { onCreated: (token: CreatedAccessToken)
   }
 
   return (
-    <form className="grid gap-4" onSubmit={create}>
-      <Field>
-        <FieldLabel htmlFor="access-token-name">Name</FieldLabel>
-        <Input id="access-token-name" name="name" required maxLength={100} />
-      </Field>
-      <label className="flex items-center justify-between gap-3 text-sm font-medium">
-        Write access
-        <Switch checked={write} onCheckedChange={setWrite} />
-      </label>
-      <Field>
-        <FieldLabel htmlFor="access-token-expiry">Expires</FieldLabel>
-        <Select id="access-token-expiry" name="expiresInDays" defaultValue="90">
-          <option value="30">30 days</option>
-          <option value="90">90 days</option>
-          <option value="365">1 year</option>
-        </Select>
-      </Field>
-      <Button type="submit" disabled={pending}>
-        <KeyRound /> Create token
-      </Button>
-    </form>
+    <>
+      <form className="grid gap-4" onSubmit={create}>
+        <Field>
+          <FieldLabel htmlFor="access-token-name">Name</FieldLabel>
+          <Input id="access-token-name" name="name" required maxLength={100} />
+        </Field>
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          Write access
+          <Switch checked={write} onCheckedChange={setWrite} />
+        </label>
+        <Field>
+          <FieldLabel htmlFor="access-token-expiry">Expires</FieldLabel>
+          <Select id="access-token-expiry" name="expiresInDays" defaultValue="90">
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+            <option value="365">1 year</option>
+          </Select>
+        </Field>
+        <Button type="submit" disabled={pending}>
+          <KeyRound /> Create token
+        </Button>
+      </form>
+      {dialog}
+    </>
   );
 }

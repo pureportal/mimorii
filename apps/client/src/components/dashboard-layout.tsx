@@ -53,6 +53,7 @@ import { CommandPalette } from "./command-palette";
 import { CreateMenu } from "./create-menu";
 import { DeviceNotificationPrompt } from "./device-notification-prompt";
 import { ProductGuide } from "./guide/product-guide";
+import { LoadingState } from "./page-state";
 import { TeamPicker } from "./team-picker";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogHeader } from "./ui/dialog";
@@ -101,8 +102,15 @@ export function ProtectedLayout() {
       ?.querySelector('[aria-current="page"]')
       ?.scrollIntoView({ block: "nearest" });
   }, [location.pathname]);
-  if (!session)
-    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
+  if (!session) {
+    if (!profileReady) return <LoadingState />;
+    return (
+      <Navigate
+        to={`/sign-in?returnTo=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+      />
+    );
+  }
   if (!activeTeam) {
     const platformAdministration =
       location.pathname.startsWith(appRoutes.platform) && session.user.isGlobalAdmin;

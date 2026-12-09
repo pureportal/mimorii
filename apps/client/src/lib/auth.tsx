@@ -1,140 +1,81 @@
-import type { AuthSession, SignInChallenge, Team, User } from "../api/client";
+import type { Identity, Team, User } from "../api/client";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { api, jsonBody, revokeAuthSession } from "./api";
-import {
-  getAuthSession,
-  loadAuthSession,
-  storeAuthSession,
-  subscribeAuthSession,
-} from "./auth-session";
+import { api, ApiError, getServerUrl, jsonBody } from "./api";
+import { authClient } from "./auth-client";
+import { signOutNative } from "./native-sign-in";
 import { revokePushOnLogout } from "./push-notifications";
-import { trackEvent } from "./analytics";
+import { applicationRuntime } from "./runtime";
 
 const TEAM_KEY = "mimorii.team";
 
 interface AuthContextValue {
-  session: AuthSession | null;
+  session: Identity | null;
   profileReady: boolean;
   activeTeam: Team | null;
   setActiveTeamId: (id: string) => void;
-  login: (email: string, password: string) => Promise<SignInChallenge>;
-  register: (
-    name: string,
-    email: string,
-    password: string,
-    acceptedTerms: boolean
-  ) => Promise<SignInChallenge>;
-  completeSignIn: (session: AuthSession) => void;
   refreshIdentity: () => Promise<void>;
   acknowledgeTour: (tourId: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<AuthSession | null>(loadAuthSession);
-  const sessionRef = useRef(session);
-  const [profileStatus, setProfileStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [activeTeamId, setActiveTeamIdState] = useState(() => localStorage.getItem(TEAM_KEY));
-
-  const storeSession = useCallback((next: AuthSession | null) => {
-    sessionRef.current = next;
-    setSession(next);
-    storeAuthSession(next);
-  }, []);
-
-  useEffect(
-    () =>
-      subscribeAuthSession((next) => {
-        sessionRef.current = next;
-        setSession(next);
-      }),
-    []
-  );
-
-  const completeSignIn = useCallback(
-    (next: AuthSession) => {
-      storeSession(next);
-      setProfileStatus("ready");
-      const teamId = next.teams[0]?.id ?? null;
-      if (teamId) {
-        localStorage.setItem(TEAM_KEY, teamId);
-        setActiveTeamIdState(teamId);
-      }
-      trackEvent("Signed in");
-    },
-    [storeSession]
-  );
-
-  const logout = useCallback(() => {
-    const refreshToken = sessionRef.current?.refreshToken;
-    revokePushOnLogout();
-    if (refreshToken) void revokeAuthSession(refreshToken).catch(() => undefined);
-    storeSession(null);
-    setProfileStatus("ready");
-    localStorage.removeItem(TEAM_KEY);
-    setActiveTeamIdState(null);
-  }, [storeSession]);
+  const [session, setSession] = useState<Identity | null>(null);
+  const [profileReady, setProfileReady] = useState(false);
+  const [activeTeamId, setActiveTeamId] = useState(() => localStorage.getItem(TEAM_KEY));
 
   const refreshIdentity = useCallback(async () => {
-    const requestedSession = getAuthSession();
-    if (!requestedSession) {
-      setProfileStatus("ready");
-      return;
+    try {
+      const identity = await api<Identity>("/v1/me");
+      setSession(identity);
+      setActiveTeamId((current) =>
+        identity.teams.some((team) => team.id === current)
+          ? current
+          : (identity.teams[0]?.id ?? null)
+      );
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) throw error;
+      setSession(null);
+    } finally {
+      setProfileReady(true);
     }
-    const identity = await api<{ user: User; teams: Team[] }>("/v1/me");
-    const currentSession = getAuthSession();
-    if (!currentSession || currentSession.user.id !== requestedSession.user.id) return;
-    const next = { ...currentSession, ...identity };
-    storeSession(next);
-    setProfileStatus("ready");
-    if (!identity.teams.some((team) => team.id === activeTeamId)) {
-      const first = identity.teams[0]?.id ?? null;
-      if (first) localStorage.setItem(TEAM_KEY, first);
-      setActiveTeamIdState(first);
-    }
-  }, [activeTeamId, storeSession]);
+  }, []);
 
-  const acknowledgeTour = useCallback(
-    async (tourId: string) => {
-      if (!getAuthSession()) return;
-      const user = await api<User>("/v1/tour-acknowledgements", {
-        method: "POST",
-        ...jsonBody({ tourId }),
-      });
-      const activeSession = getAuthSession();
-      if (!activeSession || activeSession.user.id !== user.id) return;
-      storeSession({ ...activeSession, user });
-      setProfileStatus("ready");
-    },
-    [storeSession]
-  );
-
-  const sessionUserId = session?.user.id;
   useEffect(() => {
-    if (!sessionUserId) {
-      setProfileStatus("ready");
-      return undefined;
-    }
-    if (profileStatus !== "loading") return undefined;
-    let active = true;
-    void refreshIdentity().catch(() => {
-      if (active) setProfileStatus("error");
+    void refreshIdentity().catch(() => undefined);
+  }, [refreshIdentity]);
+
+  useEffect(() => {
+    if (activeTeamId) localStorage.setItem(TEAM_KEY, activeTeamId);
+    else localStorage.removeItem(TEAM_KEY);
+  }, [activeTeamId]);
+
+  const acknowledgeTour = useCallback(async (tourId: string) => {
+    const user = await api<User>("/v1/tour-acknowledgements", {
+      method: "POST",
+      ...jsonBody({ tourId }),
     });
-    return () => {
-      active = false;
-    };
-  }, [profileStatus, refreshIdentity, sessionUserId]);
+    setSession((current) =>
+      current && current.user.id === user.id ? { ...current, user } : current
+    );
+  }, []);
+
+  const logout = useCallback(async () => {
+    revokePushOnLogout();
+    if (applicationRuntime === "android-client") await signOutNative(getServerUrl());
+    else await authClient.signOut();
+    setSession(null);
+    setActiveTeamId(null);
+  }, []);
 
   const activeTeam =
     session?.teams.find((team) => team.id === activeTeamId) ?? session?.teams[0] ?? null;
@@ -142,28 +83,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
-      profileReady: profileStatus === "ready",
+      profileReady,
       activeTeam,
-      setActiveTeamId: (id) => {
-        localStorage.setItem(TEAM_KEY, id);
-        setActiveTeamIdState(id);
-      },
-      login: (email, password) =>
-        api<SignInChallenge>("/v1/sessions", { method: "POST", ...jsonBody({ email, password }) }),
-      register: async (name, email, password, acceptedTerms) => {
-        const challenge = await api<SignInChallenge>("/v1/users", {
-          method: "POST",
-          ...jsonBody({ name, email, password, acceptedTerms }),
-        });
-        trackEvent("Registered");
-        return challenge;
-      },
-      completeSignIn,
+      setActiveTeamId,
       refreshIdentity,
       acknowledgeTour,
       logout,
     }),
-    [acknowledgeTour, activeTeam, completeSignIn, logout, profileStatus, refreshIdentity, session]
+    [acknowledgeTour, activeTeam, logout, profileReady, refreshIdentity, session]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

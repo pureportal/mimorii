@@ -1,6 +1,5 @@
 import { WebhooksModule } from "../webhooks/webhooks.module.js";
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../auth/auth.module.js";
 import { IncidentsModule } from "../incidents/incidents.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
 import { LogAlertsService } from "./log-alerts.service.js";
@@ -21,7 +20,7 @@ import { LogQueriesRouter } from "./log-queries.router.js";
 import { LogsQueryService } from "./logs-query.service.js";
 
 @Module({
-  imports: [AuthModule, TeamsModule, IncidentsModule, WebhooksModule],
+  imports: [TeamsModule, IncidentsModule, WebhooksModule],
   controllers: [LogIngestionController],
   providers: [
     LogsAccessService,

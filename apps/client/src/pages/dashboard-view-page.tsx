@@ -46,8 +46,7 @@ export function DashboardViewPage() {
           <h1 className="font-display text-xl font-bold">Sign in to view this dashboard</h1>
           <Button asChild className="mt-5">
             <Link
-              to="/login"
-              state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+              to={`/sign-in?returnTo=${encodeURIComponent(`${location.pathname}${location.search}${location.hash}`)}`}
             >
               Sign in
             </Link>

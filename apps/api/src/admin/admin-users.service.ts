@@ -9,16 +9,16 @@ import { AuditService } from "../common/audit.service.js";
 import { isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
 import type { PlatformUser, PlatformUserStatus } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
-import { KitService } from "../pureportal/kit.service.js";
+import { IdentityService } from "../identity/identity.service.js";
 
 interface AdminUserRow {
   id: string;
-  email: string;
+  email: string | null;
   name: string;
   is_global_admin: boolean;
-  disabled_at: string | null;
+  status: "active" | "disabled" | "deleted";
   last_signed_in_at: string | null;
-  two_factor_enabled_at: string | null;
+  two_factor: boolean;
   team_count: number;
   api_token_count: number;
   created_at: string;
@@ -28,7 +28,7 @@ interface AdminUserRow {
 interface AccessRow {
   id: string;
   is_global_admin: boolean;
-  disabled_at: string | null;
+  status: "active" | "disabled" | "deleted";
 }
 
 interface AccessChange {
@@ -38,9 +38,10 @@ interface AccessChange {
   expectedDisabled: boolean;
 }
 
-const userSelect = `SELECT u.id, u.email, u.name, u.is_global_admin, u.disabled_at,
-  u.last_signed_in_at, u.created_at, u.updated_at,
-  (SELECT tf.enabled_at FROM user_two_factor tf WHERE tf.user_id = u.id) AS two_factor_enabled_at,
+const userSelect = `SELECT u.id, u.email, u.name, u.is_global_admin, u.status, u.created_at, u.updated_at,
+  (SELECT MAX(s.created_at) FROM auth_sessions s WHERE s.user_id = u.id) AS last_signed_in_at,
+  (EXISTS (SELECT 1 FROM auth_totp tf WHERE tf.user_id = u.id AND tf.confirmed_at IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM auth_passkeys pk WHERE pk.user_id = u.id)) AS two_factor,
   COUNT(DISTINCT tm.team_id) AS team_count,
   COUNT(DISTINCT at.id) AS api_token_count
   FROM users u
@@ -53,7 +54,7 @@ export class AdminUsersService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
-    private readonly kit: KitService
+    private readonly identity: IdentityService
   ) {}
 
   async list(options: {
@@ -69,8 +70,8 @@ export class AdminUsersService {
       clauses.push("(u.name ILIKE ? OR u.email ILIKE ?)");
       parameters.push(`%${search}%`, `%${search}%`);
     }
-    if (status === "enabled") clauses.push("u.disabled_at IS NULL");
-    if (status === "disabled") clauses.push("u.disabled_at IS NOT NULL");
+    if (status === "enabled") clauses.push("u.status = 'active'");
+    if (status === "disabled") clauses.push("u.status = 'disabled'");
     if (status === "administrators") clauses.push("u.is_global_admin = TRUE");
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     const total = (await this.database.get<{ count: number }>(
@@ -100,11 +101,11 @@ export class AdminUsersService {
         "mimorii:global-admin-access"
       );
       const target = await this.database.get<AccessRow>(
-        "SELECT id, is_global_admin, disabled_at FROM users WHERE id = ? FOR UPDATE",
+        "SELECT id, is_global_admin, status FROM users WHERE id = ? FOR UPDATE",
         targetId
       );
       if (!target) throw new NotFoundException("User not found");
-      const disabled = target.disabled_at !== null;
+      const disabled = target.status !== "active";
       if (
         target.is_global_admin !== input.expectedIsGlobalAdmin ||
         disabled !== input.expectedDisabled
@@ -127,14 +128,12 @@ export class AdminUsersService {
       }
       const now = new Date().toISOString();
       await this.database.run(
-        `UPDATE users SET is_global_admin = ?, disabled_at = ?,
-         token_version = token_version + 1, updated_at = ? WHERE id = ?`,
+        "UPDATE users SET is_global_admin = ?, status = ?, updated_at = ? WHERE id = ?",
         input.isGlobalAdmin,
-        input.disabled ? now : null,
+        input.disabled ? "disabled" : "active",
         now,
         target.id
       );
-      await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", target.id);
       await this.audit.record({
         userId: actorId,
         action: "global_admin.user_access_updated",
@@ -143,61 +142,26 @@ export class AdminUsersService {
         metadata: { isGlobalAdmin: input.isGlobalAdmin, disabled: input.disabled },
       });
     });
-    if (input.disabled) await this.kit.authorizationServer.revokeUser(targetId);
+    await this.identity.revokeSessions(
+      targetId,
+      input.disabled ? "account_disabled" : "role_changed"
+    );
     return this.get(targetId);
   }
 
   async revokeSessions(actorId: string, targetId: string): Promise<void> {
-    await this.database.transaction(async () => {
-      const result = await this.database.run(
-        `UPDATE users SET token_version = token_version + 1, updated_at = ? WHERE id = ?`,
-        new Date().toISOString(),
-        targetId
-      );
-      if (result.changes === 0) throw new NotFoundException("User not found");
-      await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", targetId);
-      await this.audit.record({
-        userId: actorId,
-        action: "global_admin.user_sessions_revoked",
-        subjectType: "user",
-        subjectId: targetId,
-      });
+    const target = await this.database.get<{ id: string }>(
+      "SELECT id FROM users WHERE id = ?",
+      targetId
+    );
+    if (!target) throw new NotFoundException("User not found");
+    await this.identity.revokeSessions(targetId, "administrator");
+    await this.audit.record({
+      userId: actorId,
+      action: "global_admin.user_sessions_revoked",
+      subjectType: "user",
+      subjectId: targetId,
     });
-    await this.kit.authorizationServer.revokeUser(targetId);
-  }
-
-  async resetTwoFactor(actorId: string, targetId: string): Promise<void> {
-    if (actorId === targetId) {
-      throw new ForbiddenException("Replace your own authenticator in account settings");
-    }
-    await this.database.transaction(async () => {
-      const target = await this.database.get<{ id: string }>(
-        "SELECT id FROM users WHERE id = ? FOR UPDATE",
-        targetId
-      );
-      if (!target) throw new NotFoundException("User not found");
-      const removed = await this.database.run(
-        "DELETE FROM user_two_factor WHERE user_id = ?",
-        targetId
-      );
-      if (removed.changes === 0) {
-        throw new BadRequestException("Two-factor authentication is not set up");
-      }
-      await this.database.run(
-        "UPDATE users SET token_version = token_version + 1, updated_at = ? WHERE id = ?",
-        new Date().toISOString(),
-        targetId
-      );
-      await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", targetId);
-      await this.database.run("DELETE FROM two_factor_challenges WHERE user_id = ?", targetId);
-      await this.audit.record({
-        userId: actorId,
-        action: "global_admin.user_two_factor_reset",
-        subjectType: "user",
-        subjectId: targetId,
-      });
-    });
-    await this.kit.authorizationServer.revokeUser(targetId);
   }
 
   private async get(id: string): Promise<PlatformUser> {
@@ -212,7 +176,7 @@ export class AdminUsersService {
   private async activeAdministratorCount(): Promise<number> {
     return (await this.database.get<{ count: number }>(
       `SELECT COUNT(*) AS count FROM users
-         WHERE is_global_admin = TRUE AND disabled_at IS NULL`
+         WHERE is_global_admin = TRUE AND status = 'active'`
     ))!.count;
   }
 
@@ -222,9 +186,9 @@ export class AdminUsersService {
       email: row.email,
       name: row.name,
       isGlobalAdmin: row.is_global_admin,
-      disabledAt: isoTimestampOrNull(row.disabled_at),
+      disabled: row.status !== "active",
       lastSignedInAt: isoTimestampOrNull(row.last_signed_in_at),
-      twoFactorEnabledAt: isoTimestampOrNull(row.two_factor_enabled_at),
+      twoFactor: row.two_factor,
       teamCount: row.team_count,
       apiTokenCount: row.api_token_count,
       createdAt: isoTimestamp(row.created_at),

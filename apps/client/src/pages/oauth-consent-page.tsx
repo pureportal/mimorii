@@ -20,14 +20,18 @@ const scopeLabels: Record<ConnectionScope, string> = {
 };
 
 export function OAuthConsentPage() {
-  const { session } = useAuth();
+  const { session, profileReady } = useAuth();
   const location = useLocation();
   const [params] = useSearchParams();
   const requestId = params.get("request") ?? "";
 
+  if (!profileReady) return <LoadingState />;
   if (!session) {
     return (
-      <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />
+      <Navigate
+        to={`/sign-in?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`}
+        replace
+      />
     );
   }
 

@@ -1,18 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, defaultApiUrl, getServerUrl, normalizeServerUrl, setServerUrl } from "./api";
-import { getAuthSession, storeAuthSession } from "./auth-session";
-import { testTeam } from "../test/teams";
+import { api, ApiError, defaultApiUrl, normalizeServerUrl, setServerUrl } from "./api";
 
 describe("server URL configuration", () => {
   beforeEach(() => {
-    storeAuthSession(null);
     localStorage.clear();
   });
   afterEach(() => vi.unstubAllGlobals());
 
   it("normalizes API paths", () => {
     expect(setServerUrl("https://monitor.example.com/")).toBe("https://monitor.example.com/api");
-    expect(getServerUrl()).toBe("https://monitor.example.com/api");
   });
 
   it("preserves an explicit API path", () => {
@@ -62,7 +58,6 @@ describe("server URL configuration", () => {
   });
 
   it("replaces raw JSON parser failures with a recoverable server error", async () => {
-    setServerUrl("https://monitor.example.com");
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -73,103 +68,36 @@ describe("server URL configuration", () => {
       )
     );
 
-    await expect(api("/v1/sessions", { method: "POST", body: JSON.stringify({}) })).rejects.toThrow(
+    await expect(api("/v1/me")).rejects.toThrow(
       "Server returned an invalid response. Check the server URL."
     );
   });
 
-  it("renews an expired access token before making the request", async () => {
-    const renewed = authSession("renewed-access", Date.now() + 60 * 60_000);
-    storeAuthSession(authSession("expired-access", Date.now() - 1_000));
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse(renewed))
-      .mockResolvedValueOnce(jsonResponse({ user: renewed.user, teams: renewed.teams }));
+  it("sends the session cookie with same-origin requests", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(api("/v1/me")).resolves.toMatchObject({ user: renewed.user });
+    await api("/v1/me");
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://localhost:3000/api/v1/sessions/refresh");
-    const refreshBody = fetchMock.mock.calls[0]?.[1]?.body;
-    if (typeof refreshBody !== "string") throw new Error("Expected a JSON refresh request");
-    expect(JSON.parse(refreshBody)).toEqual({
-      refreshToken: "refresh-token",
-    });
-    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get("authorization")).toBe(
-      "Bearer renewed-access"
-    );
-    expect(getAuthSession()?.accessToken).toBe("renewed-access");
+    expect(fetchMock.mock.calls[0]?.[1]?.credentials).toBe("same-origin");
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has("authorization")).toBe(false);
   });
 
-  it("renews and retries once when the server rejects an access token", async () => {
-    const renewed = authSession("renewed-access", Date.now() + 60 * 60_000);
-    storeAuthSession(authSession("rejected-access", Date.now() + 60 * 60_000));
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse({ message: "Session expired" }, 401))
-      .mockResolvedValueOnce(jsonResponse(renewed))
-      .mockResolvedValueOnce(jsonResponse({ ok: true }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(api("/checks")).resolves.toEqual({ ok: true });
-
-    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("authorization")).toBe(
-      "Bearer rejected-access"
-    );
-    expect(fetchMock.mock.calls[1]?.[0]).toBe("http://localhost:3000/api/v1/sessions/refresh");
-    expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get("authorization")).toBe(
-      "Bearer renewed-access"
-    );
-  });
-
-  it("clears only the invalid session when refresh is rejected", async () => {
-    storeAuthSession(authSession("expired-access", Date.now() - 1_000));
+  it("reports the methods a step-up accepts", async () => {
+    const methods = { passkey: true, password: true, email: false };
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(jsonResponse({ message: "Session expired" }, 401))
+      vi.fn().mockResolvedValue(jsonResponse({ error: "step_up_required", methods }, 403))
     );
 
-    await expect(api("/v1/me")).rejects.toThrow("Session expired");
-    expect(getAuthSession()).toBeNull();
-    expect(localStorage.getItem("mimorii.session")).toBeNull();
-  });
-
-  it("keeps a valid session when the retried operation itself is unauthorized", async () => {
-    const renewed = authSession("renewed-access", Date.now() + 60 * 60_000);
-    storeAuthSession(authSession("current-access", Date.now() + 60 * 60_000));
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValueOnce(jsonResponse({ message: "Current password is incorrect" }, 401))
-        .mockResolvedValueOnce(jsonResponse(renewed))
-        .mockResolvedValueOnce(jsonResponse({ message: "Current password is incorrect" }, 401))
+    const failure = await api("/v1/access-tokens", { method: "POST" }).catch(
+      (error: unknown) => error
     );
 
-    await expect(
-      api("/v1/password-changes", { method: "POST", body: JSON.stringify({}) })
-    ).rejects.toThrow("Current password is incorrect");
-    expect(getAuthSession()?.accessToken).toBe("renewed-access");
+    expect(failure).toBeInstanceOf(ApiError);
+    expect((failure as ApiError).stepUp).toEqual(methods);
   });
 });
-
-function authSession(accessToken: string, expiresAt: number) {
-  return {
-    accessToken,
-    expiresAt: new Date(expiresAt).toISOString(),
-    refreshToken: "refresh-token",
-    refreshExpiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
-    user: {
-      id: "user-1",
-      email: "user@example.com",
-      name: "User",
-      isGlobalAdmin: false,
-      acknowledgedTourIds: [],
-      createdAt: "2026-08-14T08:00:00.000Z",
-    },
-    teams: [testTeam("team-1", "Operations", "owner")],
-  };
-}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

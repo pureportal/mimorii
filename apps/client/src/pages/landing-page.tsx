@@ -42,7 +42,7 @@ export function LandingPage() {
           </p>
           <div className="mt-9 flex flex-col justify-center gap-3 min-[420px]:flex-row">
             <Button asChild size="lg" variant="coral">
-              <Link to="/register">
+              <Link to="/sign-in">
                 {copy.hero.primary} <ArrowRight />
               </Link>
             </Button>
@@ -122,7 +122,7 @@ export function LandingPage() {
             {copy.cta.title}
           </h2>
           <Button asChild size="lg" variant="coral" className="mt-8">
-            <Link to="/register">
+            <Link to="/sign-in">
               {copy.cta.button} <ArrowRight />
             </Link>
           </Button>

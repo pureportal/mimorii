@@ -10,7 +10,7 @@ import type { LogAlert } from "../src/contract/logs.js";
 import type { TrafficHeatmap, TrafficReport } from "../src/contract/traffic.js";
 import type { Incident } from "../src/incidents/incidents.service.js";
 import { LogAlertsService } from "../src/logs/log-alerts.service.js";
-import { registerAccount, signIn } from "./fixtures/two-factor.js";
+import { registerAccount, signIn } from "./fixtures/accounts.js";
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
@@ -42,29 +42,27 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     const owner = await registerAccount(app, {
       name: "Owner",
       email: `machdoch-${suffix}@example.com`,
-      password: "SecurePassword123",
     });
     const administratorEmail = `machdoch-admin-${suffix}@example.com`;
     const administrator = await registerAccount(app, {
       name: "Administrator",
       email: administratorEmail,
-      password: "SecurePassword123",
     });
     await seedGlobalAdministrator(app.get(DatabaseService), administrator.user.id, {
       NODE_ENV: "development",
     });
-    const admin = await signIn(app, administratorEmail, "SecurePassword123");
-    const authorization = `Bearer ${owner.accessToken}`;
+    const admin = await signIn(app, administratorEmail);
+    const authorization = owner.session;
     const teamId = owner.teams[0]!.id;
     await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", `Bearer ${admin.accessToken}`)
+      .set(admin.session)
       .send({ logsEnabled: true })
       .expect(200);
 
     const machdoch = await request(server)
       .post("/api/v1/apps")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, kind: "machdoch_cloud", title: "Machdoch", address: "https://example.com" })
       .expect(201);
     const created = machdoch.body as CreatedApp;
@@ -78,7 +76,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .get(
         `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${created.resource.id}`
       )
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(
       checks.body.items.map(
@@ -114,14 +112,14 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .get("/api/v1/log-entries")
       .query({ teamId })
       .query({ query: `${created.resource.logQuery} |= "Task failed"` })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(JSON.stringify(logs.body)).toContain("Model request timed out");
 
     await app.get(LogAlertsService).evaluate(teamId);
     const incidents = await request(server)
       .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(
       (incidents.body.items as Incident[]).map((incident) => ({
@@ -141,7 +139,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     );
     const rules = await request(server)
       .get(`/api/v1/log-alerts?teamId=${teamId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect((rules.body.items as LogAlert[]).map((rule) => [rule.title, rule.autoResolve])).toEqual([
       ["Desktop app disconnected", false],
@@ -154,14 +152,13 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     const owner = await registerAccount(app, {
       name: "Owner",
       email: `traffic-${randomUUID().slice(0, 8)}@example.com`,
-      password: "SecurePassword123",
     });
-    const authorization = `Bearer ${owner.accessToken}`;
+    const authorization = owner.session;
     const teamId = owner.teams[0]!.id;
 
     const lifie = await request(server)
       .post("/api/v1/apps")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, kind: "lifie", title: "Lifie", address: "example.com" })
       .expect(201);
     const created = lifie.body as CreatedApp;
@@ -171,7 +168,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .get(
         `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${created.resource.id}`
       )
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(checks.body.items).toHaveLength(1);
     expect(checks.body.items[0].config.target.url).toBe("https://example.com/health");
@@ -182,24 +179,24 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
 
     const foxytail = await request(server)
       .post("/api/v1/apps")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, kind: "foxytail", title: "Foxytail" })
       .expect(201);
     expect(foxytail.body.enrollmentCode).toEqual(expect.any(String));
     await request(server)
       .post("/api/v1/apps")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, kind: "machdoch_cloud", title: "Machdoch" })
       .expect(403);
     await request(server)
       .post("/api/v1/apps")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, kind: "machdoch-cloud", title: "Machdoch" })
       .expect(422);
 
     await request(server)
       .post("/api/v1/resource-alerts")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         resourceId: created.resource.id,
         title: "Memory",
@@ -211,7 +208,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
 
     const site = await request(server)
       .post("/api/v1/traffic-sites")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, resourceId: created.resource.id })
       .expect(201);
     expect(site.headers.location).toBe(`/api/v1/traffic-sites/${site.body.id}`);
@@ -272,7 +269,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
 
     const report = await request(server)
       .get(`/api/v1/traffic-sites/${siteId}/report`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     const data = report.body as TrafficReport;
     expect(data.totals).toMatchObject({ visitors: 2, pageviews: 2 });
@@ -303,14 +300,14 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
 
     const live = await request(server)
       .get(`/api/v1/traffic-sites/${siteId}/live`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(live.body.visitors).toBe(2);
 
     const heatmap = await request(server)
       .get(`/api/v1/traffic-sites/${siteId}/heatmap`)
       .query({ path: "/pricing", device: "desktop" })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     const heatmapData = heatmap.body as TrafficHeatmap;
     expect(heatmapData).toMatchObject({ clicks: 2, rageClicks: 1, pageviews: 1 });
@@ -322,17 +319,17 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     await request(server)
       .get(`/api/v1/traffic-sites/${siteId}/heatmap`)
       .query({ path: "pricing", device: "desktop" })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(422);
     await request(server)
       .get(`/api/v1/traffic-sites/${siteId}/report`)
       .query({ from: "2026-01-01T00:00:00Z", to: "2025-01-01T00:00:00Z" })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(422);
 
     const link = await request(server)
       .post(`/api/v1/traffic-sites/${siteId}/heatmap-link`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ path: "/pricing", device: "desktop" })
       .expect(200);
     const linkUrl = new URL(link.body.url);
@@ -352,7 +349,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
 
     await request(server)
       .patch(`/api/v1/traffic-sites/${siteId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ heatmapsEnabled: false })
       .expect(200);
     const remainingClicks = await database.get<{ count: string }>(
@@ -364,26 +361,19 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     const sites = await request(server)
       .get("/api/v1/traffic-sites")
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(sites.body.items[0]).toMatchObject({ id: siteId, visitorsToday: 2, liveVisitors: 2 });
 
     const outsider = await registerAccount(app, {
       name: "Outsider",
       email: `traffic-outsider-${randomUUID().slice(0, 8)}@example.com`,
-      password: "SecurePassword123",
     });
     await request(server)
       .get(`/api/v1/traffic-sites/${siteId}/report`)
-      .set("authorization", `Bearer ${outsider.accessToken}`)
+      .set(outsider.session)
       .expect(404);
-    await request(server)
-      .delete(`/api/v1/traffic-sites/${siteId}`)
-      .set("authorization", authorization)
-      .expect(204);
-    await request(server)
-      .get(`/api/v1/traffic-sites/${siteId}`)
-      .set("authorization", authorization)
-      .expect(404);
+    await request(server).delete(`/api/v1/traffic-sites/${siteId}`).set(authorization).expect(204);
+    await request(server).get(`/api/v1/traffic-sites/${siteId}`).set(authorization).expect(404);
   }, 120_000);
 });

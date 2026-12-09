@@ -2074,6 +2074,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-agent-mobile",
  "tauri-plugin-barcode-scanner",
+ "tauri-plugin-native-sign-in",
  "tauri-plugin-pureportal-play-billing",
  "tauri-plugin-push",
 ]
@@ -3753,6 +3754,14 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "thiserror 2.0.20",
+]
+
+[[package]]
+name = "tauri-plugin-native-sign-in"
+version = "16.0.0"
+dependencies = [
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

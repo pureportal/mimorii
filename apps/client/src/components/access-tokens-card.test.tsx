@@ -10,7 +10,11 @@ const { apiMock } = vi.hoisted(() => ({
 
 vi.mock("../lib/api", () => ({
   api: apiMock,
+  ApiError: class extends Error {},
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
+}));
+vi.mock("../lib/auth", () => ({
+  useAuth: () => ({ session: { user: { email: "user@example.com" } } }),
 }));
 
 const token: ConnectedApp = {

@@ -1,7 +1,8 @@
 import { hashSecret } from "../../common/crypto.js";
 import { applicationVersion } from "../../version.js";
-import { agentCheckTypes, termsVersion } from "@mimorii/contracts";
+import { agentCheckTypes } from "@mimorii/contracts";
 import { at, days, hours, minutes, seedId, seedSecret, type SeedContext } from "./context.js";
+import { insertSeedUser } from "./users.js";
 
 export interface SeedIdentityIds {
   adminUserId: string;
@@ -52,21 +53,13 @@ async function seedMembers(context: SeedContext, ids: SeedIdentityIds): Promise<
   ] as const;
   for (const [index, person] of people.entries()) {
     const createdAt = at(context, -days(120 - index * 10));
-    await context.database.run(
-      `INSERT INTO users
-       (id, email, name, password_hash, terms_version, terms_accepted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = excluded.name,
-       password_hash = excluded.password_hash, updated_at = excluded.updated_at`,
-      person.id,
-      person.email,
-      person.name,
-      context.passwordHash,
-      termsVersion,
+    await insertSeedUser(context.database, {
+      id: person.id,
+      email: person.email,
+      name: person.name,
       createdAt,
-      createdAt,
-      at(context, -days(2))
-    );
+      updatedAt: at(context, -days(2)),
+    });
     await context.database.run(
       `INSERT INTO team_members (team_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)
        ON CONFLICT(team_id, user_id) DO UPDATE SET role = excluded.role`,

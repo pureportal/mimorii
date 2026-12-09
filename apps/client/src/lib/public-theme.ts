@@ -39,3 +39,7 @@ export function usePublicTheme() {
       }),
   };
 }
+
+export interface PublicOutletContext {
+  theme: PublicTheme;
+}

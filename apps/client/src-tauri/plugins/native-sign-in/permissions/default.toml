@@ -1,0 +1,8 @@
+[default]
+description = "Mimorii native sign-in permissions"
+permissions = [
+  "allow-authorize",
+  "allow-save-refresh-token",
+  "allow-load-refresh-token",
+  "allow-clear-refresh-token",
+]

@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { agentCheckTypes, agentCollectionInterval, termsVersion } from "@mimorii/contracts";
-import { createSecret, hashPassword, hashSecret } from "../../common/crypto.js";
+import { agentCheckTypes, agentCollectionInterval } from "@mimorii/contracts";
+import { createSecret, hashSecret } from "../../common/crypto.js";
 import type { DatabaseService } from "../database.service.js";
-import { assertSafeSeedCredentials, seedGlobalAdministrator } from "./global-admin.js";
+import { assertSeedAccountConfigured, seedGlobalAdministrator } from "./global-admin.js";
+import { insertSeedUser } from "./users.js";
 
 export const developmentSeedDefaults = {
   email: "t4ggno@example.com",
   name: "Mimorii Owner",
-  password: "password",
   agentName: "Local relay",
   agentIntervalSeconds: 30,
 } as const;
@@ -15,7 +15,6 @@ export const developmentSeedDefaults = {
 export interface DevelopmentSeedConfiguration {
   email: string;
   name: string;
-  password: string;
   agentName: string;
   agentIntervalSeconds: number;
 }
@@ -25,7 +24,6 @@ export interface SeedResult {
   userId: string;
   teamId: string;
   agentId: string;
-  password: string;
 }
 
 interface SeedUser {
@@ -43,12 +41,11 @@ interface SeedAgent {
 export function developmentSeedConfiguration(
   environment: NodeJS.ProcessEnv = process.env
 ): DevelopmentSeedConfiguration {
-  assertSafeSeedCredentials(environment);
+  assertSeedAccountConfigured(environment);
   const email = (environment.MIMORII_SEED_EMAIL ?? developmentSeedDefaults.email)
     .trim()
     .toLowerCase();
   const name = (environment.MIMORII_SEED_NAME ?? developmentSeedDefaults.name).trim();
-  const password = environment.MIMORII_SEED_PASSWORD ?? developmentSeedDefaults.password;
   const agentName = (
     environment.MIMORII_SEED_AGENT_NAME ?? developmentSeedDefaults.agentName
   ).trim();
@@ -65,7 +62,7 @@ export function developmentSeedConfiguration(
       `MIMORII_AGENT_INTERVAL_SECONDS must be between ${agentCollectionInterval.minimumSeconds} and ${agentCollectionInterval.maximumSeconds}`
     );
   }
-  return { email, name, password, agentName, agentIntervalSeconds };
+  return { email, name, agentName, agentIntervalSeconds };
 }
 
 export async function seedAccount(
@@ -78,20 +75,9 @@ export async function seedAccount(
   );
   let team: SeedTeam | undefined;
   if (!user) {
-    user = await createUser(
-      database,
-      configuration.email,
-      configuration.name,
-      configuration.password
-    );
+    user = await createUser(database, configuration.email, configuration.name);
     team = await database.get<SeedTeam>("SELECT id FROM teams WHERE created_by = ?", user.id);
   } else {
-    await database.run(
-      "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
-      await hashPassword(configuration.password),
-      new Date().toISOString(),
-      user.id
-    );
     team = await database.get<SeedTeam>(
       "SELECT id FROM teams WHERE created_by = ? ORDER BY created_at LIMIT 1",
       user.id
@@ -176,34 +162,19 @@ export async function seedAccount(
     userId: user.id,
     teamId: team.id,
     agentId,
-    password: configuration.password,
   };
 }
 
 async function createUser(
   database: DatabaseService,
   email: string,
-  name: string,
-  password: string
+  name: string
 ): Promise<SeedUser> {
   const userId = randomUUID();
   const teamId = randomUUID();
   const now = new Date().toISOString();
-  const passwordHash = await hashPassword(password);
   await database.transaction(async () => {
-    await database.run(
-      `INSERT INTO users
-       (id, email, name, password_hash, terms_version, terms_accepted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      userId,
-      email,
-      name,
-      passwordHash,
-      termsVersion,
-      now,
-      now,
-      now
-    );
+    await insertSeedUser(database, { id: userId, email, name, createdAt: now, updatedAt: now });
     await database.run(
       `INSERT INTO teams (id, name, created_by, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?)`,

@@ -1,0 +1,62 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LocaleProvider } from "../lib/locale";
+import { SignInPage } from "./sign-in-page";
+
+const { authRoutes } = vi.hoisted(() => ({
+  authRoutes: new Map<string, unknown>([
+    [
+      "GET /auth/config",
+      {
+        appName: "Mimorii",
+        methods: { passkey: false, email: true, password: true },
+        registration: "closed",
+        rpId: "localhost",
+      },
+    ],
+    ["GET /auth/session", { user: null, secondFactorPending: false }],
+    [
+      "GET /auth/providers",
+      { pureportal: false, brokered: [], steam: false, organizations: false, connections: [] },
+    ],
+  ]),
+}));
+
+vi.mock("../lib/auth-client", async () => {
+  const { createAuthClient } = await import("@pureportal/auth-react");
+  return {
+    authClient: createAuthClient({
+      fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : input.toString();
+        const body = authRoutes.get(`${init?.method ?? "GET"} ${url}`);
+        if (body === undefined) throw new Error(`Unexpected ${url}`);
+        return Response.json(body);
+      },
+    }),
+  };
+});
+vi.mock("../lib/auth", () => ({
+  useAuth: () => ({ session: null, profileReady: true, refreshIdentity: vi.fn() }),
+}));
+
+describe("SignInPage", () => {
+  afterEach(cleanup);
+
+  it("renders the PurePortal sign-in screen", async () => {
+    render(
+      <LocaleProvider>
+        <MemoryRouter initialEntries={["/sign-in?returnTo=%2Fapp%2Fchecks"]}>
+          <Routes>
+            <Route element={<Outlet context={{ theme: "dark" }} />}>
+              <Route path="/sign-in" element={<SignInPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </LocaleProvider>
+    );
+
+    expect(await screen.findByRole("textbox", { name: /email/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  });
+});

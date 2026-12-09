@@ -9,7 +9,6 @@ import { ConfirmationDialog } from "../ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogHeader } from "../ui/dialog";
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Input, Select } from "../ui/input";
-import { AdminPasswordResetSection } from "./admin-password-reset";
 import type { PlatformUser, PlatformUsersPage } from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -108,8 +107,8 @@ export function AdminUsers() {
                       <p className="mt-1 break-all text-xs text-muted">{user.email}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2 text-xs">
-                      <span className={user.disabledAt ? "text-danger" : "text-success-strong"}>
-                        {user.disabledAt ? "Disabled" : "Enabled"}
+                      <span className={user.disabled ? "text-danger" : "text-success-strong"}>
+                        {user.disabled ? "Disabled" : "Enabled"}
                       </span>
                       {user.isGlobalAdmin ? (
                         <ShieldCheck
@@ -173,8 +172,8 @@ export function AdminUsers() {
                     </td>
                     <td className="py-4">
                       <div className="flex items-center gap-2">
-                        <span className={user.disabledAt ? "text-danger" : "text-success-strong"}>
-                          {user.disabledAt ? "Disabled" : "Enabled"}
+                        <span className={user.disabled ? "text-danger" : "text-success-strong"}>
+                          {user.disabled ? "Disabled" : "Enabled"}
                         </span>
                         {user.isGlobalAdmin ? (
                           <ShieldCheck
@@ -230,7 +229,6 @@ export function AdminUsers() {
         <AccessDialog
           key={selected.updatedAt}
           user={selected}
-          self={selected.id === session!.user.id}
           open
           onOpenChange={(open) => {
             if (!open) setSelected(null);
@@ -261,7 +259,7 @@ export function AdminUsers() {
 }
 
 function TwoFactorState({ user }: { user: PlatformUser }) {
-  return user.twoFactorEnabledAt ? (
+  return user.twoFactor ? (
     <span className="text-success-strong">Enabled</span>
   ) : (
     <span className="text-muted">Not set up</span>
@@ -270,40 +268,20 @@ function TwoFactorState({ user }: { user: PlatformUser }) {
 
 function AccessDialog({
   user,
-  self,
   open,
   onOpenChange,
   onSaved,
 }: {
   user: PlatformUser;
-  self: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => Promise<void>;
 }) {
   const [isGlobalAdmin, setIsGlobalAdmin] = useState(user.isGlobalAdmin);
-  const [disabled, setDisabled] = useState(user.disabledAt !== null);
+  const [disabled, setDisabled] = useState(user.disabled);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
-
-  async function resetTwoFactor() {
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/v1/platform-users/${user.id}/two-factor`, { method: "DELETE" });
-      await onSaved();
-      toast.success("Two-factor authentication reset");
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Two-factor authentication could not be reset"
-      );
-    } finally {
-      setBusy(false);
-      setResetOpen(false);
-    }
-  }
 
   async function saveAccess() {
     setBusy(true);
@@ -315,7 +293,7 @@ function AccessDialog({
           isGlobalAdmin,
           disabled,
           expectedIsGlobalAdmin: user.isGlobalAdmin,
-          expectedDisabled: user.disabledAt !== null,
+          expectedDisabled: user.disabled,
         }),
       });
       await onSaved();
@@ -330,7 +308,7 @@ function AccessDialog({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if ((disabled && !user.disabledAt) || (!isGlobalAdmin && user.isGlobalAdmin)) {
+    if ((disabled && !user.disabled) || (!isGlobalAdmin && user.isGlobalAdmin)) {
       setConfirmOpen(true);
       return;
     }
@@ -365,20 +343,6 @@ function AccessDialog({
                 <option value="administrator">Global Administrator</option>
               </Select>
             </Field>
-            {self ? null : <AdminPasswordResetSection userId={user.id} />}
-            {user.twoFactorEnabledAt && !self ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-line p-3">
-                <span className="text-sm font-medium">Two-factor authentication</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setResetOpen(true)}
-                >
-                  Reset
-                </Button>
-              </div>
-            ) : null}
             <FieldError>{error}</FieldError>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
@@ -398,15 +362,6 @@ function AccessDialog({
         confirmLabel="Apply restrictions"
         pending={busy}
         onConfirm={() => void saveAccess()}
-      />
-      <ConfirmationDialog
-        open={resetOpen}
-        onOpenChange={setResetOpen}
-        title={`Reset two-factor authentication for ${user.name}?`}
-        description="They are signed out and must set up a new authenticator at their next sign-in."
-        confirmLabel="Reset two-factor"
-        pending={busy}
-        onConfirm={() => void resetTwoFactor()}
       />
     </>
   );

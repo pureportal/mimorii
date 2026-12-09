@@ -24,6 +24,7 @@ import { statusPagesContract } from "./status-pages.js";
 import { teamsContract } from "./teams.js";
 import { trafficContract } from "./traffic.js";
 import { mimoriiEvents } from "../webhooks/events.js";
+import { SLUG } from "./shared.js";
 
 export const TITLE = "Mimorii";
 
@@ -58,7 +59,7 @@ export function mimoriiDocument() {
     title: TITLE,
     version: applicationVersion,
     description: "Uptime monitoring, incidents, logs and status pages of Mimorii.",
-    session: "bearer",
+    session: { cookie: `__Host-${SLUG}_session` },
     webhooks: webhooksDocument(mimoriiEvents),
   });
 }

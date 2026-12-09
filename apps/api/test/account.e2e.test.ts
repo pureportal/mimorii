@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
-import type { PersonalDataExport } from "../src/auth/account.service.js";
+import type { PersonalDataExport } from "../src/account/account.service.js";
 import { DatabaseService } from "../src/database/database.service.js";
-import { registerAccount, clientAddress } from "./fixtures/two-factor.js";
+import { registerAccount } from "./fixtures/accounts.js";
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
@@ -35,36 +35,29 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
     const owner = await registerAccount(app, {
       name: "Account Owner",
       email: ownerEmail,
-      password: "SecurePassword123",
     });
     const colleague = await registerAccount(app, {
       name: "Colleague",
       email: `account-colleague-${suffix}@example.com`,
-      password: "SecurePassword123",
     });
-    const ownerAuthorization = `Bearer ${owner.accessToken}`;
+    const ownerAuthorization = owner.session;
+    const deletion = { ...ownerAuthorization, host: "localhost:4310" };
     const sharedTeamId = owner.teams[0]!.id;
     const soloTeam = await request(server)
       .post("/api/v1/teams")
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .send({ title: "Solo" })
       .expect(201);
 
     const exported = await request(server)
       .get("/api/v1/personal-data-exports")
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(exported.headers["content-disposition"]).toContain("mimorii-personal-data.json");
     const data = JSON.parse(exported.text) as PersonalDataExport;
     expect(data.profile).toMatchObject({ name: "Account Owner", email: ownerEmail });
     expect(data.teams.map((team) => team.role)).toEqual(["owner", "owner"]);
-    expect(JSON.stringify(data)).not.toContain("password");
-
-    await request(server)
-      .delete("/api/v1/me")
-      .set("authorization", ownerAuthorization)
-      .send({ password: "WrongPassword123" })
-      .expect(401);
+    expect(data.legalAcceptances).toEqual([]);
 
     await database.run(
       "INSERT INTO team_members (team_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)",
@@ -72,23 +65,15 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
       colleague.user.id,
       new Date().toISOString()
     );
-    const refused = await request(server)
-      .delete("/api/v1/me")
-      .set("authorization", ownerAuthorization)
-      .send({ password: "SecurePassword123" })
-      .expect(409);
-    expect(refused.body.detail).toContain("Make another member an owner");
+    const refused = await request(server).delete("/auth/account").set(deletion).expect(409);
+    expect(refused.body.reason).toContain("Make another member an owner");
 
     await database.run(
       "UPDATE team_members SET role = 'owner' WHERE team_id = ? AND user_id = ?",
       sharedTeamId,
       colleague.user.id
     );
-    await request(server)
-      .delete("/api/v1/me")
-      .set("authorization", ownerAuthorization)
-      .send({ password: "SecurePassword123" })
-      .expect(204);
+    await request(server).delete("/auth/account").set(deletion).expect(204);
 
     expect(await database.get("SELECT id FROM users WHERE id = ?", owner.user.id)).toBeUndefined();
     expect(
@@ -100,10 +85,6 @@ describe.skipIf(!databaseConfigured)("Personal data", () => {
         sharedTeamId
       )
     ).toEqual({ created_by: null });
-    await request(server)
-      .post("/api/v1/sessions")
-      .set("x-forwarded-for", clientAddress())
-      .send({ email: ownerEmail, password: "SecurePassword123" })
-      .expect(401);
+    await request(server).get("/api/v1/me").set(ownerAuthorization).expect(401);
   });
 });

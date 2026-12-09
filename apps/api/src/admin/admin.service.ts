@@ -23,12 +23,12 @@ export class AdminService {
     const row = (await this.database.get<StatisticsRow>(
       `SELECT
        (SELECT COUNT(*) FROM users) AS total_users,
-       (SELECT COUNT(*) FROM users WHERE disabled_at IS NULL) AS enabled_users,
-       (SELECT COUNT(*) FROM users WHERE disabled_at IS NOT NULL) AS disabled_users,
-       (SELECT COUNT(*) FROM users WHERE is_global_admin = TRUE AND disabled_at IS NULL)
+       (SELECT COUNT(*) FROM users WHERE status = 'active') AS enabled_users,
+       (SELECT COUNT(*) FROM users WHERE status != 'active') AS disabled_users,
+       (SELECT COUNT(*) FROM users WHERE is_global_admin = TRUE AND status = 'active')
          AS global_administrators,
-       (SELECT COUNT(*) FROM users WHERE disabled_at IS NULL AND last_signed_in_at >= ?)
-         AS signed_in_users_30d,
+       (SELECT COUNT(DISTINCT s.user_id) FROM auth_sessions s JOIN users u ON u.id = s.user_id
+         WHERE u.status = 'active' AND s.created_at >= ?) AS signed_in_users_30d,
        (SELECT COUNT(*) FROM teams) AS teams,
        (SELECT COUNT(*) FROM resources) AS resources,
        (SELECT COUNT(*) FROM checks) AS checks,

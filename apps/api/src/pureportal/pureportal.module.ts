@@ -1,7 +1,8 @@
 import { Module } from "@nestjs/common";
 import { AdminModule } from "../admin/admin.module.js";
 import { AppIntegrationsModule } from "../app-integrations/app-integrations.module.js";
-import { AuthModule } from "../auth/auth.module.js";
+import { AccountModule } from "../account/account.module.js";
+import { IdentityModule } from "../identity/identity.module.js";
 import { AgentsModule } from "../agents/agents.module.js";
 import { ChecksModule } from "../checks/checks.module.js";
 import { DashboardsModule } from "../dashboards/dashboards.module.js";
@@ -24,7 +25,8 @@ import { PurePortalService } from "./pureportal.service.js";
   imports: [
     AdminModule,
     AppIntegrationsModule,
-    AuthModule,
+    AccountModule,
+    IdentityModule,
     AgentsModule,
     ChecksModule,
     DashboardsModule,

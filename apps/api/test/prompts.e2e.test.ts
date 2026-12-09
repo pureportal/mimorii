@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createContext, type ConformanceContext } from "@pureportal/conformance";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { registerAccount } from "./fixtures/two-factor.js";
+import { registerAccount, type SessionHeaders } from "./fixtures/accounts.js";
 import { startConformanceServer, type ConformanceServer } from "./fixtures/conformance-server.js";
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
@@ -13,10 +13,10 @@ describe.skipIf(!databaseConfigured)("MCP prompts", () => {
   let context: ConformanceContext;
   let token: string;
 
-  async function post<T>(session: string, path: string, body: unknown): Promise<T> {
+  async function post<T>(session: SessionHeaders, path: string, body: unknown): Promise<T> {
     const response = await fetch(`${server.origin}/api/v1${path}`, {
       method: "POST",
-      headers: { authorization: `Bearer ${session}`, "content-type": "application/json" },
+      headers: { ...session, "content-type": "application/json" },
       body: JSON.stringify(body),
     });
     expect(response.ok).toBe(true);
@@ -28,15 +28,14 @@ describe.skipIf(!databaseConfigured)("MCP prompts", () => {
     const session = await registerAccount(server.app, {
       name: "Prompt Owner",
       email: `prompts-${randomUUID().slice(0, 8)}@example.com`,
-      password: "SecurePassword123",
     });
     const teamId = session.teams[0]!.id;
-    const resource = await post<{ id: string }>(session.accessToken, "/resources", {
+    const resource = await post<{ id: string }>(session.session, "/resources", {
       teamId,
       title: "Checkout API",
       kind: "service",
     });
-    await post(session.accessToken, "/incidents", {
+    await post(session.session, "/incidents", {
       teamId,
       title: "Checkout errors",
       impact: "major",
@@ -44,7 +43,7 @@ describe.skipIf(!databaseConfigured)("MCP prompts", () => {
       message: "Payments fail.",
     });
     token = (
-      await post<{ token: string }>(session.accessToken, "/access-tokens", {
+      await post<{ token: string }>(session.session, "/access-tokens", {
         name: "Prompts",
         scopes: ["mcp:read"],
         expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
@@ -54,7 +53,7 @@ describe.skipIf(!databaseConfigured)("MCP prompts", () => {
       url: server.origin,
       slug: "mimorii",
       title: "Mimorii",
-      signIn: async () => session.accessToken,
+      signIn: async () => session.session.cookie,
       personalAccessToken: async () => token,
     });
   });

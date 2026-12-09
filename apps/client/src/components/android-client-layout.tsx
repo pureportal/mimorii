@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { Brand } from "./brand";
 import { LoadingState } from "./page-state";
+import type { PublicOutletContext } from "../lib/public-theme";
 
 export function AndroidClientLayout() {
   return (
@@ -13,7 +14,7 @@ export function AndroidClientLayout() {
       </header>
       <div className="flex flex-1 flex-col [&>*]:flex-1">
         <Suspense fallback={<LoadingState />}>
-          <Outlet />
+          <Outlet context={{ theme: "light" } satisfies PublicOutletContext} />
         </Suspense>
       </div>
     </div>

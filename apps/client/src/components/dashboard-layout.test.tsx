@@ -23,10 +23,6 @@ describe("ProtectedLayout navigation", () => {
     v1Mock.mockReturnValue({ openIncidents: 0, activeMaintenance: 0, breachedObjectives: 0 });
     useAuthMock.mockReturnValue({
       session: {
-        accessToken: "session-token",
-        expiresAt: new Date(Date.now() + 60_000).toISOString(),
-        refreshToken: "refresh-token",
-        refreshExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
         user: {
           id: "user-1",
           email: "user@example.com",
@@ -40,9 +36,6 @@ describe("ProtectedLayout navigation", () => {
       profileReady: true,
       activeTeam: testTeam("team-1", "Operations", "owner"),
       setActiveTeamId: vi.fn(),
-      login: vi.fn(),
-      register: vi.fn(),
-      completeSignIn: vi.fn(),
       refreshIdentity: vi.fn(),
       acknowledgeTour: vi.fn(),
       logout: vi.fn(),

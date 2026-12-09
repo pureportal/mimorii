@@ -2,7 +2,9 @@ import { serveOpenEntityLinks } from "./pureportal/open-entity.js";
 import "./env.js";
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { existsSync } from "node:fs";
+import { authPageHeaders } from "@pureportal/auth";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import compression from "compression";
 import helmet from "helmet";
@@ -29,6 +31,9 @@ const clientContentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'self'",
 ].join("; ");
+
+const AUTH_PAGES = new Set(["/sign-in", "/sign-in/action", "/setup"]);
+const NONCE_PLACEHOLDER = "MIMORII_CSP_NONCE";
 
 const consentContentSecurityPolicy = clientContentSecurityPolicy.replace(
   "frame-ancestors 'self'",
@@ -130,6 +135,7 @@ function configureClientApplication(app: INestApplication): void {
   const clientRoot = resolve(configuredPath);
   const indexPath = join(clientRoot, "index.html");
   if (!existsSync(indexPath)) throw new Error(`Client application not found at ${clientRoot}`);
+  const indexHtml = readFileSync(indexPath, "utf8");
 
   app.use(
     "/.well-known",
@@ -154,10 +160,17 @@ function configureClientApplication(app: INestApplication): void {
       next();
       return;
     }
+    const nonce = randomBytes(18).toString("base64");
     response.set(
-      "Content-Security-Policy",
-      request.path === "/oauth/consent" ? consentContentSecurityPolicy : clientContentSecurityPolicy
+      AUTH_PAGES.has(request.path)
+        ? authPageHeaders(nonce)
+        : {
+            "Content-Security-Policy":
+              request.path === "/oauth/consent"
+                ? consentContentSecurityPolicy
+                : clientContentSecurityPolicy,
+          }
     );
-    response.sendFile(indexPath);
+    response.type("html").send(indexHtml.replaceAll(NONCE_PLACEHOLDER, nonce));
   });
 }

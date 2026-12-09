@@ -1,6 +1,6 @@
 import { generateSecret, verifyWebhook } from "@pureportal/webhooks";
 import type { INestApplication } from "@nestjs/common";
-import { notificationEvents, snakeCase, termsVersion } from "@mimorii/contracts";
+import { notificationEvents, snakeCase } from "@mimorii/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -8,26 +8,17 @@ import sharp from "sharp";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
-import { hashPassword } from "../src/common/crypto.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { HeartbeatsService } from "../src/heartbeats/heartbeats.service.js";
+import { IdentityService } from "../src/identity/identity.service.js";
 import { NotificationsService } from "../src/notifications/notifications.service.js";
 import {
-  enrollAuthenticator,
   registerAccount,
   signIn,
-  clientAddress,
-} from "./fixtures/two-factor.js";
-
-interface Registration {
-  accessToken: string;
-  expiresAt: string;
-  refreshToken: string;
-  refreshExpiresAt: string;
-  user: { id: string; email: string; name: string };
-  teams: Array<{ id: string; title: string; role: string }>;
-}
+  type SessionHeaders,
+  type TestAccount,
+} from "./fixtures/accounts.js";
 
 function mcpRequest(method: string, parameters: Record<string, unknown>, name?: string) {
   return {
@@ -50,7 +41,6 @@ function mcpRequest(method: string, parameters: Record<string, unknown>, name?: 
 
 const seededUser = {
   email: "t4ggno@example.com",
-  password: "password",
 } as const;
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
@@ -114,18 +104,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     if (app) await app.close();
   }, 60_000);
 
-  async function register(email: string, name = "Aiko Tanaka"): Promise<Registration> {
-    return registerAccount(app, { name, email, password: "SecurePassword123" });
+  async function register(email: string, name = "Aiko Tanaka"): Promise<TestAccount> {
+    return registerAccount(app, { name, email });
   }
 
   async function createAccessToken(
-    authorization: string,
+    authorization: SessionHeaders,
     name: string,
     scopes: string[]
   ): Promise<{ id: string; token: string }> {
     const created = await request(app.getHttpServer())
       .post("/api/v1/access-tokens")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ name, scopes, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() })
       .expect(201);
     return created.body;
@@ -158,7 +148,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const suffix = randomUUID().slice(0, 8);
     const account = await register(`notification-default-${suffix}@example.com`, "Rule owner");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const expectedDefault = {
       title: "Notify All Everywhere",
       events: notificationEvents.map(snakeCase),
@@ -172,14 +162,14 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const initialRules = await request(app.getHttpServer())
       .get("/api/v1/notification-policies")
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(initialRules.body.items).toHaveLength(1);
     expect(initialRules.body.items[0]).toMatchObject(expectedDefault);
 
     const channel = await request(app.getHttpServer())
       .post("/api/v1/notification-channels")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Selected email",
@@ -198,7 +188,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     ).resolves.toHaveLength(1);
     const existingRule = await request(app.getHttpServer())
       .post("/api/v1/notification-policies")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Selected recoveries",
@@ -212,13 +202,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const nextTeam = await request(app.getHttpServer())
       .post("/api/v1/teams")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ title: "Second team" })
       .expect(201);
     const nextTeamRules = await request(app.getHttpServer())
       .get("/api/v1/notification-policies")
       .query({ teamId: nextTeam.body.id })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(nextTeamRules.body.items).toHaveLength(1);
     expect(nextTeamRules.body.items[0]).toMatchObject(expectedDefault);
@@ -226,7 +216,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const originalRules = await request(app.getHttpServer())
       .get("/api/v1/notification-policies")
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(originalRules.body.items).toHaveLength(2);
     expect(
@@ -239,45 +229,20 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     });
   });
 
-  it("registers, signs in, updates a user, and accepts a team invitation", async () => {
-    await request(app.getHttpServer())
-      .post("/api/v1/users")
-      .set("x-forwarded-for", clientAddress())
-      .send({
-        name: "Terms Required",
-        email: "terms-required@example.com",
-        password: "SecurePassword123",
-      })
-      .expect(422);
-
+  it("updates a user and accepts a team invitation", async () => {
     const owner = await register(seededUser.email, "Owner");
-    const termsAcceptance = await app.get(DatabaseService).get<{
-      terms_version: string;
-      terms_accepted_at: string;
-    }>("SELECT terms_version, terms_accepted_at FROM users WHERE id = ?", owner.user.id);
-    expect(termsAcceptance?.terms_version).toBe(termsVersion);
-    expect(termsAcceptance?.terms_accepted_at).toBeTypeOf("string");
-    await app
-      .get(DatabaseService)
-      .run(
-        "UPDATE users SET password_hash = ? WHERE email = ?",
-        await hashPassword(seededUser.password),
-        seededUser.email
-      );
     const ownerTeamId = owner.teams[0]!.id;
-    const login = await signIn(app, seededUser.email, seededUser.password);
-    expect(login.accessToken).toBeTypeOf("string");
 
     await request(app.getHttpServer())
       .patch("/api/v1/me")
-      .set("authorization", `Bearer ${owner.accessToken}`)
+      .set(owner.session)
       .send({ name: "Mimorii Owner" })
       .expect(200)
       .expect(({ body }) => expect(body.name).toBe("Mimorii Owner"));
 
     const invitation = await request(app.getHttpServer())
       .post(`/api/v1/teams/${ownerTeamId}/invitations`)
-      .set("authorization", `Bearer ${owner.accessToken}`)
+      .set(owner.session)
       .send({ email: "member@example.com", role: "member" })
       .expect(201);
     expect(invitation.body.token).toMatch(/^mim_invite_/);
@@ -285,7 +250,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const member = await register("member@example.com", "Member");
     await request(app.getHttpServer())
       .post("/api/v1/team-invitations/accept")
-      .set("authorization", `Bearer ${member.accessToken}`)
+      .set(member.session)
       .send({ token: invitation.body.token })
       .expect(200)
       .expect(({ body }) => expect(body).toMatchObject({ id: ownerTeamId, role: "member" }));
@@ -298,7 +263,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const members = await request(app.getHttpServer())
       .get(`/api/v1/teams/${ownerTeamId}/members`)
-      .set("authorization", `Bearer ${owner.accessToken}`)
+      .set(owner.session)
       .expect(200);
     expect(members.body.items).toHaveLength(2);
     expect(members.body.items).toEqual(
@@ -308,97 +273,55 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     );
   });
 
-  it("renews and revokes application sessions", async () => {
-    const suffix = randomUUID().slice(0, 8);
-    const account = await register(`session-renewal-${suffix}@example.com`, "Session User");
-    expect(account).toMatchObject({
-      accessToken: expect.any(String),
-      expiresAt: expect.any(String),
-      refreshToken: expect.stringMatching(/^mim_srt_/),
-      refreshExpiresAt: expect.any(String),
-    });
-    expect(new Date(account.expiresAt).getTime() - Date.now()).toBeGreaterThan(59 * 60_000);
-    expect(new Date(account.refreshExpiresAt).getTime() - Date.now()).toBeGreaterThan(
-      29 * 86_400_000
-    );
-
-    const renewed = await request(app.getHttpServer())
-      .post("/api/v1/sessions/refresh")
-      .set("x-forwarded-for", clientAddress())
-      .send({ refreshToken: account.refreshToken })
-      .expect(200);
-    expect(renewed.headers["cache-control"]).toContain("no-store");
-    expect(renewed.body).toMatchObject({
-      accessToken: expect.any(String),
-      refreshToken: account.refreshToken,
-      user: { id: account.user.id },
-    });
-    expect(renewed.body.accessToken).not.toBe(account.accessToken);
-
-    await request(app.getHttpServer())
-      .get("/api/v1/me")
-      .set("authorization", `Bearer ${renewed.body.accessToken}`)
-      .expect(200);
-
-    await request(app.getHttpServer())
-      .post("/api/v1/sessions/revoke")
-      .set("x-forwarded-for", clientAddress())
-      .send({ refreshToken: account.refreshToken })
-      .expect(200);
-    await request(app.getHttpServer())
-      .post("/api/v1/sessions/refresh")
-      .set("x-forwarded-for", clientAddress())
-      .send({ refreshToken: account.refreshToken })
-      .expect(401);
-    await request(app.getHttpServer())
-      .get("/api/v1/me")
-      .set("authorization", `Bearer ${renewed.body.accessToken}`)
-      .expect(401);
-  });
-
   it("persists tour acknowledgements independently in the user profile", async () => {
     const suffix = randomUUID().slice(0, 8);
     const email = `tour-profile-${suffix}@example.com`;
     const account = await register(email, "Tour Profile");
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
 
-    expect(account.user).toMatchObject({ acknowledgedTourIds: [] });
+    await request(app.getHttpServer())
+      .get("/api/v1/me")
+      .set(authorization)
+      .expect(({ body }) => expect(body.user.acknowledgedTourIds).toEqual([]));
 
     const overview = await request(app.getHttpServer())
       .post("/api/v1/tour-acknowledgements")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ tourId: "overview" })
       .expect(200);
     expect(overview.body.acknowledgedTourIds).toEqual(["overview"]);
 
     await request(app.getHttpServer())
       .post("/api/v1/tour-acknowledgements")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ tourId: "overview" })
       .expect(200)
       .expect(({ body }) => expect(body.acknowledgedTourIds).toEqual(["overview"]));
 
     await request(app.getHttpServer())
       .post("/api/v1/tour-acknowledgements")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ tourId: "checks" })
       .expect(200)
       .expect(({ body }) => expect(body.acknowledgedTourIds).toEqual(["overview", "checks"]));
 
     await request(app.getHttpServer())
       .post("/api/v1/tour-acknowledgements")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ tourId: "Invalid tour" })
       .expect(422);
 
     await request(app.getHttpServer())
       .get("/api/v1/me")
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.user.acknowledgedTourIds).toEqual(["overview", "checks"]));
 
-    const signedInAgain = await signIn(app, email, "SecurePassword123");
-    expect(signedInAgain.user.acknowledgedTourIds).toEqual(["overview", "checks"]);
+    const signedInAgain = await signIn(app, email);
+    await request(app.getHttpServer())
+      .get("/api/v1/me")
+      .set(signedInAgain.session)
+      .expect(({ body }) => expect(body.user.acknowledgedTourIds).toEqual(["overview", "checks"]));
 
     const stored = await app.get(DatabaseService).get<{ acknowledged_tour_ids: string }>(
       `SELECT acknowledged_tour_ids::TEXT AS acknowledged_tour_ids
@@ -424,10 +347,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("runs direct checks and persists availability history", async () => {
     const account = await register("direct@example.com", "Direct Monitor");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Fixture", kind: "service", tags: ["test"] })
       .expect(201);
     expect(resource.body.imageUpdatedAt).toBeNull();
@@ -444,7 +367,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .toBuffer();
     const firstImage = await request(app.getHttpServer())
       .post(`/api/v1/resources/${resource.body.id}/image`)
-      .set("authorization", authorization)
+      .set(authorization)
       .attach("image", firstImageInput, { filename: "resource.jpg", contentType: "image/jpeg" })
       .expect(200);
     expect(firstImage.body.imageUpdatedAt).toBeTypeOf("string");
@@ -464,7 +387,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const servedImage = await request(app.getHttpServer())
       .get(`/api/v1/resources/${resource.body.id}/image`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect("content-type", /image\/png/)
       .expect(200);
     expect(servedImage.body).toEqual(firstStoredImage!.image_data);
@@ -481,7 +404,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .toBuffer();
     const replacement = await request(app.getHttpServer())
       .post(`/api/v1/resources/${resource.body.id}/image`)
-      .set("authorization", authorization)
+      .set(authorization)
       .attach("image", replacementInput, {
         filename: "replacement.webp",
         contentType: "image/webp",
@@ -498,12 +421,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${resource.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.imageUpdatedAt).toBe(replacement.body.imageUpdatedAt));
     const check = await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -524,19 +447,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .post(`/api/v1/resources/${resource.body.id}/refresh-favicon`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(503)
       .expect(({ body }) => expect(body.detail).toBe("Favicon could not be retrieved"));
 
     const run = await request(app.getHttpServer())
       .post(`/api/v1/checks/${check.body.id}/run`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(run.body).toMatchObject({ queued: false, result: { status: "up", statusCode: 200 } });
 
     const history = await request(app.getHttpServer())
       .get(`/api/v1/checks/${check.body.id}/history`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(history.body.items).toEqual([
       expect.objectContaining({ status: "up", statusCode: 200 }),
@@ -544,7 +467,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const checks = await request(app.getHttpServer())
       .get(`/api/v1/checks?teamId=${teamId}&responseFormat=detailed`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(checks.body.items).toEqual([
       expect.objectContaining({
@@ -555,13 +478,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const overview = await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/overview`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(overview.body).toMatchObject({ resources: 1, checks: 1, passing: 1, uptime24h: 100 });
 
     const privateWebhook = await request(app.getHttpServer())
       .post("/api/v1/notification-channels")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Private webhook",
@@ -574,7 +497,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     process.env.MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS = "false";
     await request(app.getHttpServer())
       .post("/api/v1/notification-channels")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Metadata webhook",
@@ -585,7 +508,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(422);
     await request(app.getHttpServer())
       .post(`/api/v1/notification-channels/${privateWebhook.body.id}/test`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body).toMatchObject({
@@ -595,12 +518,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
     const unsafeResource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Private direct", kind: "service" })
       .expect(201);
     await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: unsafeResource.body.id,
@@ -616,16 +539,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("evaluates HTTP headers and JSON assertions", async () => {
     const account = await register("assertions@example.com", "Assertions");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const url = new URL("/json-health", fixtureUrl).toString();
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "JSON fixture", kind: "service" })
       .expect(201);
     const check = await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -660,7 +583,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     await request(app.getHttpServer())
       .post(`/api/v1/checks/${check.body.id}/run`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.result.status).toBe("up"));
   });
@@ -668,16 +591,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("collects PostgreSQL statistics and evaluates a read-only assertion", async () => {
     const account = await register("database-check@example.com", "Database Check");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Mimorii database", kind: "service" })
       .expect(201);
     const database = new URL(process.env.DATABASE_URL!);
     const check = await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -709,7 +632,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .post(`/api/v1/checks/${check.body.id}/run`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.result).toMatchObject({
@@ -734,10 +657,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("queues relay checks, ingests agent metrics, and tracks incidents", async () => {
     const account = await register("agent@example.com", "Agent Monitor");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const createdAgent = await request(app.getHttpServer())
       .post("/api/v1/agents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Private network",
@@ -752,7 +675,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .get(
         `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${createdAgent.body.agent.resourceId}`
       )
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items).toHaveLength(2);
@@ -772,7 +695,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .patch(`/api/v1/agents/${createdAgent.body.agent.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ title: "Production network", collectionIntervalSeconds: 60 })
       .expect(200)
       .expect(({ body }) => {
@@ -782,7 +705,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const agentAuthorization = `Bearer ${createdAgent.body.enrollmentKey}`;
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Internal database",
@@ -791,7 +714,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     const check = await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -806,7 +729,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const submitResult = async (status: "up" | "down") => {
       await request(app.getHttpServer())
         .post(`/api/v1/checks/${check.body.id}/run`)
-        .set("authorization", authorization)
+        .set(authorization)
         .expect(200);
       const taskResponse = await request(app.getHttpServer())
         .get("/api/agent/tasks")
@@ -874,26 +797,26 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const downOverview = await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/overview`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(downOverview.body).toMatchObject({ down: 1, openIncidents: 1 });
 
     await submitResult("up");
     const recoveredOverview = await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/overview`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(recoveredOverview.body).toMatchObject({ passing: 1, openIncidents: 0 });
     expect(recoveredOverview.body).not.toHaveProperty("incidents");
     const recoveredIncidents = await request(app.getHttpServer())
       .get(`/api/v1/incidents?teamId=${teamId}&limit=1&cursor=`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(recoveredIncidents.body.items[0]).toMatchObject({ status: "resolved" });
 
     const snapshots = await request(app.getHttpServer())
       .get(`/api/v1/agents/${createdAgent.body.agent.id}/snapshots?limit=100`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(snapshots.body.items).toHaveLength(8);
     expect(snapshots.body.items[0]).toMatchObject({ hostname: "db-01", cpuPercent: 24.5 });
@@ -908,20 +831,20 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       "Agent Replacement"
     );
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const original = await request(app.getHttpServer())
       .post("/api/v1/agents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Homeserver", kind: "desktop", platform: "linux" })
       .expect(201);
     const externalResource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "SABnzbd", kind: "service" })
       .expect(201);
     const externalCheck = await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: externalResource.body.id,
@@ -934,7 +857,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .delete(`/api/v1/agents/${original.body.agent.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
     await request(app.getHttpServer())
       .get("/api/agent/enrollment")
@@ -942,19 +865,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(401);
     await request(app.getHttpServer())
       .get(`/api/v1/agents?teamId=${teamId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.items).toEqual([]));
     const orphanedResource = await request(app.getHttpServer())
       .get(`/api/v1/resources/${original.body.agent.resourceId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(orphanedResource.body).toMatchObject({ title: "Homeserver", agent: null });
     const suspendedChecks = await request(app.getHttpServer())
       .get(
         `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${original.body.agent.resourceId}`
       )
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(suspendedChecks.body.items).toHaveLength(2);
     expect(suspendedChecks.body.items).toEqual(
@@ -969,7 +892,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const replacement = await request(app.getHttpServer())
       .post("/api/v1/agents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: original.body.agent.resourceId,
@@ -988,7 +911,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const resources = await request(app.getHttpServer())
       .get(`/api/v1/resources?teamId=${teamId}&responseFormat=detailed`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(
       resources.body.items.filter((resource: { title: string }) => resource.title === "Homeserver")
@@ -1002,7 +925,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .get(
         `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${original.body.agent.resourceId}`
       )
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(replacementChecks.body.items).toHaveLength(2);
     expect(replacementChecks.body.items).toEqual(
@@ -1016,7 +939,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     );
     await request(app.getHttpServer())
       .get(`/api/v1/checks/${externalCheck.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.execution).toEqual({ kind: "agent", agentId: replacement.body.agent.id })
@@ -1026,10 +949,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("registers a check-only agent without exposing host telemetry", async () => {
     const account = await register("check-runner@example.com", "Check Runner");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const createdAgent = await request(app.getHttpServer())
       .post("/api/v1/agents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Container probe", kind: "desktop", platform: "windows" })
       .expect(201);
     const agentAuthorization = `Bearer ${createdAgent.body.enrollmentKey}`;
@@ -1038,7 +961,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .get(
         `/api/v1/checks?teamId=${teamId}&responseFormat=detailed&resourceId=${createdAgent.body.agent.resourceId}`
       )
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(generatedChecks.body.items).toHaveLength(2);
     const hostCheck = generatedChecks.body.items.find(
@@ -1067,7 +990,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     });
     await request(app.getHttpServer())
       .patch(`/api/v1/checks/${hostCheck.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         config: {
           ...hostCheck.config,
@@ -1080,7 +1003,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .patch(`/api/v1/checks/${diskCheck.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ config: { mount: "D:", warningPercent: 80, criticalPercent: 92 } })
       .expect(200)
       .expect(({ body }) => {
@@ -1089,7 +1012,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     for (const check of [hostCheck, diskCheck]) {
       await request(app.getHttpServer())
         .delete(`/api/v1/checks/${check.id}`)
-        .set("authorization", authorization)
+        .set(authorization)
         .expect(204);
     }
     await request(app.getHttpServer())
@@ -1118,7 +1041,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const agents = await request(app.getHttpServer())
       .get(`/api/v1/agents?teamId=${teamId}&responseFormat=detailed`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(agents.body.items[0]).toMatchObject({
       platform: "windows",
@@ -1127,13 +1050,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     });
     await request(app.getHttpServer())
       .get(`/api/v1/agents/${createdAgent.body.agent.id}/snapshots`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.items).toEqual([]));
 
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Container network target",
@@ -1149,7 +1072,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       checkDefinitions.map(async ([title, type, config]) => {
         const response = await request(app.getHttpServer())
           .post("/api/v1/checks")
-          .set("authorization", authorization)
+          .set(authorization)
           .send({
             teamId,
             resourceId: resource.body.id,
@@ -1168,7 +1091,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     if (!tcpCheck) throw new Error("TCP check was not created");
     await request(app.getHttpServer())
       .post(`/api/v1/checks/${tcpCheck.id}/run`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     const taskResponse = await request(app.getHttpServer())
       .get("/api/agent/tasks")
@@ -1198,7 +1121,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(({ body }) => expect(body.acceptedResults).toBe(1));
     await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -1233,10 +1156,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("ingests typed mobile status without assigning active checks", async () => {
     const account = await register("mobile-agent@example.com", "Mobile Agent");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const createdAgent = await request(app.getHttpServer())
       .post("/api/v1/agents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Field phone", kind: "mobile", collectionIntervalSeconds: 900 })
       .expect(201);
     expect(createdAgent.body.agent).toMatchObject({
@@ -1246,7 +1169,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     });
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${createdAgent.body.agent.resourceId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body).toMatchObject({
@@ -1349,7 +1272,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/agents/${createdAgent.body.agent.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.deviceStatus).toMatchObject({
@@ -1361,7 +1284,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/agents?teamId=${teamId}&responseFormat=detailed`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.items[0]).toMatchObject({
@@ -1374,7 +1297,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${createdAgent.body.agent.resourceId}/alerts`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.items.map((rule: { metric: string }) => rule.metric).toSorted()).toEqual([
@@ -1386,7 +1309,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const alert = await request(app.getHttpServer())
       .post("/api/v1/resource-alerts")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         resourceId: createdAgent.body.agent.resourceId,
         title: "Battery below 70%",
@@ -1413,7 +1336,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${createdAgent.body.agent.resourceId}/alerts`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         const active = body.items.filter((rule: { active: boolean }) => rule.active);
@@ -1424,7 +1347,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${createdAgent.body.agent.resourceId}/metrics`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         const battery = body.series.find(
@@ -1457,7 +1380,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200);
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${createdAgent.body.agent.resourceId}/alerts`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         const rule = body.items.find((candidate: { id: string }) => candidate.id === alert.body.id);
@@ -1467,7 +1390,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const mobileTarget = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Mobile-routed resource",
@@ -1476,7 +1399,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: mobileTarget.body.id,
@@ -1501,15 +1424,15 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("manages incidents, maintenance, status pages, objectives, and analytics", async () => {
     const account = await register("operations@example.com", "Operations");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Public API", kind: "service" })
       .expect(201);
     const check = await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -1526,12 +1449,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     await request(app.getHttpServer())
       .post(`/api/v1/checks/${check.body.id}/run`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
 
     const incident = await request(app.getHttpServer())
       .post("/api/v1/incidents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Elevated API errors",
@@ -1543,7 +1466,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(incident.body).toMatchObject({ acknowledgedAt: null, acknowledgedByName: null });
     await request(app.getHttpServer())
       .post(`/api/v1/incidents/${incident.body.id}/acknowledge`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.status).toBe("investigating");
@@ -1552,11 +1475,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .post(`/api/v1/incidents/${incident.body.id}/acknowledge`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(409);
     await request(app.getHttpServer())
       .post(`/api/v1/incidents/${incident.body.id}/updates`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ status: "monitoring", message: "" })
       .expect(201)
       .expect(({ body }) => {
@@ -1565,7 +1488,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .post(`/api/v1/incidents/${incident.body.id}/updates`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ status: "resolved", message: "Error rates returned to normal." })
       .expect(201)
       .expect(({ body }) => {
@@ -1577,7 +1500,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .post(`/api/v1/incidents/${incident.body.id}/notes`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ body: "Rolled back the deploy." })
       .expect(201)
       .expect("location", `/api/v1/incidents/${incident.body.id}`)
@@ -1587,17 +1510,14 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .get(`/api/v1/incidents/${incident.body.id}`)
-      .set(
-        "authorization",
-        `Bearer ${(await register(`outsider-${randomUUID()}@example.com`)).accessToken}`
-      )
+      .set((await register(`outsider-${randomUUID()}@example.com`)).session)
       .expect(404);
 
     const startsAt = new Date(Date.now() - 60_000).toISOString();
     const endsAt = new Date(Date.now() + 60 * 60_000).toISOString();
     const maintenance = await request(app.getHttpServer())
       .post("/api/v1/maintenance-windows")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Database upgrade",
@@ -1611,13 +1531,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(maintenance.body.status).toBe("active");
     await request(app.getHttpServer())
       .patch(`/api/v1/maintenance-windows/${maintenance.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ title: "Database upgrade and vacuum" })
       .expect(200)
       .expect(({ body }) => expect(body.title).toBe("Database upgrade and vacuum"));
     await request(app.getHttpServer())
       .get(`/api/v1/maintenance-windows?teamId=${teamId}&limit=1`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items).toEqual([expect.objectContaining({ id: maintenance.body.id })]);
@@ -1625,7 +1545,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const statusPage = await request(app.getHttpServer())
       .post("/api/v1/status-pages")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Mimorii status",
@@ -1644,21 +1564,21 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .post(`/api/v1/maintenance-windows/${maintenance.body.id}/cancel`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.status).toBe("cancelled"));
     await request(app.getHttpServer())
       .delete(`/api/v1/maintenance-windows/${maintenance.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
     await request(app.getHttpServer())
       .get(`/api/v1/maintenance-windows/${maintenance.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(404);
 
     const objective = await request(app.getHttpServer())
       .post("/api/v1/objectives")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "API availability",
@@ -1672,13 +1592,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(({ body }) => expect(body.status).toBe("met"));
     await request(app.getHttpServer())
       .patch(`/api/v1/objectives/${objective.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ targetPercent: 99.5 })
       .expect(200)
       .expect(({ body }) => expect(body).toMatchObject({ targetPercent: 99.5, status: "met" }));
     await request(app.getHttpServer())
       .get(`/api/v1/objectives?teamId=${teamId}&limit=1`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items).toEqual([
@@ -1688,7 +1608,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/availability-report`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body).toMatchObject({ totalResults: 1, availabilityPercent: 100 });
@@ -1703,7 +1623,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${resource.body.id}/technologies`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
   });
 
@@ -1712,16 +1632,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const owner = await register(`dashboards-${testId}@example.com`, "Dashboard owner");
     const outsider = await register(`dash-out-${testId}@example.com`, "Dashboard outsider");
     const teamId = owner.teams[0]!.id;
-    const authorization = `Bearer ${owner.accessToken}`;
-    const outsiderAuthorization = `Bearer ${outsider.accessToken}`;
+    const authorization = owner.session;
+    const outsiderAuthorization = outsider.session;
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Dashboard API", kind: "service" })
       .expect(201);
     const check = await request(app.getHttpServer())
       .post("/api/v1/checks")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -1738,7 +1658,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     await request(app.getHttpServer())
       .post(`/api/v1/checks/${check.body.id}/run`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
 
     const createItems = () => [
@@ -1779,7 +1699,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const publicItems = createItems();
     const publicDashboard = await request(app.getHttpServer())
       .post("/api/v1/dashboards")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Public dashboard",
@@ -1822,7 +1742,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const privateSlug = `dashboard-private-${Date.now()}`;
     const privateDashboard = await request(app.getHttpServer())
       .post("/api/v1/dashboards")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Private dashboard",
@@ -1835,18 +1755,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     await request(app.getHttpServer()).get(`/api/v1/public-dashboards/${privateId}`).expect(401);
     await request(app.getHttpServer())
       .get(`/api/v1/public-dashboards/${privateId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     await request(app.getHttpServer())
       .get(`/api/v1/public-dashboards/${privateId}`)
-      .set("authorization", outsiderAuthorization)
+      .set(outsiderAuthorization)
       .expect(404);
 
     const protectedSlug = `dashboard-protected-${Date.now()}`;
     const protectedItems = createItems();
     const protectedDashboard = await request(app.getHttpServer())
       .post("/api/v1/dashboards")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Protected dashboard",
@@ -1891,7 +1811,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     ];
     await request(app.getHttpServer())
       .patch(`/api/v1/dashboards/${protectedId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ items: reordered })
       .expect(200)
       .expect(({ body }) => {
@@ -1912,12 +1832,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .patch(`/api/v1/dashboards/${protectedId}`)
-      .set("authorization", outsiderAuthorization)
+      .set(outsiderAuthorization)
       .send({ title: "Unauthorized change" })
       .expect(404);
     await request(app.getHttpServer())
       .post(`/api/v1/dashboards/${protectedId}/access-key`)
-      .set("authorization", outsiderAuthorization)
+      .set(outsiderAuthorization)
       .expect(404);
     await request(app.getHttpServer())
       .post("/api/v1/dashboards")
@@ -1932,7 +1852,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const rotated = await request(app.getHttpServer())
       .post(`/api/v1/dashboards/${protectedId}/access-key`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     const rotatedKey = rotated.body.accessKey as string;
     expect(rotatedKey).not.toBe(originalKey);
@@ -1946,7 +1866,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200);
     await request(app.getHttpServer())
       .delete(`/api/v1/dashboards/${protectedId}/access-key`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
     await request(app.getHttpServer())
       .get(`/api/v1/public-dashboards/${protectedId}`)
@@ -1956,14 +1876,14 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const dashboards = await request(app.getHttpServer())
       .get("/api/v1/dashboards")
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(dashboards.body.items).toHaveLength(3);
     expect(dashboards.body.items[0]).not.toHaveProperty("accessKey");
     expect(dashboards.body.items[0]).not.toHaveProperty("items");
     await request(app.getHttpServer())
       .get(`/api/v1/dashboards/${protectedId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items.map((item: { id: string }) => item.id)).toEqual(
@@ -1974,7 +1894,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .delete(`/api/v1/dashboards/${publicDashboard.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
     await request(app.getHttpServer())
       .get(`/api/v1/public-dashboards/${publicDashboard.body.id}`)
@@ -1994,42 +1914,36 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(firstTeam).not.toHaveProperty("slug");
     expect(secondTeam).not.toHaveProperty("slug");
 
-    const firstAuthorization = `Bearer ${firstAccount.accessToken}`;
-    const secondAuthorization = `Bearer ${secondAccount.accessToken}`;
+    const firstAuthorization = firstAccount.session;
+    const secondAuthorization = secondAccount.session;
     const [firstResource, secondResource] = await Promise.all([
       request(app.getHttpServer())
         .post("/api/v1/resources")
-        .set("authorization", firstAuthorization)
+        .set(firstAuthorization)
         .send({ teamId: firstTeam.id, title: "First API", kind: "service" }),
       request(app.getHttpServer())
         .post("/api/v1/resources")
-        .set("authorization", secondAuthorization)
+        .set(secondAuthorization)
         .send({ teamId: secondTeam.id, title: "Second API", kind: "service" }),
     ]);
     expect([firstResource.status, secondResource.status]).toEqual([201, 201]);
 
     const sharedSlug = "service-health";
     const [firstDashboard, secondDashboard] = await Promise.all([
-      request(app.getHttpServer())
-        .post("/api/v1/dashboards")
-        .set("authorization", firstAuthorization)
-        .send({
-          teamId: firstTeam.id,
-          title: "First dashboard",
-          slug: sharedSlug,
-          accessMode: "public",
-          items: [],
-        }),
-      request(app.getHttpServer())
-        .post("/api/v1/dashboards")
-        .set("authorization", secondAuthorization)
-        .send({
-          teamId: secondTeam.id,
-          title: "Second dashboard",
-          slug: sharedSlug,
-          accessMode: "public",
-          items: [],
-        }),
+      request(app.getHttpServer()).post("/api/v1/dashboards").set(firstAuthorization).send({
+        teamId: firstTeam.id,
+        title: "First dashboard",
+        slug: sharedSlug,
+        accessMode: "public",
+        items: [],
+      }),
+      request(app.getHttpServer()).post("/api/v1/dashboards").set(secondAuthorization).send({
+        teamId: secondTeam.id,
+        title: "Second dashboard",
+        slug: sharedSlug,
+        accessMode: "public",
+        items: [],
+      }),
     ]);
     expect([firstDashboard.status, secondDashboard.status]).toEqual([201, 201]);
     const firstDashboardId = firstDashboard.body.id as string;
@@ -2052,7 +1966,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const [firstStatusPage, secondStatusPage] = await Promise.all([
       request(app.getHttpServer())
         .post("/api/v1/status-pages")
-        .set("authorization", firstAuthorization)
+        .set(firstAuthorization)
         .send({
           teamId: firstTeam.id,
           title: "First status",
@@ -2062,7 +1976,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         }),
       request(app.getHttpServer())
         .post("/api/v1/status-pages")
-        .set("authorization", secondAuthorization)
+        .set(secondAuthorization)
         .send({
           teamId: secondTeam.id,
           title: "Second status",
@@ -2089,7 +2003,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .patch(`/api/v1/dashboards/${firstDashboardId}`)
-      .set("authorization", firstAuthorization)
+      .set(firstAuthorization)
       .send({ slug: "renamed-dashboard" })
       .expect(200);
     await request(app.getHttpServer())
@@ -2101,7 +2015,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .patch(`/api/v1/status-pages/${firstStatusPage.body.id}`)
-      .set("authorization", firstAuthorization)
+      .set(firstAuthorization)
       .send({ slug: "renamed-status" })
       .expect(200);
     await request(app.getHttpServer())
@@ -2113,14 +2027,14 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   });
 
   it("delivers signed webhook notifications and records delivery state", async () => {
-    const account: Registration = await signIn(app, "operations@example.com", "SecurePassword123");
+    const account: TestAccount = await signIn(app, "operations@example.com");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const webhookUrl = new URL("/webhook", fixtureUrl).toString();
     const channelSecret = generateSecret();
     const channel = await request(app.getHttpServer())
       .post("/api/v1/notification-channels")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Operations webhook",
@@ -2138,7 +2052,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const policy = await request(app.getHttpServer())
       .post("/api/v1/notification-policies")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Major production incidents",
@@ -2179,7 +2093,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const delivery = await request(app.getHttpServer())
       .post(`/api/v1/notification-channels/${channel.body.id}/test`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(delivery.body).toMatchObject({ status: "delivered", attempts: 1 });
     const tested = webhookRequests.at(-1)!;
@@ -2197,12 +2111,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Production worker", kind: "service", tags: ["production"] })
       .expect(201);
     await request(app.getHttpServer())
       .post("/api/v1/incidents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Minor worker delay",
@@ -2214,13 +2128,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const beforeMajor = await request(app.getHttpServer())
       .get("/api/v1/notification-deliveries")
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(beforeMajor.body.items).toHaveLength(2);
 
     await request(app.getHttpServer())
       .post("/api/v1/incidents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Production worker stopped",
@@ -2232,7 +2146,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const routed = await request(app.getHttpServer())
       .get("/api/v1/notification-deliveries")
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     const routedId = routed.body.items[0].id;
     expect(routed.body.items[0]).toMatchObject({ event: "incident_opened", status: "pending" });
@@ -2245,7 +2159,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     await request(app.getHttpServer())
       .get("/api/v1/notification-deliveries")
       .query({ teamId, limit: 1 })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items).toEqual([expect.objectContaining({ status: "delivered" })]);
@@ -2257,19 +2171,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     });
     await request(app.getHttpServer())
       .post(`/api/v1/notification-deliveries/${routedId}/retry`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(422);
     await app
       .get(DatabaseService)
       .run("UPDATE notification_deliveries SET status = 'failed' WHERE id = ?", routedId);
     await request(app.getHttpServer())
       .post(`/api/v1/notification-deliveries/${routedId}/retry`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.status).toBe("delivered"));
     await request(app.getHttpServer())
       .patch(`/api/v1/notification-policies/${policy.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         title: "Production incidents",
         condition: {
@@ -2289,22 +2203,22 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(({ body }) => expect(body.title).toBe("Production incidents"));
     await request(app.getHttpServer())
       .delete(`/api/v1/notification-policies/${policy.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
   });
 
   it("manages status pages and limits public subscriptions", async () => {
     const account = await register("status-pages@example.com", "Status operator");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Public site", kind: "service" })
       .expect(201);
     const created = await request(app.getHttpServer())
       .post("/api/v1/status-pages")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Public site status",
@@ -2323,7 +2237,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     await request(app.getHttpServer())
       .get("/api/v1/status-pages")
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items).toEqual([expect.objectContaining({ id: created.body.id })]);
@@ -2331,7 +2245,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .get(`/api/v1/status-pages/${created.body.id}/subscribers`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body).toEqual({ items: [], nextCursor: null }));
     await request(app.getHttpServer())
@@ -2358,7 +2272,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .delete(`/api/v1/status-pages/${created.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
     await request(app.getHttpServer())
       .get(`/api/v1/public-status-pages/${created.body.id}`)
@@ -2367,10 +2281,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
   it("reports push capabilities and guards device registrations", async () => {
     const account = await register("push-devices@example.com", "Push operator");
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     await request(app.getHttpServer())
       .get("/api/v1/push-endpoints/capabilities")
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body).toEqual({
@@ -2381,7 +2295,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
     await request(app.getHttpServer())
       .post("/api/v1/push-endpoints")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         platform: "android",
         deviceKey: randomUUID(),
@@ -2390,28 +2304,28 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(422);
     await request(app.getHttpServer())
       .post("/api/v1/push-endpoints")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ platform: "android", deviceKey: randomUUID(), installationId: "firebase_fid-1" })
       .expect(422)
       .expect(({ body }) => expect(body.detail).toBe("Android push is not configured"));
     await request(app.getHttpServer())
       .delete(`/api/v1/push-endpoints/${randomUUID()}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(404);
   });
 
   it("tracks heartbeat jobs, deadlines, incidents, recovery, and token rotation", async () => {
     const account = await register("heartbeats@example.com", "Heartbeat operator");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Nightly import", kind: "service" })
       .expect(201);
     const created = await request(app.getHttpServer())
       .post("/api/v1/heartbeats")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         resourceId: resource.body.id,
@@ -2429,7 +2343,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const token = created.body.pingToken as string;
     const statusPage = await request(app.getHttpServer())
       .post("/api/v1/status-pages")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Import status",
@@ -2465,12 +2379,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body).toMatchObject({ status: "down" }));
     const activeIncidents = await request(app.getHttpServer())
       .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(activeIncidents.body.items[0]).toMatchObject({
       heartbeatId: created.body.heartbeat.id,
@@ -2478,7 +2392,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     });
     await request(app.getHttpServer())
       .get(`/api/v1/resources/${resource.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.status).toBe("down"));
     await request(app.getHttpServer())
@@ -2493,13 +2407,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(({ body }) => expect(body.status).toBe("up"));
     const history = await request(app.getHttpServer())
       .get(`/api/v1/heartbeats/${created.body.heartbeat.id}/history?limit=3`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     const olderHistory = await request(app.getHttpServer())
       .get(
         `/api/v1/heartbeats/${created.body.heartbeat.id}/history?cursor=${history.body.nextCursor}`
       )
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(olderHistory.body.nextCursor).toBeNull();
     expect(
@@ -2509,7 +2423,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     ).toEqual(["succeeded", "missed", "succeeded", "started"]);
     await request(app.getHttpServer())
       .get(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body).toMatchObject({ runs30d: 3, successfulRuns30d: 2 });
@@ -2525,7 +2439,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/availability-report?resourceId=${resource.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.totalResults).toBe(3);
@@ -2533,7 +2447,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .post("/api/v1/objectives")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Import reliability",
@@ -2548,13 +2462,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/overview`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body).toMatchObject({ heartbeats: 1, passing: 1, down: 0 }));
 
     const rotated = await request(app.getHttpServer())
       .post(`/api/v1/heartbeats/${created.body.heartbeat.id}/rotate-token`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     await request(app.getHttpServer()).post(`/api/heartbeats/${token}`).send({}).expect(404);
     await request(app.getHttpServer())
@@ -2562,7 +2476,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(202);
     await request(app.getHttpServer())
       .patch(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ enabled: false })
       .expect(200)
       .expect(({ body }) => expect(body.status).toBe("paused"));
@@ -2572,7 +2486,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(404);
     await request(app.getHttpServer())
       .get(`/api/v1/heartbeats?teamId=${teamId}&query=import`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.items).toHaveLength(1);
@@ -2581,18 +2495,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       });
     await request(app.getHttpServer())
       .delete(`/api/v1/heartbeats/${created.body.heartbeat.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
   });
 
   it("creates, uses, and revokes personal access tokens", async () => {
     const account = await register("automation@example.com", "Automation owner");
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const teamId = account.teams[0]!.id;
 
     await request(app.getHttpServer())
       .post("/api/v1/access-tokens")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         name: "Too long",
         scopes: ["mcp:read"],
@@ -2630,7 +2544,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(403);
 
-    await callMcp(account.accessToken, mcpRequest("tools/list", {}))
+    await callMcp("not-an-access-token", mcpRequest("tools/list", {}))
       .expect(401)
       .expect(({ headers }) =>
         expect(headers["www-authenticate"]).toContain(
@@ -2667,7 +2581,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get("/api/v1/connected-apps")
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.items).toEqual(
@@ -2683,18 +2597,14 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
     await request(app.getHttpServer())
       .delete(`/api/v1/connected-apps/${readToken.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
     await request(app.getHttpServer())
       .get("/api/v1/teams")
       .set("authorization", `Bearer ${readToken.token}`)
       .expect(401);
 
-    await request(app.getHttpServer())
-      .post("/api/v1/password-changes")
-      .set("authorization", authorization)
-      .send({ currentPassword: "SecurePassword123", newPassword: "AnotherSecurePassword456" })
-      .expect(200);
+    await app.get(IdentityService).auth.revokeUserSessions(account.user.id, "password_changed");
     await request(app.getHttpServer())
       .get("/api/v1/teams")
       .set("authorization", `Bearer ${writeToken.token}`)
@@ -2703,11 +2613,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
   it("authorizes remote MCP clients through the consent API", async () => {
     const account = await register("mcp-oauth@example.com", "MCP operator");
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const teamId = account.teams[0]!.id;
     const createdResource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "OAuth target", kind: "service" })
       .expect(201);
     const redirectUri = "http://127.0.0.1:9211/callback";
@@ -2764,7 +2674,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       const requestId = consent.searchParams.get("request")!;
       await request(app.getHttpServer())
         .get(`/api/v1/authorization-requests/${requestId}`)
-        .set("authorization", authorization)
+        .set(authorization)
         .expect(200)
         .expect(({ body }) =>
           expect(body).toMatchObject({
@@ -2775,7 +2685,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         );
       const decision = await request(app.getHttpServer())
         .post(`/api/v1/authorization-requests/${requestId}/decide`)
-        .set("authorization", authorization)
+        .set(authorization)
         .send({ decision: "allow", scopes: scope.split(" ") })
         .expect(200);
       const redirect = new URL(decision.body.location);
@@ -2871,16 +2781,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   it("manages team invitations and team settings", async () => {
     const account = await register("team-settings@example.com", "Team owner");
     const teamId = account.teams[0]!.id;
-    const authorization = `Bearer ${account.accessToken}`;
+    const authorization = account.session;
     const invitation = await request(app.getHttpServer())
       .post(`/api/v1/teams/${teamId}/invitations`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ email: "pending@example.com", role: "viewer" })
       .expect(201);
 
     await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/invitations`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.items).toEqual([
@@ -2890,18 +2800,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .delete(`/api/v1/teams/${teamId}/invitations/${invitation.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
 
     await request(app.getHttpServer())
       .patch(`/api/v1/teams/${teamId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ title: "Platform operations" })
       .expect(200)
       .expect(({ body }) => expect(body.title).toBe("Platform operations"));
     await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/audit-events?action=team.updated&limit=1`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body).toEqual({
@@ -2929,18 +2839,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .toBuffer();
     const logo = await request(app.getHttpServer())
       .post(`/api/v1/teams/${teamId}/logo`)
-      .set("authorization", authorization)
+      .set(authorization)
       .attach("logo", logoInput, { filename: "logo.webp", contentType: "image/webp" })
       .expect(200);
     const servedLogo = await request(app.getHttpServer())
       .get(`/api/v1/teams/${teamId}/logo`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect("content-type", /image\/png/)
       .expect(200);
     expect(await sharp(servedLogo.body).metadata()).toMatchObject({ format: "png" });
     await request(app.getHttpServer())
       .get("/api/v1/teams")
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) =>
         expect(body.items).toEqual([
@@ -2950,56 +2860,25 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .delete(`/api/v1/teams/${teamId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
     await request(app.getHttpServer())
       .get("/api/v1/me")
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200)
       .expect(({ body }) => expect(body.teams).toEqual([]));
     await request(app.getHttpServer())
       .post("/api/v1/teams")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ title: "Recovered team" })
       .expect(201);
   });
 
   it("handles concurrent account creation with duplicate team names", async () => {
     const suffix = randomUUID().slice(0, 8);
-    const registration = {
-      name: "Concurrent account",
-      email: `concurrent-${suffix}@example.com`,
-      password: "SecurePassword123",
-      acceptedTerms: true,
-    };
-    const duplicateResponses = await Promise.all([
-      request(app.getHttpServer())
-        .post("/api/v1/users")
-        .set("x-forwarded-for", clientAddress())
-        .send(registration),
-      request(app.getHttpServer())
-        .post("/api/v1/users")
-        .set("x-forwarded-for", clientAddress())
-        .send(registration),
-    ]);
-    expect(duplicateResponses.map((response) => response.status).toSorted((a, b) => a - b)).toEqual(
-      [200, 409]
-    );
-
-    const sameNameEmails = [`slug-a-${suffix}@example.com`, `slug-b-${suffix}@example.com`];
-    const sameNameResponses = await Promise.all(
-      sameNameEmails.map((email) =>
-        request(app.getHttpServer())
-          .post("/api/v1/users")
-          .set("x-forwarded-for", clientAddress())
-          .send({ ...registration, email })
-      )
-    );
-    expect(sameNameResponses.map((response) => response.status)).toEqual([200, 200]);
     const [firstSameName, secondSameName] = await Promise.all(
-      sameNameResponses.map(
-        async (response, index) =>
-          (await enrollAuthenticator(app, response.body, sameNameEmails[index]!)).session
+      [`slug-a-${suffix}@example.com`, `slug-b-${suffix}@example.com`].map((email) =>
+        register(email, "Concurrent account")
       )
     );
     expect(firstSameName!.teams[0]!.title).toBe(secondSameName!.teams[0]!.title);
@@ -3010,12 +2889,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const suffix = randomUUID().slice(0, 8);
     const member = await register(`webhooks-${suffix}@example.com`, "Webhook owner");
     const outsider = await register(`webhooks-outsider-${suffix}@example.com`, "Outsider");
-    const authorization = `Bearer ${member.accessToken}`;
+    const authorization = member.session;
     const teamId = member.teams[0]!.id;
 
     const eventTypes = await request(app.getHttpServer())
       .get("/api/v1/event-types")
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(eventTypes.body.items.map((event: { type: string }) => event.type)).toEqual([
       "mimorii.incident.opened",
@@ -3031,7 +2910,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .post("/api/v1/webhook-subscriptions")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ url: "http://hooks.example.com/mimorii", eventTypes: ["mimorii.incident.opened"] })
       .expect(422);
     const writeToken = await createAccessToken(authorization, "Webhook automation", [
@@ -3045,7 +2924,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(403);
     const subscription = await request(app.getHttpServer())
       .post("/api/v1/webhook-subscriptions")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         url: "https://hooks.example.com/mimorii",
         eventTypes: ["mimorii.incident.opened", "mimorii.incident.resolved"],
@@ -3057,18 +2936,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     );
     await request(app.getHttpServer())
       .post("/api/v1/webhook-subscriptions")
-      .set("authorization", `Bearer ${outsider.accessToken}`)
+      .set(outsider.session)
       .send({ url: "https://hooks.example.com/outsider", eventTypes: ["mimorii.incident.opened"] })
       .expect(201);
 
     const resource = await request(app.getHttpServer())
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Checkout", kind: "service" })
       .expect(201);
     const incident = await request(app.getHttpServer())
       .post("/api/v1/incidents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Checkout errors",
@@ -3079,13 +2958,13 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(201);
     await request(app.getHttpServer())
       .post(`/api/v1/incidents/${incident.body.id}/updates`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ status: "resolved", message: "Fixed." })
       .expect(201);
 
     const deliveries = await request(app.getHttpServer())
       .get(`/api/v1/webhook-subscriptions/${subscription.body.id}/deliveries`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(
       deliveries.body.items.map((delivery: { eventType: string }) => delivery.eventType)
@@ -3117,11 +2996,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .delete(`/api/v1/webhook-subscriptions/${subscription.body.id}`)
-      .set("authorization", `Bearer ${outsider.accessToken}`)
+      .set(outsider.session)
       .expect(404);
     await request(app.getHttpServer())
       .delete(`/api/v1/webhook-subscriptions/${subscription.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(204);
   });
 
@@ -3135,18 +3014,17 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     await seedGlobalAdministrator(database, administrator.user.id, {
       NODE_ENV: "development",
     });
-    const signedInAdministrator = await signIn(app, administratorEmail, "SecurePassword123");
-    expect(signedInAdministrator.user.isGlobalAdmin).toBe(true);
-    const adminAuthorization = `Bearer ${signedInAdministrator.accessToken}`;
+    const signedInAdministrator = await signIn(app, administratorEmail);
+    const adminAuthorization = signedInAdministrator.session;
 
     await request(app.getHttpServer()).get("/api/v1/platform-statistics").expect(401);
     await request(app.getHttpServer())
       .get("/api/v1/platform-statistics")
-      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .set(ordinary.session)
       .expect(403);
     await request(app.getHttpServer())
       .patch(`/api/v1/platform-users/${administrator.user.id}`)
-      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .set(ordinary.session)
       .send({
         isGlobalAdmin: false,
         disabled: false,
@@ -3155,11 +3033,9 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(403);
 
-    const ordinaryPersonalToken = await createAccessToken(
-      `Bearer ${ordinary.accessToken}`,
-      "Ordinary automation",
-      ["mcp:read"]
-    );
+    const ordinaryPersonalToken = await createAccessToken(ordinary.session, "Ordinary automation", [
+      "mcp:read",
+    ]);
     const personalToken = await createAccessToken(adminAuthorization, "Administrator automation", [
       "mcp:read",
       "mcp:write",
@@ -3172,7 +3048,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const billingPlan = await request(app.getHttpServer())
       .get("/api/v1/billing-plans/current")
       .query({ channel: "google_play" })
-      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .set(ordinary.session)
       .expect(200);
     expect(billingPlan.body).toMatchObject({ plan: expect.any(String), offers: expect.any(Array) });
     await request(app.getHttpServer())
@@ -3181,18 +3057,18 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(403);
     await request(app.getHttpServer())
       .post("/api/v1/checkouts")
-      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .set(ordinary.session)
       .send({ offerId: "mimorii.plus.monthly.v1" })
       .expect(403);
     await request(app.getHttpServer())
       .post("/api/v1/purchase-restorations")
-      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .set(ordinary.session)
       .send({})
       .expect(403);
 
     await request(app.getHttpServer())
       .get("/api/v1/platform-statistics")
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.totalUsers).toBeGreaterThanOrEqual(2);
@@ -3202,22 +3078,21 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     await request(app.getHttpServer())
       .get(`/api/v1/platform-users?search=${encodeURIComponent(ordinaryEmail)}`)
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .expect(200)
       .expect(({ body }) => {
         expect(body.totalCount).toBe(1);
         expect(body.items[0]).toMatchObject({
           id: ordinary.user.id,
           email: ordinaryEmail,
-          disabledAt: null,
+          disabled: false,
           isGlobalAdmin: false,
         });
-        expect(body.items[0]).not.toHaveProperty("passwordHash");
       });
 
     await request(app.getHttpServer())
       .patch(`/api/v1/platform-users/${ordinary.user.id}`)
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .send({
         isGlobalAdmin: false,
         disabled: true,
@@ -3225,24 +3100,17 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expectedDisabled: false,
       })
       .expect(200)
-      .expect(({ body }) => expect(body.disabledAt).toEqual(expect.any(String)));
-    await request(app.getHttpServer())
-      .get("/api/v1/me")
-      .set("authorization", `Bearer ${ordinary.accessToken}`)
-      .expect(401);
+      .expect(({ body }) => expect(body.disabled).toBe(true));
+    await request(app.getHttpServer()).get("/api/v1/me").set(ordinary.session).expect(401);
     await request(app.getHttpServer())
       .get("/api/v1/teams")
       .set("authorization", `Bearer ${ordinaryPersonalToken.token}`)
       .expect(401);
-    await request(app.getHttpServer())
-      .post("/api/v1/sessions")
-      .set("x-forwarded-for", clientAddress())
-      .send({ email: ordinaryEmail, password: "SecurePassword123" })
-      .expect(401);
+    expect(await app.get(IdentityService).auth.issueRecoveryToken(ordinaryEmail)).toBeNull();
 
     await request(app.getHttpServer())
       .patch(`/api/v1/platform-users/${ordinary.user.id}`)
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .send({
         isGlobalAdmin: true,
         disabled: false,
@@ -3252,7 +3120,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200);
     await request(app.getHttpServer())
       .patch(`/api/v1/platform-users/${ordinary.user.id}`)
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .send({
         isGlobalAdmin: false,
         disabled: false,
@@ -3260,10 +3128,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expectedDisabled: true,
       })
       .expect(409);
-    const ordinaryLogin = await signIn(app, ordinaryEmail, "SecurePassword123");
+    const ordinaryLogin = await signIn(app, ordinaryEmail);
     await request(app.getHttpServer())
       .patch(`/api/v1/platform-users/${ordinary.user.id}`)
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .send({
         isGlobalAdmin: false,
         disabled: false,
@@ -3273,15 +3141,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200);
     await request(app.getHttpServer())
       .post(`/api/v1/platform-users/${ordinary.user.id}/revoke-sessions`)
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .expect(200);
-    await request(app.getHttpServer())
-      .get("/api/v1/me")
-      .set("authorization", `Bearer ${ordinaryLogin.accessToken}`)
-      .expect(401);
+    await request(app.getHttpServer()).get("/api/v1/me").set(ordinaryLogin.session).expect(401);
     await request(app.getHttpServer())
       .patch(`/api/v1/platform-users/${administrator.user.id}`)
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .send({
         isGlobalAdmin: false,
         disabled: false,
@@ -3292,11 +3157,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
     const originalSettings = await request(app.getHttpServer())
       .get("/api/v1/platform-settings")
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .expect(200);
     const changedSettings = await request(app.getHttpServer())
       .patch("/api/v1/platform-settings")
-      .set("authorization", adminAuthorization)
+      .set(adminAuthorization)
       .send({
         registrationEnabled: false,
         expectedRevision: originalSettings.body.revision,
@@ -3305,25 +3170,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     try {
       await request(app.getHttpServer())
         .patch("/api/v1/platform-settings")
-        .set("authorization", adminAuthorization)
+        .set(adminAuthorization)
         .send({
           registrationEnabled: true,
           expectedRevision: originalSettings.body.revision,
         })
         .expect(409);
-      await request(app.getHttpServer())
-        .post("/api/v1/users")
-        .set("x-forwarded-for", clientAddress())
-        .send({
-          name: "Closed registration",
-          email: `closed-${suffix}@example.com`,
-          password: "SecurePassword123",
-          acceptedTerms: true,
-        })
-        .expect(403);
+      expect(app.get(IdentityService).auth.context.registration).toBe("closed");
       await request(app.getHttpServer())
         .get("/api/v1/platform-audit-events")
-        .set("authorization", adminAuthorization)
+        .set(adminAuthorization)
         .expect(200)
         .expect(({ body }) =>
           expect(body.items).toEqual(
@@ -3336,7 +3192,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     } finally {
       await request(app.getHttpServer())
         .patch("/api/v1/platform-settings")
-        .set("authorization", adminAuthorization)
+        .set(adminAuthorization)
         .send({
           registrationEnabled: originalSettings.body.registrationEnabled,
           expectedRevision: changedSettings.body.revision,

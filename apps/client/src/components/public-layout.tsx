@@ -5,7 +5,7 @@ import { Link, Outlet } from "react-router-dom";
 import { useAndroidBackHandler } from "../lib/android-back";
 import { cn } from "../lib/cn";
 import { locales, useLocale, useLocalizedDocument, type Locale } from "../lib/locale";
-import { usePublicTheme, type PublicTheme } from "../lib/public-theme";
+import { usePublicTheme, type PublicOutletContext, type PublicTheme } from "../lib/public-theme";
 import { Brand } from "./brand";
 import { LoadingState } from "./page-state";
 import { PrivacySettingsButton } from "./privacy-controls";
@@ -20,7 +20,6 @@ const layoutCopy = {
     terms: "Terms",
     privacySettings: "Privacy settings",
     signIn: "Sign in",
-    getStarted: "Get started",
     language: "Language",
     themeToLight: "Switch to light theme",
     themeToDark: "Switch to dark theme",
@@ -35,7 +34,6 @@ const layoutCopy = {
     terms: "Nutzungsbedingungen",
     privacySettings: "Datenschutzeinstellungen",
     signIn: "Anmelden",
-    getStarted: "Loslegen",
     language: "Sprache",
     themeToLight: "Zum hellen Design wechseln",
     themeToDark: "Zum dunklen Design wechseln",
@@ -65,7 +63,7 @@ export function PublicLayout() {
         <PublicHeader copy={copy} theme={theme} onThemeToggle={toggleTheme} />
         <div className="flex flex-1 flex-col [&>*]:flex-1">
           <Suspense fallback={<LoadingState />}>
-            <Outlet />
+            <Outlet context={{ theme } satisfies PublicOutletContext} />
           </Suspense>
         </div>
         <PublicFooter copy={copy} />
@@ -116,11 +114,8 @@ function PublicHeader({
           >
             {theme === "light" ? <Moon /> : <Sun />}
           </Button>
-          <Button asChild variant="ghost" className="hidden lg:inline-flex">
-            <Link to="/login">{copy.signIn}</Link>
-          </Button>
           <Button asChild variant="coral" className="hidden md:inline-flex">
-            <Link to="/register">{copy.getStarted}</Link>
+            <Link to="/sign-in">{copy.signIn}</Link>
           </Button>
           <Button
             type="button"
@@ -162,15 +157,10 @@ function PublicHeader({
                 label={copy.language}
                 className="mt-2 flex justify-self-start sm:hidden"
               />
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-4">
-                <Button asChild variant="outline">
-                  <Link to="/login" onClick={closeMenu}>
-                    {copy.signIn}
-                  </Link>
-                </Button>
+              <div className="mt-3 grid border-t border-line pt-4">
                 <Button asChild variant="coral">
-                  <Link to="/register" onClick={closeMenu}>
-                    {copy.getStarted}
+                  <Link to="/sign-in" onClick={closeMenu}>
+                    {copy.signIn}
                   </Link>
                 </Button>
               </div>

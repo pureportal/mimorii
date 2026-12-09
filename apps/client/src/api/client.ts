@@ -105,20 +105,10 @@ export type CreatedApp = operations["create_app"]["responses"][201]["content"]["
 export type Team =
   operations["list_teams"]["responses"][200]["content"]["application/json"]["items"][number];
 export type User = operations["get_me"]["responses"][200]["content"]["application/json"]["user"];
-export type AuthSession =
-  operations["refresh_session"]["responses"][200]["content"]["application/json"];
-export type SignInChallenge =
-  operations["sign_in"]["responses"][200]["content"]["application/json"];
-export type TwoFactorEnrollment =
-  operations["enroll_two_factor"]["responses"][200]["content"]["application/json"];
-export type TwoFactorStatus =
-  operations["get_two_factor"]["responses"][200]["content"]["application/json"];
-export type RecoveryCodes =
-  operations["regenerate_recovery_codes"]["responses"][200]["content"]["application/json"];
-export type TwoFactorReplacement =
-  operations["start_two_factor_replacement"]["responses"][200]["content"]["application/json"];
-export type PasswordResetInspection =
-  operations["inspect_password_reset"]["responses"][200]["content"]["application/json"];
+export type Identity = operations["get_me"]["responses"][200]["content"]["application/json"];
+export type SignInProvider = NonNullable<
+  operations["get_sign_in_provider"]["responses"][200]["content"]["application/json"]["provider"]
+>;
 export type PlatformStatistics =
   operations["get_platform_statistics"]["responses"][200]["content"]["application/json"];
 export type PlatformUsersPage =
@@ -131,8 +121,6 @@ export type PlatformSettings =
   operations["get_platform_settings"]["responses"][200]["content"]["application/json"];
 export type PlatformAuditEventsPage =
   operations["list_platform_audit_events"]["responses"][200]["content"]["application/json"];
-export type IssuedPasswordReset =
-  operations["issue_password_reset"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
 export type ConnectedAppsPage =

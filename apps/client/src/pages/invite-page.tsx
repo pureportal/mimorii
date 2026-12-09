@@ -35,7 +35,7 @@ export function InvitePage() {
           <>
             <p className="mt-3 text-sm text-muted">Sign in with the invited email.</p>
             <Button asChild variant="coral" className="mt-6">
-              <Link to="/login" state={{ from: `/invite/${token}` }}>
+              <Link to={`/sign-in?returnTo=${encodeURIComponent(`/invite/${token}`)}`}>
                 Sign in
               </Link>
             </Button>

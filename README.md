@@ -74,7 +74,17 @@ Then start Mimorii:
 docker compose up --build -d
 ```
 
-Open [http://localhost:4310](http://localhost:4310), create your account, and add your first resource.
+Find the setup token in the log, then open [http://localhost:4310/setup](http://localhost:4310/setup) and create the owner account:
+
+```bash
+docker compose logs mimorii | grep "setup token"
+```
+
+If you lose access to an account, print a one-time sign-in link for it:
+
+```bash
+docker compose exec mimorii node dist/identity/recover-account.js you@example.com
+```
 
 To see the current state or follow startup logs:
 
@@ -89,7 +99,7 @@ To stop Mimorii without deleting its data:
 docker compose down
 ```
 
-PostgreSQL data stays in a Docker volume. Back it up regularly, and do not use `docker compose down -v` unless you intend to delete it.
+Mimorii requires PostgreSQL 18. PostgreSQL data stays in a Docker volume. Back it up regularly, and do not use `docker compose down -v` unless you intend to delete it.
 
 ## Install an agent
 
@@ -221,7 +231,7 @@ Mimorii also provides start and failure URLs for long-running jobs. A missed sch
 
 ## Run Mimorii safely
 
-- Put Mimorii behind HTTPS before exposing it to the internet or enrolling remote agents.
+- Put Mimorii behind HTTPS before exposing it to the internet or enrolling remote agents. Passkeys work only over HTTPS, and email sign-in and account recovery by email need SMTP.
 - Behind a reverse proxy, set `MIMORII_TRUST_PROXY` to the proxy address or subnet (for example `172.16.0.0/12`) or to the number of proxy hops, so sign-in rate limits apply per visitor instead of to everyone at once. Leave it empty when Mimorii is reached directly.
 - Direct checks and webhooks cannot reach private or reserved addresses unless `MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS=true`. Enable it only when everyone who can manage a team is trusted on your network.
 - Keep `.env`, database backups, agent keys, API tokens, and notification credentials private.

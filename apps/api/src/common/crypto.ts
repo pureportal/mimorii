@@ -4,76 +4,8 @@ import {
   createHash,
   createHmac,
   randomBytes,
-  scrypt as scryptCallback,
   timingSafeEqual,
 } from "node:crypto";
-
-const SCRYPT_KEY_LENGTH = 64;
-const PASSWORD_SCRYPT_COST = 32_768;
-const RECOVERY_CODE_SCRYPT_COST = 4_096;
-
-function scrypt(
-  password: string,
-  salt: Buffer,
-  keyLength: number,
-  options: { N: number; r: number; p: number; maxmem: number }
-): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    scryptCallback(password, salt, keyLength, options, (error, derivedKey) => {
-      if (error) reject(error);
-      else resolve(derivedKey);
-    });
-  });
-}
-
-export function hashPassword(password: string): Promise<string> {
-  return scryptHash(password, PASSWORD_SCRYPT_COST);
-}
-
-export function verifyPassword(password: string, encoded: string): Promise<boolean> {
-  return verifyScryptHash(password, encoded);
-}
-
-export function hashRecoveryCode(code: string): Promise<string> {
-  return scryptHash(code, RECOVERY_CODE_SCRYPT_COST);
-}
-
-export function verifyRecoveryCode(code: string, encoded: string): Promise<boolean> {
-  return verifyScryptHash(code, encoded);
-}
-
-async function scryptHash(value: string, cost: number): Promise<string> {
-  const salt = randomBytes(16);
-  const derived = await scrypt(value, salt, SCRYPT_KEY_LENGTH, {
-    N: cost,
-    r: 8,
-    p: 1,
-    maxmem: 64 * 1024 * 1024,
-  });
-  return `scrypt$${cost}$8$1$${salt.toString("base64url")}$${derived.toString("base64url")}`;
-}
-
-async function verifyScryptHash(value: string, encoded: string): Promise<boolean> {
-  const [algorithm, cost, blockSize, parallelization, saltValue, hashValue] = encoded.split("$");
-  if (
-    algorithm !== "scrypt" ||
-    !cost ||
-    !blockSize ||
-    !parallelization ||
-    !saltValue ||
-    !hashValue
-  ) {
-    return false;
-  }
-  const expected = Buffer.from(hashValue, "base64url");
-  const actual = await scrypt(value, Buffer.from(saltValue, "base64url"), expected.length, {
-    N: Number(cost),
-    r: Number(blockSize),
-    p: Number(parallelization),
-    maxmem: 64 * 1024 * 1024,
-  });
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
 
 export function createSecret(prefix: string): string {
   return `${prefix}_${randomBytes(32).toString("base64url")}`;

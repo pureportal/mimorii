@@ -10,9 +10,10 @@ import {
 } from "@pureportal/api";
 import * as z from "zod";
 import { AuditEventsService } from "../audit/audit-events.service.js";
-import { PasswordResetService } from "../auth/password-reset.service.js";
 import { adminContract } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
+import { IdentityService } from "../identity/identity.service.js";
+import { SignInProviderService } from "../identity/sign-in-provider.service.js";
 import { PlatformSettingsService } from "../platform-settings/platform-settings.service.js";
 import { globalAdminOnly } from "../pureportal/global-admin.js";
 import { httpErrors } from "../pureportal/http-errors.js";
@@ -42,7 +43,8 @@ export class AdminRouter {
     private readonly admin: AdminService,
     private readonly users: AdminUsersService,
     private readonly teams: AdminTeamsService,
-    private readonly passwordResets: PasswordResetService,
+    private readonly identity: IdentityService,
+    private readonly signInProviders: SignInProviderService,
     private readonly settings: PlatformSettingsService,
     private readonly auditEvents: AuditEventsService,
     private readonly database: DatabaseService
@@ -75,17 +77,6 @@ export class AdminRouter {
           await this.users.revokeSessions(actorOf(context).userId, input.userId);
           return { revoked: true as const };
         }),
-        issuePasswordReset: api.issuePasswordReset.handler(({ input, context }) => {
-          context.resHeaders?.set("cache-control", "no-store");
-          return this.passwordResets.issueByAdministrator(
-            actorOf(context).userId,
-            input.userId,
-            input.sendEmail
-          );
-        }),
-        resetTwoFactor: api.resetTwoFactor.handler(({ input, context }) =>
-          this.users.resetTwoFactor(actorOf(context).userId, input.userId)
-        ),
         teams: api.teams.handler(async ({ input }) => {
           const offset = decodeCursor(input.cursor, offsetCursor)?.offset ?? 0;
           const result = await this.teams.list({
@@ -100,8 +91,19 @@ export class AdminRouter {
           this.teams.setLogs(actorOf(context).userId, input.teamId, input.logsEnabled)
         ),
         settings: api.settings.handler(() => this.settings.get()),
-        updateSettings: api.updateSettings.handler(({ input, context }) =>
-          this.settings.update(actorOf(context).userId, input)
+        updateSettings: api.updateSettings.handler(async ({ input, context }) => {
+          const settings = await this.settings.update(actorOf(context).userId, input);
+          this.identity.setRegistration(settings.registrationEnabled);
+          return settings;
+        }),
+        signInProvider: api.signInProvider.handler(async () => ({
+          provider: await this.signInProviders.get(),
+        })),
+        saveSignInProvider: api.saveSignInProvider.handler(async ({ input, context }) => ({
+          provider: await this.signInProviders.save(actorOf(context).userId, input),
+        })),
+        removeSignInProvider: api.removeSignInProvider.handler(({ context }) =>
+          this.signInProviders.remove(actorOf(context).userId)
         ),
         auditEvents: api.auditEvents.handler(async ({ input }) => {
           const events = await this.auditEvents.platform({

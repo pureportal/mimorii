@@ -60,9 +60,6 @@ describe("AgentsPage confirmations", () => {
         createdAt: "2026-08-13T07:00:00.000Z",
       },
       setActiveTeamId: vi.fn(),
-      login: vi.fn(),
-      register: vi.fn(),
-      completeSignIn: vi.fn(),
       refreshIdentity: vi.fn(),
       logout: vi.fn(),
     });

@@ -966,7 +966,7 @@ export const guideTopics: readonly GuideTopic[] = [
     title: "Account",
     group: "account",
     summary:
-      "Your profile, API tokens, notification device, password, two-factor authentication, server connection, privacy, and legal links.",
+      "Your profile, API tokens, notification device, sign-in security, privacy, and legal links.",
     to: appRoutes.account,
     exactPaths: [appRoutes.account],
     keywords: [
@@ -974,9 +974,9 @@ export const guideTopics: readonly GuideTopic[] = [
       "token",
       "push",
       "password",
+      "passkey",
       "two-factor",
-      "authenticator",
-      "recovery",
+      "sessions",
       "server",
       "privacy",
       "api",
@@ -985,15 +985,15 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         title: "Personal settings",
         items: [
-          "Change your display name or password and manage this device's push notifications.",
-          "Create new recovery codes or move two-factor authentication to a new authenticator app; both require your password and a current code.",
+          "Change your display name and manage this device's push notifications.",
+          "Manage passkeys, password, two-factor authentication, signed-in devices, and account deletion under Security.",
           "Create API tokens limited to chosen teams and roles, copy each new token once, and revoke tokens you no longer need.",
         ],
       },
       {
         title: "Application settings",
         items: [
-          "Change the Mimorii server address; saving it signs you out so you can reconnect.",
+          "In the Android app, change the Mimorii server address; saving it signs you out so you can reconnect.",
           "Open API documentation, privacy choices, legal pages, and the installed version.",
         ],
       },

@@ -7,7 +7,7 @@ export class MailService {
     return Boolean(process.env.MIMORII_SMTP_HOST && process.env.MIMORII_EMAIL_FROM);
   }
 
-  async send(to: string | string[], subject: string, text: string): Promise<void> {
+  async send(to: string | string[], subject: string, text: string, html?: string): Promise<void> {
     const host = process.env.MIMORII_SMTP_HOST;
     const from = process.env.MIMORII_EMAIL_FROM;
     if (!host || !from) throw new Error("SMTP is not configured");
@@ -19,6 +19,6 @@ export class MailService {
       secure: process.env.MIMORII_SMTP_SECURE === "true",
       ...(user && password ? { auth: { user, pass: password } } : {}),
     });
-    await transporter.sendMail({ from, to, subject, text });
+    await transporter.sendMail({ from, to, subject, text, ...(html ? { html } : {}) });
   }
 }

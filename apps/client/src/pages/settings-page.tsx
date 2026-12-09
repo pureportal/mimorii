@@ -1,30 +1,31 @@
+import { SecuritySettings } from "@pureportal/auth-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, KeyRound, ServerCog, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AccessTokensCard } from "../components/access-tokens-card";
 import { ConnectedAppsCard } from "../components/connected-apps-card";
+import { KitAuth } from "../components/kit-auth";
 import { NotificationDeviceCard } from "../components/notification-device-card";
 import { PersonalDataCard } from "../components/personal-data-card";
 import { PrivacySettingsButton } from "../components/privacy-controls";
-import { TwoFactorCard } from "../components/two-factor/two-factor-card";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { Field, FieldError, FieldLabel } from "../components/ui/field";
-import { Input, PasswordInput } from "../components/ui/input";
+import { Input } from "../components/ui/input";
 import { WebhooksCard } from "../components/webhooks-card";
 import { api, getServerUrl, jsonBody, setServerUrl } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useConnectedApps } from "../lib/connections";
+import { applicationRuntime } from "../lib/runtime";
 
 export function SettingsPage() {
   const { session, refreshIdentity, logout } = useAuth();
-  const connectedApps = useConnectedApps();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const androidClient = applicationRuntime === "android-client";
   const [name, setName] = useState(session!.user.name);
   const [profileError, setProfileError] = useState("");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [passwordError, setPasswordError] = useState("");
   const [server, setServer] = useState(getServerUrl());
   const [serverError, setServerError] = useState("");
 
@@ -40,27 +41,12 @@ export function SettingsPage() {
     }
   }
 
-  async function changePassword(event: FormEvent) {
-    event.preventDefault();
-    setPasswordError("");
-    try {
-      await api("/v1/password-changes", {
-        method: "POST",
-        ...jsonBody({ currentPassword, newPassword }),
-      });
-      toast.success("Password changed");
-      logout();
-    } catch (error) {
-      setPasswordError(error instanceof Error ? error.message : "Password could not be changed");
-    }
-  }
-
   function changeServer(event: FormEvent) {
     event.preventDefault();
     setServerError("");
     try {
       setServerUrl(server);
-      logout();
+      void logout();
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "Server URL is invalid");
     }
@@ -95,7 +81,7 @@ export function SettingsPage() {
             </Field>
             <Field>
               <FieldLabel htmlFor="settings-email">Email</FieldLabel>
-              <Input id="settings-email" value={session!.user.email} disabled />
+              <Input id="settings-email" value={session!.user.email ?? ""} disabled />
             </Field>
             <FieldError>{profileError}</FieldError>
             <Button type="submit" variant="coral" className="justify-self-end">
@@ -113,90 +99,67 @@ export function SettingsPage() {
 
       <NotificationDeviceCard />
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-coral/14 text-danger">
-              <KeyRound />
-            </span>
-            <h2 className="font-display font-bold">Password</h2>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form className="grid gap-4" onSubmit={changePassword}>
-            <Field>
-              <FieldLabel htmlFor="current-password">Current password</FieldLabel>
-              <PasswordInput
-                id="current-password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                required
+      {androidClient ? null : (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-coral/14 text-danger">
+                <KeyRound />
+              </span>
+              <h2 className="font-display font-bold">Security</h2>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <KitAuth mode="dark">
+              <SecuritySettings
+                deleteConsequences={["Teams where you are the only member are deleted."]}
+                deletionBlocked={(reason) => reason}
+                onSignedOut={(switchedTo) => {
+                  queryClient.clear();
+                  if (switchedTo) {
+                    void refreshIdentity();
+                    return;
+                  }
+                  void refreshIdentity().then(() => navigate("/sign-in", { replace: true }));
+                }}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="new-password">New password</FieldLabel>
-              <PasswordInput
-                id="new-password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-                minLength={12}
-                required
-              />
-            </Field>
-            <FieldError>{passwordError}</FieldError>
-            {connectedApps.data?.length ? (
-              <p className="text-xs text-muted">
-                Changing your password disconnects your apps and revokes your access tokens.
-              </p>
-            ) : null}
-            <Button type="submit" variant="outline" className="justify-self-end">
-              Change password
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      <TwoFactorCard />
+            </KitAuth>
+          </CardContent>
+        </Card>
+      )}
 
       <PersonalDataCard />
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-mint/20 text-success-strong">
-              <ServerCog />
-            </span>
-            <h2 className="font-display font-bold">Server</h2>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form className="grid gap-4" onSubmit={changeServer}>
-            <Field>
-              <FieldLabel htmlFor="settings-server">Server URL</FieldLabel>
-              <Input
-                id="settings-server"
-                type="url"
-                value={server}
-                onChange={(event) => setServer(event.target.value)}
-                required
-              />
-            </Field>
-            <FieldError>{serverError}</FieldError>
-            <div className="flex justify-between gap-3">
-              <Button asChild variant="ghost">
-                <a href={docsUrl.toString()} target="_blank" rel="noreferrer">
-                  API docs <ExternalLink />
-                </a>
-              </Button>
-              <Button type="submit" variant="outline">
+      {androidClient ? (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-mint/20 text-success-strong">
+                <ServerCog />
+              </span>
+              <h2 className="font-display font-bold">Server</h2>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <form className="grid gap-4" onSubmit={changeServer}>
+              <Field>
+                <FieldLabel htmlFor="settings-server">Server URL</FieldLabel>
+                <Input
+                  id="settings-server"
+                  type="url"
+                  value={server}
+                  onChange={(event) => setServer(event.target.value)}
+                  required
+                />
+              </Field>
+              <FieldError>{serverError}</FieldError>
+              <Button type="submit" variant="outline" className="justify-self-end">
                 Save & sign out
               </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -217,6 +180,9 @@ export function SettingsPage() {
               <Link to="/imprint">Imprint</Link>
               <a href={noticesUrl.toString()} target="_blank" rel="noreferrer">
                 Third-party notices
+              </a>
+              <a href={docsUrl.toString()} target="_blank" rel="noreferrer">
+                API docs <ExternalLink className="inline size-3.5" />
               </a>
             </nav>
             <PrivacySettingsButton variant="outline" className="justify-self-start">

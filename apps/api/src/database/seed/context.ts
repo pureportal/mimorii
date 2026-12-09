@@ -7,7 +7,6 @@ export interface SeedContext {
   teamId: string;
   teamKey: string;
   agentId: string;
-  passwordHash: string;
   now: Date;
 }
 

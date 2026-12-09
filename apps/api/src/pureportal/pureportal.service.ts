@@ -9,14 +9,16 @@ import {
 } from "@pureportal/server";
 import { createPgHandleStore } from "@pureportal/server/pg";
 import { createWebhookRouter } from "@pureportal/webhooks";
-import { jwtSecret } from "../auth/jwt-secret.js";
-import { SessionService } from "../auth/session.service.js";
+import type { ClientInfo } from "@pureportal/auth";
 import { publicBaseUrl } from "../common/public-url.js";
+import { serverSecret } from "../common/server-secret.js";
 import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { DatabaseService } from "../database/database.service.js";
 import { SLUG } from "../contract/shared.js";
+import { IdentityService } from "../identity/identity.service.js";
+import { ANDROID_CLIENT_ID } from "../identity/native-client.js";
 import { applicationVersion } from "../version.js";
-import { AccountRouter } from "../auth/account.router.js";
+import { AccountRouter } from "../account/account.router.js";
 import { AdminRouter } from "../admin/admin.router.js";
 import { BillingRouter } from "../billing/billing.router.js";
 import { AgentsRouter } from "../agents/agents.router.js";
@@ -44,6 +46,11 @@ import { showIncident, showLogs, showStatusOverview } from "./view-tools.js";
 import { mimoriiViews } from "./views.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
+const STEP_UP_ROUTES = new Set([
+  "POST /api/v1/access-tokens",
+  "PUT /api/v1/sign-in-settings",
+  "DELETE /api/v1/sign-in-settings",
+]);
 
 const INSTRUCTIONS =
   "Mimorii monitors websites, servers and apps for a team: checks, heartbeats, incidents, maintenance windows, service objectives, logs and status pages. Most operations take a teamId; find it with list_teams. Start with get_team_overview or show_status_overview for the current state of a team.";
@@ -104,11 +111,13 @@ function allowedHostnames(): string[] {
 export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
   private api: ApiHandler | null = null;
   private mcp: McpEndpoint | null = null;
+  private readonly clients = new WeakMap<Request, ClientInfo>();
+  private readonly nativeUsers = new WeakMap<Request, string>();
 
   constructor(
     private readonly kit: KitService,
     @Inject(DatabaseService) private readonly database: DatabaseService,
-    private readonly sessions: SessionService,
+    private readonly identity: IdentityService,
     private readonly incidents: IncidentsRouter,
     private readonly maintenance: MaintenanceRouter,
     private readonly objectives: ObjectivesRouter,
@@ -167,11 +176,15 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
       document,
       authorizationServer,
       sessionUser: async (request) => {
-        if (authorizationServer.carriesOwnToken(request)) return null;
-        const token = BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
-        if (!token) return null;
-        const session = await this.sessions.authenticate(token);
-        return session ? { userId: session.user.id, tenantId: null } : null;
+        const nativeUser = this.nativeUsers.get(request);
+        if (nativeUser) return { userId: nativeUser, tenantId: null };
+        const signedIn = await this.identity.auth.signedIn(
+          request,
+          this.clients.get(request) ?? { ip: null }
+        );
+        return signedIn?.user.status === "active"
+          ? { userId: signedIn.user.id, tenantId: null }
+          : null;
       },
       idempotency: createPgIdempotencyStore(pool),
     });
@@ -184,7 +197,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
       document,
       api: this.api,
       authorizationServer,
-      stateSecret: jwtSecret(),
+      stateSecret: serverSecret(),
       handles: createPgHandleStore(pool),
       audit: createAuditRecorder(auditStore, async () => {}),
       tools: [showStatusOverview, showIncident, showLogs],
@@ -195,13 +208,46 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     });
   }
 
-  async fetch(request: Request, clientAddress: string): Promise<Response | null> {
+  async fetch(request: Request, client: ClientInfo): Promise<Response | null> {
     if (!this.api || !this.mcp) throw new Error("The API handler is not ready");
+    const clientAddress = client.ip ?? "unknown";
+    const stepUp = await this.stepUpResponse(request, client);
+    if (stepUp) return stepUp;
+    const apiRequest = await this.withNativeSession(request);
+    this.clients.set(apiRequest, client);
     return (
-      (await this.mcp.fetch(request)) ??
-      (await this.kit.authorizationServer.handle(request, { clientAddress })) ??
-      (await this.api.fetch(request, { clientAddress }))
+      (await this.mcp.fetch(apiRequest)) ??
+      (await this.kit.authorizationServer.handle(apiRequest, { clientAddress })) ??
+      (await this.api.fetch(apiRequest, { clientAddress }))
     );
+  }
+
+  private async stepUpResponse(request: Request, client: ClientInfo): Promise<Response | null> {
+    if (!STEP_UP_ROUTES.has(`${request.method} ${new URL(request.url).pathname}`)) return null;
+    const signedIn = await this.identity.auth.signedIn(request, client);
+    if (!signedIn || signedIn.stepUpFresh) return null;
+    return this.identity.auth.stepUpRequired(signedIn.user);
+  }
+
+  private async withNativeSession(request: Request): Promise<Request> {
+    if (!new URL(request.url).pathname.startsWith("/api/v1/")) return request;
+    const token = BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
+    if (!token) return request;
+    const principal = await this.kit.authorizationServer.verifyToken(token);
+    if (
+      principal?.clientId !== ANDROID_CLIENT_ID ||
+      !principal.scopes.includes("mcp:read") ||
+      !principal.scopes.includes("mcp:write")
+    ) {
+      return request;
+    }
+    const headers = new Headers(request.headers);
+    headers.delete("authorization");
+    headers.set("origin", publicBaseUrl());
+    const init: RequestInit & { duplex: "half" } = { headers, duplex: "half" };
+    const nativeRequest = new Request(request, init);
+    this.nativeUsers.set(nativeRequest, principal.userId);
+    return nativeRequest;
   }
 
   async onApplicationShutdown(): Promise<void> {

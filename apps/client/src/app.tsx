@@ -19,8 +19,14 @@ const AgentsPage = lazy(() =>
 const PlanPage = lazy(() =>
   import("./pages/plan-page").then((module) => ({ default: module.PlanPage }))
 );
-const AuthPage = lazy(() =>
-  import("./pages/auth-page").then((module) => ({ default: module.AuthPage }))
+const SignInPage = lazy(() =>
+  import("./pages/sign-in-page").then((module) => ({ default: module.SignInPage }))
+);
+const SignInActionPage = lazy(() =>
+  import("./pages/sign-in-action-page").then((module) => ({ default: module.SignInActionPage }))
+);
+const SetupPage = lazy(() =>
+  import("./pages/setup-page").then((module) => ({ default: module.SetupPage }))
 );
 const ChecksPage = lazy(() =>
   import("./pages/checks-page").then((module) => ({ default: module.ChecksPage }))
@@ -42,12 +48,6 @@ const LogAlertsPage = lazy(() =>
 );
 const LogSourcesPage = lazy(() =>
   import("./pages/log-sources-page").then((module) => ({ default: module.LogSourcesPage }))
-);
-const ForgotPasswordPage = lazy(() =>
-  import("./pages/password-reset-pages").then((module) => ({ default: module.ForgotPasswordPage }))
-);
-const ResetPasswordPage = lazy(() =>
-  import("./pages/password-reset-pages").then((module) => ({ default: module.ResetPasswordPage }))
 );
 const McpPage = lazy(() =>
   import("./pages/mcp-page").then((module) => ({ default: module.McpPage }))
@@ -153,12 +153,11 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
         <Route element={androidClient ? <AndroidClientLayout /> : <PublicLayout />}>
           <Route
             path="/"
-            element={androidClient ? <Navigate to="/login" replace /> : <LandingPage />}
+            element={androidClient ? <Navigate to="/sign-in" replace /> : <LandingPage />}
           />
-          <Route path="/login" element={<AuthPage mode="login" compact={androidClient} />} />
-          <Route path="/register" element={<AuthPage mode="register" compact={androidClient} />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/sign-in/action" element={<SignInActionPage />} />
+          <Route path="/setup" element={<SetupPage />} />
           <Route path="/mcp-integration" element={<McpPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />

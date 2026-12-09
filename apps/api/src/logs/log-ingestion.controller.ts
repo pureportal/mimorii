@@ -14,7 +14,7 @@ import {
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
-import { readBearerToken } from "../auth/bearer-token.js";
+import { readBearerToken } from "../common/bearer-token.js";
 import { LogIngestionRateLimitError } from "./log-ingestion-limiter.js";
 import {
   parseLokiLogPayload,

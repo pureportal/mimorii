@@ -7,7 +7,7 @@ import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { LogAlertsService } from "../src/logs/log-alerts.service.js";
 import { LogRetentionService } from "../src/logs/log-retention.service.js";
-import { registerAccount, signIn } from "./fixtures/two-factor.js";
+import { registerAccount, signIn } from "./fixtures/accounts.js";
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
@@ -32,7 +32,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
   }, 60_000);
 
   function register(email: string, name: string) {
-    return registerAccount(app, { name, email, password: "SecurePassword123" });
+    return registerAccount(app, { name, email });
   }
 
   it("gates, ingests, queries, alerts on, and purges team logs", async () => {
@@ -43,51 +43,47 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const administratorEmail = `logs-admin-${suffix}@example.com`;
     const administrator = await register(administratorEmail, "Log administrator");
     await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
-    const adminSession = await signIn(app, administratorEmail, "SecurePassword123");
-    const admin = `Bearer ${adminSession.accessToken}`;
-    const ownerAuthorization = `Bearer ${owner.accessToken}`;
+    const adminSession = await signIn(app, administratorEmail);
+    const admin = adminSession.session;
+    const ownerAuthorization = owner.session;
     const teamId = owner.teams[0]!.id;
-    expect(owner.teams[0]!.logsEnabled).toBe(false);
 
     const disabled = await request(server)
       .get("/api/v1/log-entries")
       .query({ teamId })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(403);
     expect(disabled.body.detail).toBe("Logs are not enabled for this team");
     await request(server)
       .post("/api/v1/log-sources")
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .send({ teamId, title: "Web" })
       .expect(403);
     await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .send({ logsEnabled: true })
       .expect(403);
 
     const listed = await request(server)
       .get(`/api/v1/platform-teams?search=${teamId}`)
-      .set("authorization", admin)
+      .set(admin)
       .expect(200);
     expect(listed.body.items).toEqual([
       expect.objectContaining({ id: teamId, logsEnabled: false, memberCount: 1 }),
     ]);
     const enabled = await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", admin)
+      .set(admin)
       .send({ logsEnabled: true })
       .expect(200);
     expect(enabled.body).toMatchObject({ logsEnabled: true, logsDeletionScheduledAt: null });
-    const identity = await request(server)
-      .get("/api/v1/me")
-      .set("authorization", ownerAuthorization)
-      .expect(200);
+    const identity = await request(server).get("/api/v1/me").set(ownerAuthorization).expect(200);
     expect(identity.body.teams[0]).toMatchObject({ id: teamId, logsEnabled: true });
 
     const source = await request(server)
       .post("/api/v1/log-sources")
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .send({ teamId, title: "Web", labels: { service: "web" } })
       .expect(201);
     expect(source.body.token).toMatch(/^mim_log_/);
@@ -165,7 +161,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .get("/api/v1/log-entries")
       .query({ teamId })
       .query({ query: '{service="web", route="checkout"} |= "Error 404"' })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(matching.body.items).toEqual([
       expect.objectContaining({
@@ -179,7 +175,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .get("/api/v1/log-entries")
       .query({ teamId })
       .query({ limit: 3 })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(all.body.items).toHaveLength(3);
     expect(all.body.nextCursor).toEqual(expect.any(String));
@@ -187,7 +183,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .get("/api/v1/log-entries")
       .query({ teamId })
       .query({ limit: 10, cursor: all.body.nextCursor })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(older.body.items).toHaveLength(3);
 
@@ -195,13 +191,13 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .get("/api/v1/log-entries/volume")
       .query({ teamId })
       .query({ query: '{level=~"error|warn"}' })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(volume.body).toMatchObject({ total: 3, levels: { error: 2, warn: 1 } });
     const labels = await request(server)
       .get("/api/v1/log-entries/labels")
       .query({ teamId })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(labels.body.labels).toEqual(
       expect.arrayContaining([
@@ -210,7 +206,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     );
     const context = await request(server)
       .get(`/api/v1/log-entries/${matching.body.items[0].id}/context?teamId=${teamId}`)
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(context.body.before.map((entry: { message: string }) => entry.message)).toEqual([
       "GET /checkout 200",
@@ -219,14 +215,14 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .get("/api/v1/log-entries")
       .query({ teamId })
       .query({ query: '|~ "(unclosed"' })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(422);
 
     const byField = await request(server)
       .get("/api/v1/log-entries")
       .query({ teamId })
       .query({ query: "| status >= 400" })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(byField.body.items.map((entry: { message: string }) => entry.message)).toEqual([
       "Error 404 - Failed to load",
@@ -235,7 +231,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const patterns = await request(server)
       .get("/api/v1/log-entries/patterns")
       .query({ teamId })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(patterns.body.patterns).toEqual(
       expect.arrayContaining([
@@ -245,7 +241,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const fields = await request(server)
       .get("/api/v1/log-entries/fields")
       .query({ teamId })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(fields.body.fields).toEqual(
       expect.arrayContaining([
@@ -315,7 +311,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .get("/api/v1/log-entries")
       .query({ teamId })
       .query({ query: '{service_name="worker", level="warn"}' })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(worker.body.items.map((entry: { message: string }) => entry.message)).toEqual([
       "queue is backing up",
@@ -362,7 +358,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(viaUrl.body.accepted).toBe(1);
     const tested = await request(server)
       .post(`/api/v1/log-sources/${source.body.logSource.id}/test`)
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(tested.body).toMatchObject({
       accepted24h: expect.any(Number),
@@ -384,7 +380,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
 
     await request(server)
       .post("/api/v1/log-alerts")
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .send({
         teamId,
         title: "Broken",
@@ -397,7 +393,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .expect(422);
     const preview = await request(server)
       .post("/api/v1/log-alerts/preview")
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .send({
         teamId,
         query: '|= "Error 404 - Failed to load"',
@@ -409,7 +405,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(preview.body).toMatchObject({ matchCount: 1, conditionMet: true });
     const rule = await request(server)
       .post("/api/v1/log-alerts")
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .send({
         teamId,
         title: "Failed loads",
@@ -423,7 +419,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     await app.get(LogAlertsService).evaluate(teamId);
     const rules = await request(server)
       .get(`/api/v1/log-alerts?teamId=${teamId}`)
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(rule.headers.location).toBe(`/api/v1/log-alerts/${rule.body.id}`);
     expect(rules.body.items[0]).toMatchObject({
@@ -436,7 +432,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     });
     const incidents = await request(server)
       .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(incidents.body.items).toEqual([
       expect.objectContaining({
@@ -455,24 +451,24 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(stored).toBe(13);
     await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", admin)
+      .set(admin)
       .send({ logsEnabled: false })
       .expect(200);
     await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", admin)
+      .set(admin)
       .send({ logsEnabled: true })
       .expect(200);
     const kept = await request(server)
       .get("/api/v1/log-entries")
       .query({ teamId })
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(kept.body.items).toHaveLength(stored);
 
     const turnedOff = await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", admin)
+      .set(admin)
       .send({ logsEnabled: false })
       .expect(200);
     const deletionAt = new Date(turnedOff.body.logsDeletionScheduledAt).getTime();
@@ -480,7 +476,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(deletionAt - Date.now()).toBeLessThanOrEqual(14 * 86_400_000);
     await request(server)
       .get(`/api/v1/log-alerts?teamId=${teamId}`)
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(403);
     await request(server)
       .post("/api/logs/push")
@@ -489,7 +485,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .expect(403);
     const resolved = await request(server)
       .get(`/api/v1/incidents?teamId=${teamId}&status=active&responseFormat=detailed`)
-      .set("authorization", ownerAuthorization)
+      .set(ownerAuthorization)
       .expect(200);
     expect(resolved.body.items).toEqual([]);
 
@@ -510,7 +506,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     expect(afterDeadline).toEqual({ entries: 0, streams: 0 });
     const purged = await request(server)
       .get(`/api/v1/platform-teams?search=${teamId}`)
-      .set("authorization", admin)
+      .set(admin)
       .expect(200);
     expect(purged.body.items[0]).toMatchObject({
       logsEnabled: false,
@@ -527,18 +523,18 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const administratorEmail = `sources-admin-${suffix}@example.com`;
     const administrator = await register(administratorEmail, "Source administrator");
     await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
-    const adminSession = await signIn(app, administratorEmail, "SecurePassword123");
+    const adminSession = await signIn(app, administratorEmail);
     const teamId = owner.teams[0]!.id;
-    const authorization = `Bearer ${owner.accessToken}`;
+    const authorization = owner.session;
     await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", `Bearer ${adminSession.accessToken}`)
+      .set(adminSession.session)
       .send({ logsEnabled: true })
       .expect(200);
 
     const settings = await request(server)
       .get(`/api/v1/teams/${teamId}/log-settings`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(settings.body).toMatchObject({
       retentionDays: 14,
@@ -546,19 +542,19 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     });
     await request(server)
       .put(`/api/v1/teams/${teamId}/log-settings`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ retentionDays: 5 })
       .expect(422);
     const updated = await request(server)
       .put(`/api/v1/teams/${teamId}/log-settings`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ retentionDays: 30 })
       .expect(200);
     expect(updated.body.retentionDays).toBe(30);
 
     const created = await request(server)
       .post("/api/v1/log-sources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Web", labels: { service: "web" } })
       .expect(201);
     const sourceId = created.body.logSource.id;
@@ -570,31 +566,31 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     });
     await request(server)
       .post("/api/v1/log-sources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Api" })
       .expect(201);
 
     const first = await request(server)
       .get(`/api/v1/log-sources?teamId=${teamId}&limit=1`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(first.body.items.map((source: { title: string }) => source.title)).toEqual(["Api"]);
     const second = await request(server)
       .get(`/api/v1/log-sources?teamId=${teamId}&limit=1&cursor=${first.body.nextCursor}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(second.body).toMatchObject({ items: [{ id: sourceId }], nextCursor: null });
 
     const renamed = await request(server)
       .patch(`/api/v1/log-sources/${sourceId}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ title: "Website" })
       .expect(200);
     expect(renamed.body).toMatchObject({ title: "Website", labels: { service: "web" } });
 
     const rotated = await request(server)
       .post(`/api/v1/log-sources/${sourceId}/rotate-token`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(rotated.body.token).not.toBe(created.body.token);
     await request(server)
@@ -608,13 +604,10 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
       .send({ message: "new token" })
       .expect(202);
 
-    await request(server)
-      .delete(`/api/v1/log-sources/${sourceId}`)
-      .set("authorization", authorization)
-      .expect(204);
+    await request(server).delete(`/api/v1/log-sources/${sourceId}`).set(authorization).expect(204);
     await request(server)
       .post(`/api/v1/log-sources/${sourceId}/test`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(404);
   });
 
@@ -626,17 +619,17 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const administratorEmail = `search-admin-${suffix}@example.com`;
     const administrator = await register(administratorEmail, "Search administrator");
     await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
-    const adminSession = await signIn(app, administratorEmail, "SecurePassword123");
+    const adminSession = await signIn(app, administratorEmail);
     const teamId = owner.teams[0]!.id;
-    const authorization = `Bearer ${owner.accessToken}`;
+    const authorization = owner.session;
     await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", `Bearer ${adminSession.accessToken}`)
+      .set(adminSession.session)
       .send({ logsEnabled: true })
       .expect(200);
     const source = await request(server)
       .post("/api/v1/log-sources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Search" })
       .expect(201);
     const now = Date.now();
@@ -685,7 +678,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
           .get("/api/v1/log-entries")
           .query({ teamId })
           .query({ query, ...range })
-          .set("authorization", authorization)
+          .set(authorization)
           .expect(200)
       ).body.items.map((entry: { message: string }) => entry.message);
     expect(await find('|= "100%"')).toEqual(["progress 100% done"]);
@@ -703,7 +696,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
           .get("/api/v1/log-entries/volume")
           .query({ teamId })
           .query({ query, ...range })
-          .set("authorization", authorization)
+          .set(authorization)
           .expect(200)
       ).body as {
         stepSeconds: number;
@@ -728,7 +721,7 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     const searches = "/api/v1/saved-log-searches";
     const saved = await request(server)
       .post(searches)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Percent", query: '|= "100%"' })
       .expect(201);
     expect(saved.headers.location).toBe(`${searches}/${saved.body.id}`);
@@ -740,28 +733,22 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     });
     await request(server)
       .post(searches)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "percent", query: "{}" })
       .expect(409);
     await request(server)
       .post(searches)
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Broken", query: '|~ "(unclosed"' })
       .expect(422);
     const listed = await request(server)
       .get(searches)
       .query({ teamId })
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(listed.body.items.map((search: { title: string }) => search.title)).toEqual(["Percent"]);
-    await request(server)
-      .delete(`${searches}/${saved.body.id}`)
-      .set("authorization", authorization)
-      .expect(204);
-    await request(server)
-      .delete(`${searches}/${saved.body.id}`)
-      .set("authorization", authorization)
-      .expect(404);
+    await request(server).delete(`${searches}/${saved.body.id}`).set(authorization).expect(204);
+    await request(server).delete(`${searches}/${saved.body.id}`).set(authorization).expect(404);
   });
 });
 

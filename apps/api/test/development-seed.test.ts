@@ -33,10 +33,9 @@ const completeSummary: DevelopmentSeedSummary = {
 };
 
 describe("development seed", () => {
-  it("targets the t4ggno development account and resets its credentials", async () => {
+  it("targets the t4ggno development account and rotates its relay key", async () => {
     const configuration = developmentSeedConfiguration({ NODE_ENV: "development" });
     expect(configuration).toMatchObject(developmentSeedDefaults);
-    expect(configuration.password).toBe("password");
 
     const run = vi.fn(async (_sql: string, ..._parameters: unknown[]) => ({ changes: 1 }));
     const get = vi.fn(async (sql: string) => {
@@ -55,12 +54,6 @@ describe("development seed", () => {
       teamId: "team-t4ggno",
       agentId: "agent-local",
     });
-    expect(run).toHaveBeenCalledWith(
-      "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
-      expect.stringMatching(/^scrypt\$/),
-      expect.any(String),
-      "user-t4ggno"
-    );
     expect(run).toHaveBeenCalledWith(
       expect.stringContaining("UPDATE agents SET key_hash"),
       expect.any(String),
@@ -91,7 +84,6 @@ describe("development seed", () => {
       userId: "user-t4ggno",
       teamId: "team-t4ggno",
       agentId: "agent-local",
-      password: "password",
     });
 
     const resources = inserts(runs, "resources");

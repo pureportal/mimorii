@@ -25,12 +25,12 @@ export const platformStatistics = z.object({
 
 export const platformUser = z.object({
   id,
-  email: z.email(),
+  email: z.email().nullable(),
   name: z.string(),
   isGlobalAdmin: z.boolean(),
-  disabledAt: timestamp.nullable(),
+  disabled: z.boolean(),
   lastSignedInAt: timestamp.nullable(),
-  twoFactorEnabledAt: timestamp.nullable(),
+  twoFactor: z.boolean(),
   teamCount: z.number().int(),
   apiTokenCount: z.number().int(),
   createdAt: timestamp,
@@ -54,10 +54,22 @@ export const platformSettings = z.object({
   updatedAt: timestamp,
 });
 
-export const issuedPasswordReset = z.object({
-  url: z.url(),
-  expiresAt: timestamp,
-  emailed: z.boolean(),
+export const signInProviderTemplates = [
+  "entra",
+  "google_workspace",
+  "okta",
+  "keycloak",
+  "authentik",
+  "generic",
+] as const;
+
+export const signInProvider = z.object({
+  template: z.enum(signInProviderTemplates),
+  issuer: z.url().max(512),
+  clientId: z.string().trim().min(1).max(256),
+  createsAccounts: z
+    .boolean()
+    .describe("Whether people without an account get one on first sign-in."),
 });
 
 export const platformUserStatuses = ["all", "enabled", "disabled", "administrators"] as const;
@@ -67,7 +79,7 @@ export type PlatformStatistics = z.infer<typeof platformStatistics>;
 export type PlatformUser = z.infer<typeof platformUser>;
 export type PlatformTeam = z.infer<typeof platformTeam>;
 export type PlatformSettings = z.infer<typeof platformSettings>;
-export type IssuedPasswordReset = z.infer<typeof issuedPasswordReset>;
+export type SignInProvider = z.infer<typeof signInProvider>;
 export type PlatformUserStatus = (typeof platformUserStatuses)[number];
 export type PlatformTeamLogFilter = (typeof platformTeamLogFilters)[number];
 
@@ -138,33 +150,6 @@ export const adminContract = {
   })
     .input(z.object(userPath))
     .output(z.object({ revoked: z.literal(true) })),
-  issuePasswordReset: operation({
-    method: "POST",
-    path: "/platform-users/{userId}/password-reset",
-    operationId: "issue_password_reset",
-    summary: "Create a password reset link",
-    description: "Creates a reset link for someone else and can email it to them.",
-    tag: TAG,
-    area: AREA,
-    ...access,
-  })
-    .input(z.object({ ...userPath, sendEmail: z.boolean() }))
-    .output(issuedPasswordReset),
-  resetTwoFactor: operation({
-    method: "DELETE",
-    path: "/platform-users/{userId}/two-factor",
-    operationId: "reset_platform_user_two_factor",
-    summary: "Reset two-factor sign-in",
-    description: "Removes the person's authenticator so they set up a new one at the next sign-in.",
-    tag: TAG,
-    area: AREA,
-    successStatus: 204,
-    confirm: true,
-    destructive: true,
-    ...access,
-  })
-    .input(z.object(userPath))
-    .output(z.void()),
   teams: operation({
     method: "GET",
     path: "/platform-teams",
@@ -248,4 +233,46 @@ export const adminContract = {
       })
     )
     .output(page(auditEvent)),
+  signInProvider: operation({
+    method: "GET",
+    path: "/sign-in-settings",
+    operationId: "get_sign_in_provider",
+    summary: "Get the sign-in provider",
+    description: "Returns the identity provider people can sign in with, if one is connected.",
+    tag: TAG,
+    area: AREA,
+    ...access,
+  })
+    .input(z.object({}))
+    .output(z.object({ provider: signInProvider.nullable() })),
+  saveSignInProvider: operation({
+    method: "PUT",
+    path: "/sign-in-settings",
+    operationId: "save_sign_in_provider",
+    summary: "Connect a sign-in provider",
+    description:
+      "Connects an OpenID Connect provider for the whole server. Leave the secret empty to keep the stored one.",
+    tag: TAG,
+    area: AREA,
+    confirm: true,
+    ...access,
+  })
+    .input(signInProvider.extend({ clientSecret: z.string().min(1).max(1024).nullable() }))
+    .output(z.object({ provider: signInProvider })),
+  removeSignInProvider: operation({
+    method: "DELETE",
+    path: "/sign-in-settings",
+    operationId: "remove_sign_in_provider",
+    summary: "Remove the sign-in provider",
+    description:
+      "Disconnects the identity provider; linked people keep their other sign-in methods.",
+    tag: TAG,
+    area: AREA,
+    successStatus: 204,
+    confirm: true,
+    destructive: true,
+    ...access,
+  })
+    .input(z.object({}))
+    .output(z.void()),
 };

@@ -37,16 +37,15 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
           "status_pages",
           "service_level_objectives",
           "platform_settings",
-          "user_sessions",
+          "auth_sessions",
+          "auth_legal_acceptances",
+          "auth_sso_connections",
           "check_result_hourly",
           "team_log_settings",
           "log_sources",
           "log_streams",
           "log_entries",
           "log_alert_rules",
-          "user_two_factor",
-          "user_recovery_codes",
-          "two_factor_challenges",
           "traffic_sites",
           "traffic_salts",
           "traffic_events",
@@ -54,7 +53,16 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
         ])
       );
 
-      const legacyTokenTables = ["api_tokens", "api_token_teams", "oauth_access_tokens"];
+      const legacyTokenTables = [
+        "api_tokens",
+        "api_token_teams",
+        "oauth_access_tokens",
+        "user_sessions",
+        "user_two_factor",
+        "user_recovery_codes",
+        "two_factor_challenges",
+        "password_reset_tokens",
+      ];
       expect(tableNames.filter((name) => legacyTokenTables.includes(name))).toEqual([]);
 
       const notificationColumns = await database.all<{ column_name: string }>(
@@ -172,16 +180,11 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       const privacyColumns = await database.all<{ table_name: string; column_name: string }>(
         `SELECT table_name, column_name FROM information_schema.columns
          WHERE table_schema = 'public'
-         AND ((table_name = 'users' AND column_name IN ('terms_version', 'terms_accepted_at'))
-          OR (table_name = 'status_subscribers' AND column_name = 'verification_expires_at'))`
+         AND table_name = 'status_subscribers' AND column_name = 'verification_expires_at'`
       );
-      expect(privacyColumns).toEqual(
-        expect.arrayContaining([
-          { table_name: "users", column_name: "terms_version" },
-          { table_name: "users", column_name: "terms_accepted_at" },
-          { table_name: "status_subscribers", column_name: "verification_expires_at" },
-        ])
-      );
+      expect(privacyColumns).toEqual([
+        { table_name: "status_subscribers", column_name: "verification_expires_at" },
+      ]);
 
       const administratorColumns = await database.all<{
         table_name: string;
@@ -190,13 +193,12 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
         `SELECT table_name, column_name FROM information_schema.columns
          WHERE table_schema = 'public'
          AND table_name = 'users'
-         AND column_name IN ('is_global_admin', 'disabled_at', 'last_signed_in_at')`
+         AND column_name IN ('is_global_admin', 'status')`
       );
       expect(administratorColumns).toEqual(
         expect.arrayContaining([
           { table_name: "users", column_name: "is_global_admin" },
-          { table_name: "users", column_name: "disabled_at" },
-          { table_name: "users", column_name: "last_signed_in_at" },
+          { table_name: "users", column_name: "status" },
         ])
       );
 
@@ -235,19 +237,17 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       const migration = await database.get<{ name: string }>(
         "SELECT name FROM mikro_orm_migrations ORDER BY id DESC LIMIT 1"
       );
-      expect(migration?.name).toBe("Migration20261209000000");
+      expect(migration?.name).toBe("Migration20261210000000");
 
       const releaseColumns = await database.all<{ table_name: string; column_name: string }>(
         `SELECT table_name, column_name FROM information_schema.columns
          WHERE table_schema = 'public'
            AND ((table_name = 'resources' AND column_name = 'log_query')
              OR (table_name = 'status_pages'
-               AND column_name IN ('description', 'accent_color', 'website_url', 'show_logo'))
-             OR (table_name = 'password_reset_tokens' AND column_name = 'token_hash'))
+               AND column_name IN ('description', 'accent_color', 'website_url', 'show_logo')))
          ORDER BY table_name, column_name`
       );
       expect(releaseColumns).toEqual([
-        { table_name: "password_reset_tokens", column_name: "token_hash" },
         { table_name: "resources", column_name: "log_query" },
         { table_name: "status_pages", column_name: "accent_color" },
         { table_name: "status_pages", column_name: "description" },

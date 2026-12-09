@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseInitService } from "../src/database/database-init.service.js";
 import type { DatabaseService } from "../src/database/database.service.js";
+import type { IdentityService } from "../src/identity/identity.service.js";
 import type { KitService } from "../src/pureportal/kit.service.js";
 import { RetentionService } from "../src/retention/retention.service.js";
 
@@ -15,6 +16,8 @@ describe("retention", () => {
   } as unknown as DatabaseInitService;
   const cleanup = vi.fn(() => Promise.resolve());
   const kit = { authorizationServer: { cleanup } } as unknown as KitService;
+  const maintain = vi.fn(() => Promise.resolve());
+  const identity = { auth: { maintain } } as unknown as IdentityService;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -28,11 +31,12 @@ describe("retention", () => {
   });
 
   it("prunes expired records with the configured retention windows", async () => {
-    const service = new RetentionService(database, databaseInit, kit);
+    const service = new RetentionService(database, databaseInit, kit, identity);
 
     await service.prune();
 
     expect(cleanup).toHaveBeenCalledOnce();
+    expect(maintain).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(
       `DELETE FROM notification_endpoints
          WHERE (status = 'invalid' AND invalidated_at < ?) OR last_seen_at < ?`,
@@ -44,9 +48,6 @@ describe("retention", () => {
       "2026-05-15T00:00:00.000Z"
     );
     expect(run).toHaveBeenCalledWith(
-      "DELETE FROM user_sessions WHERE expires_at < CURRENT_TIMESTAMP"
-    );
-    expect(run).toHaveBeenCalledWith(
       "DELETE FROM check_result_hourly WHERE bucket_start < ?",
       "2025-08-13T00:00:00.000Z"
     );
@@ -54,7 +55,7 @@ describe("retention", () => {
 
   it("only removes expired visitor salts when retention is disabled", async () => {
     process.env.MIMORII_RETENTION_ENABLED = "false";
-    const service = new RetentionService(database, databaseInit, kit);
+    const service = new RetentionService(database, databaseInit, kit, identity);
 
     await service.prune();
 

@@ -1,5 +1,4 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../auth/auth.module.js";
 import { ChecksModule } from "../checks/checks.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
 import { TechnologiesModule } from "../technologies/technologies.module.js";
@@ -12,14 +11,7 @@ import { AgentsService } from "./agents.service.js";
 import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
 
 @Module({
-  imports: [
-    AuthModule,
-    ChecksModule,
-    ResourceAlertsModule,
-    ResourcesModule,
-    TeamsModule,
-    TechnologiesModule,
-  ],
+  imports: [ChecksModule, ResourceAlertsModule, ResourcesModule, TeamsModule, TechnologiesModule],
   controllers: [AgentTransportController],
   providers: [AgentsService, AgentsRouter, AgentGuard, MobileDeviceStatusService],
   exports: [AgentsService, AgentsRouter],

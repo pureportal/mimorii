@@ -1,17 +1,16 @@
-import type { AuthSession } from "../api/client";
-import { getAuthSession, isAuthSession, storeAuthSession } from "./auth-session";
+import type { Methods } from "@pureportal/auth-react";
+import { nativeFetch } from "./native-sign-in";
 import { applicationRuntime, type ApplicationRuntime } from "./runtime";
 
 const DEFAULT_API_URL =
   import.meta.env.VITE_API_URL?.trim() || defaultApiUrl(applicationRuntime, window.location);
 const SERVER_KEY = "mimorii.server";
-const ACCESS_TOKEN_REFRESH_WINDOW_MILLISECONDS = 60_000;
-let refreshOperation: { refreshToken: string; promise: Promise<AuthSession> } | null = null;
 
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
-    message: string
+    message: string,
+    public readonly stepUp?: Methods
   ) {
     super(message);
     this.name = "ApiError";
@@ -19,9 +18,10 @@ export class ApiError extends Error {
 }
 
 export function getServerUrl(): string {
+  if (applicationRuntime !== "android-client") return DEFAULT_API_URL;
   const stored = localStorage.getItem(SERVER_KEY);
   if (!stored) return DEFAULT_API_URL;
-  if (applicationRuntime === "android-client" && isInternalTauriUrl(stored)) {
+  if (isInternalTauriUrl(stored)) {
     localStorage.removeItem(SERVER_KEY);
     return DEFAULT_API_URL;
   }
@@ -79,15 +79,6 @@ export async function apiBlob(path: string, options: RequestInit = {}): Promise<
   return response.blob();
 }
 
-export async function revokeAuthSession(refreshToken: string): Promise<void> {
-  const response = await fetch(`${getServerUrl()}/v1/sessions/revoke`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ refreshToken }),
-  });
-  if (!response.ok) throw await apiError(response);
-}
-
 export function jsonBody(value: unknown): Pick<RequestInit, "body"> {
   return { body: JSON.stringify(value) };
 }
@@ -112,88 +103,14 @@ export async function sessionFetch(request: Request): Promise<Response> {
 }
 
 async function authenticatedFetch(url: string, options: RequestInit): Promise<Response> {
-  const baseHeaders = new Headers(options.headers);
-  if (options.body && !(options.body instanceof FormData) && !baseHeaders.has("content-type")) {
-    baseHeaders.set("content-type", "application/json");
+  const headers = new Headers(options.headers);
+  if (options.body && !(options.body instanceof FormData) && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
   }
-  const usesSession = !baseHeaders.has("authorization");
-  const token = usesSession ? await accessTokenForRequest() : null;
-  const request = (accessToken: string | null) => {
-    const headers = new Headers(baseHeaders);
-    if (accessToken) headers.set("authorization", `Bearer ${accessToken}`);
-    return fetch(url, { ...options, headers });
-  };
-  const response = await request(token);
-  if (response.status !== 401 || !usesSession || !token) return response;
-
-  const refreshedToken = await refreshAfterUnauthorized(token);
-  if (!refreshedToken) return response;
-  return request(refreshedToken);
-}
-
-async function accessTokenForRequest(): Promise<string | null> {
-  const session = getAuthSession();
-  if (!session) return null;
-  const now = Date.now();
-  if (new Date(session.refreshExpiresAt).getTime() <= now) {
-    storeAuthSession(null);
-    return null;
+  if (applicationRuntime === "android-client" && !headers.has("authorization")) {
+    return nativeFetch(getServerUrl(), url, { ...options, headers });
   }
-  if (new Date(session.expiresAt).getTime() > now + ACCESS_TOKEN_REFRESH_WINDOW_MILLISECONDS) {
-    return session.accessToken;
-  }
-  return (await refreshAuthSession()).accessToken;
-}
-
-async function refreshAfterUnauthorized(accessToken: string): Promise<string | null> {
-  const current = getAuthSession();
-  if (!current) return null;
-  if (current.accessToken !== accessToken && new Date(current.expiresAt).getTime() > Date.now()) {
-    return current.accessToken;
-  }
-  return (await refreshAuthSession()).accessToken;
-}
-
-async function refreshAuthSession(): Promise<AuthSession> {
-  const current = getAuthSession();
-  if (!current) throw new ApiError(401, "Sign in required");
-  const refreshToken = current.refreshToken;
-  if (refreshOperation?.refreshToken === refreshToken) return refreshOperation.promise;
-  const operation = { refreshToken, promise: exchangeRefreshToken(refreshToken) };
-  refreshOperation = operation;
-  try {
-    return await operation.promise;
-  } finally {
-    if (refreshOperation === operation) refreshOperation = null;
-  }
-}
-
-async function exchangeRefreshToken(refreshToken: string): Promise<AuthSession> {
-  const response = await fetch(`${getServerUrl()}/v1/sessions/refresh`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ refreshToken }),
-  });
-  if (!response.ok) {
-    const error = await apiError(response);
-    if (response.status === 401 && getAuthSession()?.refreshToken === refreshToken) {
-      storeAuthSession(null);
-    }
-    throw error;
-  }
-
-  let session: unknown;
-  try {
-    session = await response.json();
-  } catch {
-    throw invalidServerResponse(response.status);
-  }
-  if (!isAuthSession(session)) throw invalidServerResponse(response.status);
-  if (getAuthSession()?.refreshToken !== refreshToken) {
-    throw new ApiError(401, "Session changed");
-  }
-  storeAuthSession(session);
-  return session;
+  return fetch(url, { ...options, headers, credentials: "same-origin" });
 }
 
 export async function apiError(response: Response): Promise<ApiError> {
@@ -202,8 +119,13 @@ export async function apiError(response: Response): Promise<ApiError> {
     const body = (await response.json()) as {
       detail?: string;
       message?: string | string[];
+      error?: string;
       error_description?: string;
+      methods?: Methods;
     };
+    if (body.error === "step_up_required" && body.methods) {
+      return new ApiError(response.status, "Confirm it's you", body.methods);
+    }
     if (body.detail) message = body.detail;
     else if (Array.isArray(body.message)) message = body.message[0] ?? message;
     else if (body.message) message = body.message;
@@ -212,8 +134,4 @@ export async function apiError(response: Response): Promise<ApiError> {
     message = response.statusText || message;
   }
   return new ApiError(response.status, message);
-}
-
-function invalidServerResponse(status: number): ApiError {
-  return new ApiError(status, "Server returned an invalid response. Check the server URL.");
 }

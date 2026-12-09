@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
-import { registerAccount, signIn } from "./fixtures/two-factor.js";
+import { registerAccount, signIn } from "./fixtures/accounts.js";
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
@@ -35,20 +35,19 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     const owner = await registerAccount(app, {
       name: "Owner",
       email: `management-${suffix}@example.com`,
-      password: "SecurePassword123",
     });
-    const authorization = `Bearer ${owner.accessToken}`;
+    const authorization = owner.session;
     const teamId = owner.teams[0]!.id;
 
     await request(server)
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Everything", kind: "service", logQuery: '|= "error"' })
       .expect(422)
       .expect(({ body }) => expect(body.detail).toBe("Log query must select streams by label"));
     const resource = await request(server)
       .post("/api/v1/resources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Mail", kind: "service", logQuery: ' {service="mail"} ' })
       .expect(201);
     expect(resource.body.logQuery).toBe('{service="mail"}');
@@ -56,7 +55,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     const create = (type: string, config: Record<string, unknown>, extra = {}) =>
       request(server)
         .post("/api/v1/checks")
-        .set("authorization", authorization)
+        .set(authorization)
         .send({
           teamId,
           resourceId: resource.body.id,
@@ -97,7 +96,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     const bulk = (action: string, checkIds: string[]) =>
       request(server)
         .post("/api/v1/checks/batch")
-        .set("authorization", authorization)
+        .set(authorization)
         .send({ teamId, action, ids: checkIds })
         .expect(200);
     expect((await bulk("pause", ids)).body).toEqual({ affected: 4 });
@@ -106,7 +105,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     expect((await bulk("enable", [tls.body.id, ntp.body.id])).body).toEqual({ affected: 2 });
     const statuses = await request(server)
       .get(`/api/v1/checks?teamId=${teamId}&resourceId=${resource.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(
       Object.fromEntries(
@@ -125,14 +124,14 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
 
     const catalog = await request(server)
       .get(`/api/v1/teams/${teamId}/exports`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(catalog.body.items.map((dataset: { id: string }) => dataset.id)).toEqual(
       expect.arrayContaining(["resources", "checks", "check_results", "incidents", "audit_log"])
     );
     const csv = await request(server)
       .get(`/api/v1/teams/${teamId}/exports/checks?format=csv&resourceId=${resource.body.id}`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(csv.headers["content-type"]).toContain("text/csv");
     expect(csv.headers["content-disposition"]).toMatch(/^attachment; filename="mimorii-checks-/);
@@ -142,7 +141,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
 
     const incident = await request(server)
       .post("/api/v1/incidents")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({
         teamId,
         title: "Mail delays",
@@ -153,25 +152,24 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
       .expect(201);
     await request(server)
       .get(`/api/v1/incidents/${incident.body.id}/logs`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(403);
 
     const administratorEmail = `management-admin-${suffix}@example.com`;
     const administrator = await registerAccount(app, {
       name: "Administrator",
       email: administratorEmail,
-      password: "SecurePassword123",
     });
     await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
-    const adminSession = await signIn(app, administratorEmail, "SecurePassword123");
+    const adminSession = await signIn(app, administratorEmail);
     await request(server)
       .patch(`/api/v1/platform-teams/${teamId}`)
-      .set("authorization", `Bearer ${adminSession.accessToken}`)
+      .set(adminSession.session)
       .send({ logsEnabled: true })
       .expect(200);
     const source = await request(server)
       .post("/api/v1/log-sources")
-      .set("authorization", authorization)
+      .set(authorization)
       .send({ teamId, title: "Mail", labels: { service: "mail" } })
       .expect(201);
     await request(server)
@@ -188,7 +186,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
 
     const logs = await request(server)
       .get(`/api/v1/incidents/${incident.body.id}/logs`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(200);
     expect(logs.body.streams).toHaveLength(1);
     expect(logs.body.streams[0]).toMatchObject({
@@ -199,7 +197,7 @@ describe.skipIf(!databaseConfigured)("Mimorii management", () => {
     expect(logs.body.streams[0].patterns[0]).toMatchObject({ count: 2, levels: { error: 2 } });
     await request(server)
       .get(`/api/v1/incidents/${randomUUID()}/logs`)
-      .set("authorization", authorization)
+      .set(authorization)
       .expect(404);
   });
 });

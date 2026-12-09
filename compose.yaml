@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     init: true
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mimorii}
@@ -9,7 +9,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - mimorii-postgres:/var/lib/postgresql/data
+      - mimorii-postgres:/var/lib/postgresql
     restart: unless-stopped
     stop_grace_period: 30s
     healthcheck:
@@ -56,6 +56,11 @@ services:
       MIMORII_SCHEDULER_ENABLED: ${MIMORII_SCHEDULER_ENABLED:-true}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4310}
       MIMORII_MCP_ALLOWED_HOSTS: ${MIMORII_MCP_ALLOWED_HOSTS:-}
+      MIMORII_SIGN_IN_PRIVATE_NETWORK: ${MIMORII_SIGN_IN_PRIVATE_NETWORK:-false}
+      MIMORII_PASSWORD_BREACH_CHECK: ${MIMORII_PASSWORD_BREACH_CHECK:-on}
+      MIMORII_PUREPORTAL_ID_CLIENT_ID: ${MIMORII_PUREPORTAL_ID_CLIENT_ID:-}
+      MIMORII_PUREPORTAL_ID_KEY_ID: ${MIMORII_PUREPORTAL_ID_KEY_ID:-}
+      MIMORII_PUREPORTAL_ID_PRIVATE_KEY: ${MIMORII_PUREPORTAL_ID_PRIVATE_KEY:-}
       MIMORII_SMTP_HOST: ${MIMORII_SMTP_HOST:-}
       MIMORII_SMTP_PORT: ${MIMORII_SMTP_PORT:-587}
       MIMORII_SMTP_SECURE: ${MIMORII_SMTP_SECURE:-false}

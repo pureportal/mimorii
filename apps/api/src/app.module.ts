@@ -6,7 +6,8 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AgentsModule } from "./agents/agents.module.js";
 import { AdminModule } from "./admin/admin.module.js";
 import { AppIntegrationsModule } from "./app-integrations/app-integrations.module.js";
-import { AuthModule } from "./auth/auth.module.js";
+import { AccountModule } from "./account/account.module.js";
+import { IdentityModule } from "./identity/identity.module.js";
 import { BillingModule } from "./billing/billing.module.js";
 import { ChecksModule } from "./checks/checks.module.js";
 import { CommonModule } from "./common/common.module.js";
@@ -50,7 +51,8 @@ import { TrafficModule } from "./traffic/traffic.module.js";
       ],
     }),
     ScheduleModule.forRoot(),
-    AuthModule,
+    IdentityModule,
+    AccountModule,
     AdminModule,
     TeamsModule,
     DashboardsModule,

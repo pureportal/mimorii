@@ -1,15 +1,16 @@
 import { Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { idempotencyMigrations } from "@pureportal/api/pg";
-import { createAuthorizationServer } from "@pureportal/oauth";
+import { createAuthorizationServer, guardedClientDocumentFetcher } from "@pureportal/oauth";
 import { createPgOAuthStore, oauthMigrations, runMigrations } from "@pureportal/oauth/pg";
 import { createPgAuditStore, serverMigrations } from "@pureportal/server/pg";
 import { createPgWebhookStore, webhookMigrations } from "@pureportal/webhooks/pg";
 import pg from "pg";
-import { jwtSecret } from "../auth/jwt-secret.js";
 import { publicBaseUrl } from "../common/public-url.js";
+import { serverSecret } from "../common/server-secret.js";
 import { TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { DatabaseInitService } from "../database/database-init.service.js";
+import { withAndroidClient } from "../identity/native-client.js";
 import { databaseUrl } from "../mikro-orm.config.js";
 
 @Injectable()
@@ -19,8 +20,9 @@ export class KitService implements OnModuleInit, OnApplicationShutdown {
     issuer: publicBaseUrl(),
     resourceName: TITLE,
     tokenPrefix: SLUG,
-    secret: jwtSecret(),
+    secret: serverSecret(),
     store: createPgOAuthStore(this.pool),
+    fetchClientDocument: withAndroidClient(guardedClientDocumentFetcher(false)),
   });
   readonly auditStore = createPgAuditStore(this.pool);
   readonly webhookStore = createPgWebhookStore(this.pool);

@@ -1,184 +1,4 @@
 export interface paths {
-    "/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create an account
-         * @description Creates an account with its first team and returns the challenge to set up two-factor sign-in.
-         */
-        post: operations["register_user"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign in
-         * @description Checks the password and returns the two-factor challenge.
-         */
-        post: operations["sign_in"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/two-factor-challenges/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Finish signing in
-         * @description Answers a sign-in challenge with an authenticator or recovery code.
-         */
-        post: operations["verify_two_factor"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/two-factor-challenges/enroll": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set up two-factor sign-in
-         * @description Answers an enrollment challenge with the first authenticator code and returns recovery codes.
-         */
-        post: operations["enroll_two_factor"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sessions/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Refresh a session
-         * @description Exchanges a refresh token for new session tokens.
-         */
-        post: operations["refresh_session"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sessions/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign out
-         * @description Ends the session of a refresh token.
-         */
-        post: operations["sign_out"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/password-resets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Request a password reset
-         * @description Emails a reset link when the address belongs to an account.
-         */
-        post: operations["request_password_reset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/password-resets/inspect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check a password reset link
-         * @description Returns the account and whether a code is needed to finish the reset.
-         */
-        post: operations["inspect_password_reset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/password-resets/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set a new password
-         * @description Sets a new password with a reset link and signs out every session.
-         */
-        post: operations["complete_password_reset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/me": {
         parameters: {
             query?: never;
@@ -193,11 +13,7 @@ export interface paths {
         get: operations["get_me"];
         put?: never;
         post?: never;
-        /**
-         * Delete your account
-         * @description Deletes your account after checking your password.
-         */
-        delete: operations["delete_account"];
+        delete?: never;
         options?: never;
         head?: never;
         /**
@@ -241,106 +57,6 @@ export interface paths {
          * @description Records that you finished or skipped a product tour.
          */
         post: operations["acknowledge_tour"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/password-changes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change your password
-         * @description Sets a new password and signs out every session and token.
-         */
-        post: operations["change_password"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/two-factor-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get two-factor status
-         * @description Returns how many recovery codes are left.
-         */
-        get: operations["get_two_factor"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/recovery-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Replace recovery codes
-         * @description Creates new recovery codes; the old ones stop working.
-         */
-        post: operations["regenerate_recovery_codes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/authenticator-replacements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start replacing the authenticator
-         * @description Returns the setup for a new authenticator after checking password and code.
-         */
-        post: operations["start_two_factor_replacement"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/authenticator-replacements/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Finish replacing the authenticator
-         * @description Activates the new authenticator with its first code and signs out your other sessions.
-         */
-        post: operations["confirm_two_factor_replacement"];
         delete?: never;
         options?: never;
         head?: never;
@@ -427,46 +143,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/platform-users/{userId}/password-reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a password reset link
-         * @description Creates a reset link for someone else and can email it to them.
-         */
-        post: operations["issue_password_reset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/platform-users/{userId}/two-factor": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Reset two-factor sign-in
-         * @description Removes the person's authenticator so they set up a new one at the next sign-in.
-         */
-        delete: operations["reset_platform_user_two_factor"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/platform-teams": {
         parameters: {
             query?: never;
@@ -546,6 +222,34 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sign-in-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the sign-in provider
+         * @description Returns the identity provider people can sign in with, if one is connected.
+         */
+        get: operations["get_sign_in_provider"];
+        /**
+         * Connect a sign-in provider
+         * @description Connects an OpenID Connect provider for the whole server. Leave the secret empty to keep the stored one.
+         */
+        put: operations["save_sign_in_provider"];
+        post?: never;
+        /**
+         * Remove the sign-in provider
+         * @description Disconnects the identity provider; linked people keep their other sign-in methods.
+         */
+        delete: operations["remove_sign_in_provider"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3352,513 +3056,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    register_user: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    name: string;
-                    /** Format: email */
-                    email: string;
-                    password: string & (unknown & unknown);
-                    /** @constant */
-                    acceptedTerms: true;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        purpose: "sign_in";
-                        challengeToken: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                    } | {
-                        /** @constant */
-                        purpose: "enrollment";
-                        challengeToken: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                        setup: {
-                            /** @description Base32 secret for authenticator apps. */
-                            secret: string;
-                            /** @description otpauth URI for QR codes. */
-                            uri: string;
-                        };
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    sign_in: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: email */
-                    email: string;
-                    password: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        purpose: "sign_in";
-                        challengeToken: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                    } | {
-                        /** @constant */
-                        purpose: "enrollment";
-                        challengeToken: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                        setup: {
-                            /** @description Base32 secret for authenticator apps. */
-                            secret: string;
-                            /** @description otpauth URI for QR codes. */
-                            uri: string;
-                        };
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    verify_two_factor: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    challengeToken: string;
-                    /** @description Authenticator or recovery code. */
-                    code: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        accessToken: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                        refreshToken: string;
-                        /** Format: date-time */
-                        refreshExpiresAt: string;
-                        user: {
-                            id: string;
-                            /** Format: email */
-                            email: string;
-                            name: string;
-                            isGlobalAdmin: boolean;
-                            acknowledgedTourIds: string[];
-                            /** Format: date-time */
-                            createdAt: string;
-                        };
-                        teams: {
-                            id: string;
-                            uri: string;
-                            /** Format: uri */
-                            webUrl: string;
-                            title: string;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** Format: date-time */
-                            updatedAt: string;
-                            /**
-                             * @description Your role in the team.
-                             * @enum {string}
-                             */
-                            role: "owner" | "admin" | "member" | "viewer";
-                            logoUpdatedAt: string | null;
-                            logsEnabled: boolean;
-                        }[];
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    enroll_two_factor: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    challengeToken: string;
-                    /** @description Authenticator or recovery code. */
-                    code: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        session: {
-                            accessToken: string;
-                            /** Format: date-time */
-                            expiresAt: string;
-                            refreshToken: string;
-                            /** Format: date-time */
-                            refreshExpiresAt: string;
-                            user: {
-                                id: string;
-                                /** Format: email */
-                                email: string;
-                                name: string;
-                                isGlobalAdmin: boolean;
-                                acknowledgedTourIds: string[];
-                                /** Format: date-time */
-                                createdAt: string;
-                            };
-                            teams: {
-                                id: string;
-                                uri: string;
-                                /** Format: uri */
-                                webUrl: string;
-                                title: string;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /**
-                                 * @description Your role in the team.
-                                 * @enum {string}
-                                 */
-                                role: "owner" | "admin" | "member" | "viewer";
-                                logoUpdatedAt: string | null;
-                                logsEnabled: boolean;
-                            }[];
-                        };
-                        recoveryCodes: string[];
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    refresh_session: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    refreshToken: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        accessToken: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                        refreshToken: string;
-                        /** Format: date-time */
-                        refreshExpiresAt: string;
-                        user: {
-                            id: string;
-                            /** Format: email */
-                            email: string;
-                            name: string;
-                            isGlobalAdmin: boolean;
-                            acknowledgedTourIds: string[];
-                            /** Format: date-time */
-                            createdAt: string;
-                        };
-                        teams: {
-                            id: string;
-                            uri: string;
-                            /** Format: uri */
-                            webUrl: string;
-                            title: string;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** Format: date-time */
-                            updatedAt: string;
-                            /**
-                             * @description Your role in the team.
-                             * @enum {string}
-                             */
-                            role: "owner" | "admin" | "member" | "viewer";
-                            logoUpdatedAt: string | null;
-                            logsEnabled: boolean;
-                        }[];
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    sign_out: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    refreshToken: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        signedOut: true;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    request_password_reset: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: email */
-                    email: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        accepted: true;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    inspect_password_reset: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    token: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        email: string;
-                        twoFactorRequired: boolean;
-                        /** Format: date-time */
-                        expiresAt: string;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    complete_password_reset: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    token: string;
-                    password: string & (unknown & unknown);
-                    /** @description Authenticator or recovery code. */
-                    code?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        completed: true;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     get_me: {
         parameters: {
             query?: never;
@@ -3877,8 +3074,7 @@ export interface operations {
                     "application/json": {
                         user: {
                             id: string;
-                            /** Format: email */
-                            email: string;
+                            email: string | null;
                             name: string;
                             isGlobalAdmin: boolean;
                             acknowledgedTourIds: string[];
@@ -3904,43 +3100,6 @@ export interface operations {
                             logsEnabled: boolean;
                         }[];
                     };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    delete_account: {
-        parameters: {
-            query?: never;
-            header?: {
-                "If-Match"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    password: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown | unknown;
                 };
             };
             /** @description Problem details */
@@ -3979,8 +3138,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         id: string;
-                        /** Format: email */
-                        email: string;
+                        email: string | null;
                         name: string;
                         isGlobalAdmin: boolean;
                         acknowledgedTourIds: string[];
@@ -4055,217 +3213,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         id: string;
-                        /** Format: email */
-                        email: string;
+                        email: string | null;
                         name: string;
                         isGlobalAdmin: boolean;
                         acknowledgedTourIds: string[];
                         /** Format: date-time */
                         createdAt: string;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    change_password: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    currentPassword: string;
-                    newPassword: string & (unknown & unknown);
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        changed: true;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    get_two_factor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        recoveryCodesRemaining: number;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    regenerate_recovery_codes: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    password: string;
-                    /** @description Authenticator or recovery code. */
-                    code: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        recoveryCodes: string[];
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    start_two_factor_replacement: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    password: string;
-                    /** @description Authenticator or recovery code. */
-                    code: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        challengeToken: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                        setup: {
-                            /** @description Base32 secret for authenticator apps. */
-                            secret: string;
-                            /** @description otpauth URI for QR codes. */
-                            uri: string;
-                        };
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    confirm_two_factor_replacement: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    challengeToken: string;
-                    /** @description Authenticator or recovery code. */
-                    code: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        replaced: true;
                     };
                 };
             };
@@ -4347,13 +3300,12 @@ export interface operations {
                     "application/json": {
                         items: {
                             id: string;
-                            /** Format: email */
-                            email: string;
+                            email: string | null;
                             name: string;
                             isGlobalAdmin: boolean;
-                            disabledAt: string | null;
+                            disabled: boolean;
                             lastSignedInAt: string | null;
-                            twoFactorEnabledAt: string | null;
+                            twoFactor: boolean;
                             teamCount: number;
                             apiTokenCount: number;
                             /** Format: date-time */
@@ -4407,13 +3359,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         id: string;
-                        /** Format: email */
-                        email: string;
+                        email: string | null;
                         name: string;
                         isGlobalAdmin: boolean;
-                        disabledAt: string | null;
+                        disabled: boolean;
                         lastSignedInAt: string | null;
-                        twoFactorEnabledAt: string | null;
+                        twoFactor: boolean;
                         teamCount: number;
                         apiTokenCount: number;
                         /** Format: date-time */
@@ -4457,84 +3408,6 @@ export interface operations {
                         /** @constant */
                         revoked: true;
                     };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    issue_password_reset: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string;
-            };
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    sendEmail: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: uri */
-                        url: string;
-                        /** Format: date-time */
-                        expiresAt: string;
-                        emailed: boolean;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    reset_platform_user_two_factor: {
-        parameters: {
-            query?: never;
-            header?: {
-                "If-Match"?: string;
-            };
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown | unknown;
                 };
             };
             /** @description Problem details */
@@ -4756,6 +3629,132 @@ export interface operations {
                         }[];
                         nextCursor: string | null;
                     };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_sign_in_provider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        provider: {
+                            /** @enum {string} */
+                            template: "entra" | "google_workspace" | "okta" | "keycloak" | "authentik" | "generic";
+                            /** Format: uri */
+                            issuer: string;
+                            clientId: string;
+                            /** @description Whether people without an account get one on first sign-in. */
+                            createsAccounts: boolean;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    save_sign_in_provider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    template: "entra" | "google_workspace" | "okta" | "keycloak" | "authentik" | "generic";
+                    /** Format: uri */
+                    issuer: string;
+                    clientId: string;
+                    /** @description Whether people without an account get one on first sign-in. */
+                    createsAccounts: boolean;
+                    clientSecret: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        provider: {
+                            /** @enum {string} */
+                            template: "entra" | "google_workspace" | "okta" | "keycloak" | "authentik" | "generic";
+                            /** Format: uri */
+                            issuer: string;
+                            clientId: string;
+                            /** @description Whether people without an account get one on first sign-in. */
+                            createsAccounts: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_sign_in_provider: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
                 };
             };
             /** @description Problem details */

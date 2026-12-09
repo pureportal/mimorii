@@ -11,5 +11,5 @@ export function runtimeFromAndroidProduct(value: string | undefined): Applicatio
 }
 
 export function startupPath(runtime: ApplicationRuntime): string {
-  return runtime === "android-client" ? "/login" : "/";
+  return runtime === "android-client" ? "/sign-in" : "/";
 }

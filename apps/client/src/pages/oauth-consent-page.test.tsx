@@ -13,7 +13,9 @@ vi.mock("../lib/api", () => ({
   api: apiMock,
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),
 }));
-vi.mock("../lib/auth", () => ({ useAuth: () => ({ session: session.current }) }));
+vi.mock("../lib/auth", () => ({
+  useAuth: () => ({ session: session.current, profileReady: true }),
+}));
 vi.mock("../components/brand", () => ({ Brand: () => null }));
 
 const replace = vi.fn();
@@ -25,7 +27,7 @@ function renderPage(search = "?request=request-1") {
       <MemoryRouter initialEntries={[`/oauth/consent${search}`]}>
         <Routes>
           <Route path="/oauth/consent" element={<OAuthConsentPage />} />
-          <Route path="/login" element={<p>Sign in</p>} />
+          <Route path="/sign-in" element={<p>Sign in</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>

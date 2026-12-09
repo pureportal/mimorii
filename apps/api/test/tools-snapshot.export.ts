@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { createContext, exportSnapshot } from "@pureportal/conformance";
 import { it } from "vitest";
-import { registerAccount } from "./fixtures/two-factor.js";
+import { registerAccount } from "./fixtures/accounts.js";
 import { startConformanceServer } from "./fixtures/conformance-server.js";
 
 it("exports the tool snapshot", async () => {
@@ -10,14 +10,10 @@ it("exports the tool snapshot", async () => {
     const session = await registerAccount(server.app, {
       name: "Snapshot",
       email: `snapshot-${Date.now()}@example.com`,
-      password: "SecurePassword123",
     });
     const created = await fetch(`${server.origin}/api/v1/access-tokens`, {
       method: "POST",
-      headers: {
-        authorization: `Bearer ${session.accessToken}`,
-        "content-type": "application/json",
-      },
+      headers: { ...session.session, "content-type": "application/json" },
       body: JSON.stringify({
         name: "Snapshot",
         scopes: ["mcp:read", "mcp:write"],
@@ -30,7 +26,7 @@ it("exports the tool snapshot", async () => {
         url: server.origin,
         slug: "mimorii",
         title: "Mimorii",
-        signIn: async () => session.accessToken,
+        signIn: async () => session.session.cookie,
         personalAccessToken: async () => token,
       }),
       writeToken: async () => token,

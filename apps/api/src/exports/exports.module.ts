@@ -1,5 +1,4 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../auth/auth.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
 import { AuditLogExport, IncidentsExport } from "./datasets/operations-exports.js";
 import {
@@ -22,7 +21,7 @@ const datasets = [
 ];
 
 @Module({
-  imports: [AuthModule, TeamsModule],
+  imports: [TeamsModule],
   providers: [
     ...datasets,
     {
