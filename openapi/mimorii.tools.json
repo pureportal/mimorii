@@ -6156,7 +6156,8 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 10,
-            "default": 5
+            "default": 5,
+            "description": "Matches to return, 1 to 10"
           }
         },
         "required": [
@@ -6249,7 +6250,7 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]*$",
             "maxLength": 100,
-            "description": "Operation name from search_operations"
+            "description": "The name of an operation returned by search_operations"
           },
           "input": {
             "type": "object",
@@ -6296,7 +6297,7 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]*$",
             "maxLength": 100,
-            "description": "Operation name from search_operations"
+            "description": "The name of an operation returned by search_operations"
           },
           "input": {
             "type": "object",
