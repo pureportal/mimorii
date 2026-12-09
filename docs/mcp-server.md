@@ -1,50 +1,61 @@
-# MCP server integration
+# MCP server
 
-Mimorii serves MCP over Streamable HTTP at `POST /mcp` on its public origin. The endpoint, OAuth and access tokens come from `pureportal-kit` (`@pureportal/server` and `@pureportal/oauth`), so Mimorii follows the shared PurePortal rules for authorization, tool surface and request security.
-
-See [MCP client compatibility](mcp-client-compatibility.md) for the current client assessment.
-
-## Routes
-
-| Route                                                                  | Purpose                        |
-| ---------------------------------------------------------------------- | ------------------------------ |
-| `/mcp`                                                                 | MCP endpoint                   |
-| `/.well-known/oauth-protected-resource/mcp`                            | Protected resource metadata    |
-| `/.well-known/oauth-authorization-server`                              | Authorization server metadata  |
-| `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` | OAuth endpoints                |
-| `/oauth/consent`                                                       | Consent page (web app)         |
-| `/settings/connect-agent`                                              | Connect an agent               |
-| `/settings/connected-apps`                                             | OAuth grants and access tokens |
-| `/settings/access-tokens`                                              | Personal access tokens         |
-
-## Authorization
-
-Clients identify themselves with a Client ID Metadata Document or register through Dynamic Client Registration. Authorization uses the code flow with PKCE S256, and `resource` must be the canonical MCP URL derived from `PUBLIC_ORIGIN`:
+Mimorii serves MCP over Streamable HTTP at `/mcp` on its public origin:
 
 ```text
 https://mimorii.example/mcp
 ```
 
-The consent page is part of the web app. It reads the pending request through `GET /api/v1/authorization-requests/{requestId}` and records the decision through `POST /api/v1/authorization-requests/{requestId}/decide`. Both need a browser session. The page shows the client name and logo, one trust line (the client's domain, "Desktop app on this device" for loopback redirects, or "Unverified app" with the redirect host) and the scopes as toggles with `mcp:read` fixed. It is served with `Content-Security-Policy: frame-ancestors 'none'`.
+The endpoint, OAuth and access tokens come from `pureportal-kit`. See [MCP tools](mcp-tools.md) for the generated tool list, views and events, and [MCP client compatibility](mcp-client-compatibility.md) for individual clients.
 
-Access tokens last one hour and are bound to the grant, resource and scopes. Refresh tokens rotate on every use; reusing a rotated refresh token revokes the grant. Changing the password, deleting the account, an administrator disabling the account or resetting its two-factor authentication, and revoking the app in settings revoke the affected grants and access tokens.
+## Connect any MCP client
 
-## Personal access tokens
+1. Add a remote MCP server with the URL above.
+2. Sign in to Mimorii when the client opens the browser, and approve the access it asks for.
 
-Scripts and headless agents use personal access tokens created under Settings → Access tokens with a name, scopes and an expiry of at most one year. A token is shown once, stored hashed, and works on `/mcp` and on `/api/v1` with the same scopes as an OAuth grant. Tokens appear next to OAuth grants in the connected apps list.
+Clients without a browser flow, such as scripts and CI jobs, use a personal access token from Settings → Access tokens and send it as `Authorization: Bearer <token>`.
 
-## Scopes and permissions
+Claude Code:
 
-| Scope       | Allows                           |
-| ----------- | -------------------------------- |
-| `mcp:read`  | Read operations. Always granted. |
-| `mcp:write` | Create and change data.          |
+```shell
+claude mcp add --transport http mimorii https://mimorii.example/mcp
+```
 
-Scopes never widen a user's team role. Every operation still checks the caller's role in the team it touches. Session-only operations such as account, administration and token management are not available to OAuth grants or access tokens.
+Settings → Connect an agent shows the URL and opens supported hosts with Mimorii filled in. Settings → Connected apps lists every app and token with access, and revokes them.
+
+## Scopes
+
+| Scope         | Allows                                                                                        |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `mcp:read`    | Reading monitors, incidents, reports and logs. Always granted.                                |
+| `mcp:write`   | Creating and changing data.                                                                   |
+| `mcp:execute` | Sending data outside Mimorii: creating webhook subscriptions (`create_webhook_subscription`). |
+
+Clients ask for `mcp:read` and `mcp:write`. The first call that needs `mcp:execute` asks you to approve it separately. Scopes never widen your team role; every call still checks your role in the team it touches.
 
 ## Tools
 
-The tool surface is projected from the `/api/v1` contract (`openapi/mimorii.openapi.json`). Mimorii has more operations than fit in one tool list, so clients see consolidated task tools plus the catalog tools `search_operations`, `run_read_operation`, `run_write_operation` and `run_script`. `show_team_health` adds the team health dashboard as an MCP Apps view (`ui://mimorii/team-health`). Entities are exposed as resources at `mimorii://<type>/{id}`.
+Clients see task tools for the common jobs and the catalog tools `search_operations`, `run_read_operation`, `run_write_operation` and `run_script`, which reach every other operation of the API. Deleting your account, changing your password or two-factor settings, managing tokens and platform administration stay in the app.
+
+## Prompts
+
+| Prompt                    | Arguments  | Does                                                                 |
+| ------------------------- | ---------- | -------------------------------------------------------------------- |
+| `triage_incident`         | `incident` | Finds the likely cause of an open incident and records it as a note. |
+| `report_availability`     | `team`     | Summarizes availability and service objectives for the last 7 days.  |
+| `review_failing_monitors` | `team`     | Lists failing checks and heartbeats and which ones need an incident. |
+
+Clients complete `incident` from your open incidents and `team` from your teams.
+
+## Views
+
+`show_team_health` shows the team health dashboard as an MCP Apps view (`ui://mimorii/team-health`). Clients without MCP Apps get the same data as text.
+
+## Resources and events
+
+Incidents, resources, checks, heartbeats, maintenance windows, dashboards and agents are resources at `mimorii://<type>/{id}`. Their links open the matching page at `/open/<type>/<id>`.
+
+Webhook subscriptions receive the events listed in [MCP tools](mcp-tools.md#events) as Standard Webhooks; see [Notifications](notifications.md).
 
 ## Deployment
 
@@ -52,4 +63,12 @@ The tool surface is projected from the `/api/v1` contract (`openapi/mimorii.open
 PUBLIC_ORIGIN=https://mimorii.example
 ```
 
-Production requires HTTPS; HTTP is accepted only for loopback deployments. Use `MIMORII_MCP_ALLOWED_HOSTS` only when a trusted proxy sends a different `Host` value.
+Production requires HTTPS; HTTP is accepted only for loopback deployments. Set `MIMORII_MCP_ALLOWED_HOSTS` only when a trusted proxy sends a different `Host` value.
+
+| Route                                                                  | Purpose                       |
+| ---------------------------------------------------------------------- | ----------------------------- |
+| `/mcp`                                                                 | MCP endpoint                  |
+| `/.well-known/oauth-protected-resource/mcp`                            | Protected resource metadata   |
+| `/.well-known/oauth-authorization-server`                              | Authorization server metadata |
+| `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` | OAuth endpoints               |
+| `/oauth/consent`                                                       | Consent page                  |

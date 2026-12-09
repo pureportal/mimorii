@@ -30,7 +30,7 @@ Mimorii publishes task tools, catalog tools and the `show_team_health` MCP Apps 
 
 ## Machdoch
 
-Machdoch connects through Settings → Connect an agent → Open in Machdoch, which opens Machdoch with the Mimorii integration and this server's origin filled in. Machdoch then runs the OAuth flow with its loopback callback, so the consent page always shows "Desktop app on this device". The earlier built-in `machdoch-client` registration no longer exists.
+Machdoch connects through Settings → Connect an agent → Open in Machdoch, which opens Machdoch with the Mimorii integration and this server's origin filled in. Machdoch then runs the OAuth flow with its loopback callback, so the consent page always shows "Desktop app on this device".
 
 ## OpenAI
 
