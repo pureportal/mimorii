@@ -72,3 +72,20 @@ export function encodeBase32(bytes: Buffer): string {
   if (bits > 0) output += BASE32_ALPHABET[(buffer << (5 - bits)) & 31];
   return output;
 }
+
+export function decodeBase32(value: string): Buffer {
+  const bytes: number[] = [];
+  let buffer = 0;
+  let bits = 0;
+  for (const character of value) {
+    const index = BASE32_ALPHABET.indexOf(character);
+    if (index < 0) throw new Error("Secret is not Base32");
+    buffer = ((buffer << 5) | index) & 0xffff;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((buffer >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}

@@ -1,3 +1,4 @@
+import { decodeBase32 } from "../src/auth/totp.js";
 import type { INestApplication } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
@@ -15,7 +16,6 @@ import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import {
   authenticatorCode,
   authenticatorSecret,
-  decodeBase32,
   enrollAuthenticator,
   registerAccount,
   signIn,

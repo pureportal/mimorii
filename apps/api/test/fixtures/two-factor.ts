@@ -1,11 +1,10 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { expect } from "vitest";
-import { totpCode, totpStep } from "../../src/auth/totp.js";
+import { decodeBase32, totpCode, totpStep } from "../../src/auth/totp.js";
 import type { AuthSession, SignInChallenge } from "../../src/contract/account.js";
 import { DatabaseService } from "../../src/database/database.service.js";
 
-const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const authenticatorSecrets = new Map<string, Buffer>();
 let clients = 0;
 
@@ -17,23 +16,6 @@ interface TwoFactorEnrollment {
 export function clientAddress(): string {
   clients += 1;
   return `198.51.${Math.floor(clients / 250) % 250}.${(clients % 250) + 1}`;
-}
-
-export function decodeBase32(value: string): Buffer {
-  const bytes: number[] = [];
-  let buffer = 0;
-  let bits = 0;
-  for (const character of value) {
-    const index = BASE32_ALPHABET.indexOf(character);
-    if (index < 0) throw new Error("Secret is not Base32");
-    buffer = ((buffer << 5) | index) & 0xffff;
-    bits += 5;
-    if (bits >= 8) {
-      bytes.push((buffer >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
-  }
-  return Buffer.from(bytes);
 }
 
 export function authenticatorCode(secret: Buffer, offsetSteps = 0): string {
