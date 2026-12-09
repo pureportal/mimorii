@@ -224,7 +224,6 @@ export class TwoFactorService {
         name: row.name,
         tokenVersion: row.token_version,
         isGlobalAdmin: row.is_global_admin,
-        authMethod: "session",
       },
     };
   }

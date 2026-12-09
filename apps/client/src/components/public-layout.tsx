@@ -98,7 +98,7 @@ function PublicHeader({
           <a href="/#product" className="transition hover:text-ink">
             {copy.product}
           </a>
-          <Link to="/mcp" className="transition hover:text-ink">
+          <Link to="/mcp-integration" className="transition hover:text-ink">
             MCP
           </Link>
           <a href="/#download" className="transition hover:text-ink">
@@ -152,7 +152,7 @@ function PublicHeader({
               <a href="/#product" className={mobileLinkClass} onClick={closeMenu}>
                 {copy.product}
               </a>
-              <Link to="/mcp" className={mobileLinkClass} onClick={closeMenu}>
+              <Link to="/mcp-integration" className={mobileLinkClass} onClick={closeMenu}>
                 MCP
               </Link>
               <a href="/#download" className={mobileLinkClass} onClick={closeMenu}>

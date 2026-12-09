@@ -2,7 +2,7 @@ import { ExternalLink, KeyRound, ServerCog, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ApiTokensCard } from "../components/api-tokens-card";
+import { AccessTokensCard } from "../components/access-tokens-card";
 import { ConnectedAppsCard } from "../components/connected-apps-card";
 import { NotificationDeviceCard } from "../components/notification-device-card";
 import { PersonalDataCard } from "../components/personal-data-card";
@@ -13,12 +13,12 @@ import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { Field, FieldError, FieldLabel } from "../components/ui/field";
 import { Input, PasswordInput } from "../components/ui/input";
 import { api, getServerUrl, jsonBody, setServerUrl } from "../lib/api";
-import { useApiTokens } from "../lib/api-tokens";
 import { useAuth } from "../lib/auth";
+import { useConnectedApps } from "../lib/connections";
 
 export function SettingsPage() {
   const { session, refreshIdentity, logout } = useAuth();
-  const apiTokens = useApiTokens();
+  const connectedApps = useConnectedApps();
   const [name, setName] = useState(session!.user.name);
   const [profileError, setProfileError] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -104,7 +104,7 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
-      <ApiTokensCard />
+      <AccessTokensCard />
 
       <ConnectedAppsCard />
 
@@ -143,8 +143,10 @@ export function SettingsPage() {
               />
             </Field>
             <FieldError>{passwordError}</FieldError>
-            {apiTokens.data?.length ? (
-              <p className="text-xs text-muted">Changing your password revokes your API tokens.</p>
+            {connectedApps.data?.length ? (
+              <p className="text-xs text-muted">
+                Changing your password disconnects your apps and revokes your access tokens.
+              </p>
             ) : null}
             <Button type="submit" variant="outline" className="justify-self-end">
               Change password

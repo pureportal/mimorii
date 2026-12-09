@@ -2,6 +2,7 @@ import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/co
 import { verifyPassword } from "../common/crypto.js";
 import type { AuthenticatedUser, UserRow } from "../common/rows.js";
 import { DatabaseService } from "../database/database.service.js";
+import { KitService } from "../pureportal/kit.service.js";
 
 interface OwnedTeamRow {
   id: string;
@@ -21,18 +22,13 @@ export interface PersonalDataExport {
     termsAcceptedAt: string;
   };
   teams: Array<{ name: string; role: string; joinedAt: string }>;
-  apiTokens: Array<{
-    name: string;
-    createdAt: string;
-    lastUsedAt: string | null;
-    expiresAt: string | null;
-  }>;
   connectedApps: Array<{
+    kind: "oauth" | "personal_access_token";
     name: string;
     scopes: string[];
     createdAt: string;
     lastUsedAt: string | null;
-    revokedAt: string | null;
+    expiresAt: string | null;
   }>;
   notificationDevices: Array<{ platform: string; status: string; lastSeenAt: string }>;
   activity: Array<{ action: string; subject: string; at: string }>;
@@ -40,10 +36,13 @@ export interface PersonalDataExport {
 
 @Injectable()
 export class AccountService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly kit: KitService
+  ) {}
 
   async export(user: AuthenticatedUser): Promise<PersonalDataExport> {
-    const [profile, teams, apiTokens, oauthGrants, devices, activity] = await Promise.all([
+    const [profile, teams, connectedApps, devices, activity] = await Promise.all([
       this.database.get<UserRow & { terms_version: string; terms_accepted_at: string }>(
         "SELECT * FROM users WHERE id = ?",
         user.id
@@ -53,27 +52,7 @@ export class AccountService {
          JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = ? ORDER BY tm.joined_at`,
         user.id
       ),
-      this.database.all<{
-        name: string;
-        created_at: string;
-        last_used_at: string | null;
-        expires_at: string | null;
-      }>(
-        `SELECT name, created_at, last_used_at, expires_at FROM api_tokens
-         WHERE user_id = ? ORDER BY created_at`,
-        user.id
-      ),
-      this.database.all<{
-        client_name: string;
-        scopes: string;
-        created_at: string;
-        last_used_at: string | null;
-        revoked_at: string | null;
-      }>(
-        `SELECT client_name, scopes, created_at, last_used_at, revoked_at FROM oauth_grants
-         WHERE user_id = ? ORDER BY created_at`,
-        user.id
-      ),
+      this.kit.authorizationServer.connectedApps(user.id),
       this.database.all<{ platform: string; status: string; last_seen_at: string }>(
         `SELECT platform, status, last_seen_at FROM notification_endpoints
          WHERE user_id = ? ORDER BY last_seen_at`,
@@ -103,18 +82,13 @@ export class AccountService {
         role: team.role,
         joinedAt: new Date(team.joined_at).toISOString(),
       })),
-      apiTokens: apiTokens.map((token) => ({
-        name: token.name,
-        createdAt: new Date(token.created_at).toISOString(),
-        lastUsedAt: isoOrNull(token.last_used_at),
-        expiresAt: isoOrNull(token.expires_at),
-      })),
-      connectedApps: oauthGrants.map((grant) => ({
-        name: grant.client_name,
-        scopes: grant.scopes.split(" ").filter(Boolean),
-        createdAt: new Date(grant.created_at).toISOString(),
-        lastUsedAt: isoOrNull(grant.last_used_at),
-        revokedAt: isoOrNull(grant.revoked_at),
+      connectedApps: connectedApps.map((app) => ({
+        kind: app.kind,
+        name: app.name,
+        scopes: app.scopes,
+        createdAt: app.createdAt.toISOString(),
+        lastUsedAt: app.lastUsedAt?.toISOString() ?? null,
+        expiresAt: app.expiresAt?.toISOString() ?? null,
       })),
       notificationDevices: devices.map((device) => ({
         platform: device.platform,
@@ -167,9 +141,6 @@ export class AccountService {
       await this.database.run("DELETE FROM team_invites WHERE LOWER(email) = LOWER(?)", row.email);
       await this.database.run("DELETE FROM users WHERE id = ?", user.id);
     });
+    await this.kit.authorizationServer.revokeUser(user.id);
   }
-}
-
-function isoOrNull(value: string | null): string | null {
-  return value ? new Date(value).toISOString() : null;
 }

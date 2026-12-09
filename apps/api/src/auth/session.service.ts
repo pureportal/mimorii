@@ -164,7 +164,6 @@ export class SessionService {
       name: user.name,
       tokenVersion: user.token_version,
       isGlobalAdmin: user.is_global_admin,
-      authMethod: "session",
     };
   }
 }

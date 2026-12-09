@@ -3,12 +3,14 @@ import { trafficRetention } from "@mimorii/contracts";
 import { Interval } from "@nestjs/schedule";
 import { DatabaseInitService } from "../database/database-init.service.js";
 import { DatabaseService } from "../database/database.service.js";
+import { KitService } from "../pureportal/kit.service.js";
 
 @Injectable()
 export class RetentionService implements OnModuleInit {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
-    private readonly databaseInit: DatabaseInitService
+    private readonly databaseInit: DatabaseInitService,
+    private readonly kit: KitService
   ) {}
 
   onModuleInit(): Promise<void> {
@@ -21,6 +23,7 @@ export class RetentionService implements OnModuleInit {
     await this.database.run(
       "DELETE FROM traffic_salts WHERE day < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date"
     );
+    await this.kit.authorizationServer.cleanup();
     if (process.env.MIMORII_RETENTION_ENABLED === "false") return;
     const cutoffs = {
       results: this.cutoff("MIMORII_RESULT_RETENTION_DAYS", 365),
@@ -35,9 +38,6 @@ export class RetentionService implements OnModuleInit {
     };
     await this.database.transaction(async () => {
       await this.database.run("DELETE FROM team_invites WHERE expires_at < CURRENT_TIMESTAMP");
-      await this.database.run(
-        "DELETE FROM api_tokens WHERE expires_at IS NOT NULL AND expires_at < CURRENT_TIMESTAMP"
-      );
       await this.database.run("DELETE FROM user_sessions WHERE expires_at < CURRENT_TIMESTAMP");
       await this.database.run(
         "DELETE FROM two_factor_challenges WHERE expires_at < CURRENT_TIMESTAMP"

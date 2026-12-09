@@ -16,6 +16,7 @@ import type { Team } from "../contract/teams.js";
 import { DatabaseService } from "../database/database.service.js";
 import { createDefaultNotificationPolicy } from "../notifications/default-notification-policy.js";
 import { PlatformSettingsService } from "../platform-settings/platform-settings.service.js";
+import { KitService } from "../pureportal/kit.service.js";
 import { SessionService } from "./session.service.js";
 import { TEAM_QUERY, toApiTeam, type TeamRow } from "../teams/team-rows.js";
 import { TwoFactorService, type TwoFactorChallenge } from "./two-factor.service.js";
@@ -45,7 +46,8 @@ export class AuthService {
     private readonly settings: PlatformSettingsService,
     private readonly sessions: SessionService,
     private readonly twoFactor: TwoFactorService,
-    private readonly billing: BillingService
+    private readonly billing: BillingService,
+    private readonly kit: KitService
   ) {}
 
   async register(input: RegistrationInput): Promise<SignInChallenge> {
@@ -203,7 +205,7 @@ export class AuthService {
       userId
     );
     await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", userId);
-    await this.database.run("DELETE FROM api_tokens WHERE user_id = ?", userId);
+    await this.kit.authorizationServer.revokeUser(userId);
     await this.audit.record({
       userId,
       action: "account.password_changed",

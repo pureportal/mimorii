@@ -1,8 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import type { TeamRole } from "@mimorii/contracts";
-import { apiTokenTeamRoles } from "../auth/api-token-scope.js";
 import type { MembershipRow } from "../common/rows.js";
-import { lowerTeamRole, teamRoleAtLeast } from "../common/team-roles.js";
+import { teamRoleAtLeast } from "../common/team-roles.js";
 import { DatabaseService } from "../database/database.service.js";
 
 const OWNED_TABLES = {
@@ -51,7 +50,7 @@ export class TeamAccessService {
       teamId
     );
     if (!membership) throw new NotFoundException("Team not found");
-    const role = membership.role ? this.scopedRole(teamId, membership.role) : undefined;
+    const role = membership.role;
     if (
       !membership.team_id ||
       !membership.user_id ||
@@ -79,19 +78,5 @@ export class TeamAccessService {
     );
     if (!row) throw new NotFoundException(`No ${entity.replaceAll("_", " ")} with this ID`);
     return row.team_id;
-  }
-
-  limitToApiTokenScope<TTeam extends { id: string; role: TeamRole }>(teams: TTeam[]): TTeam[] {
-    return teams.flatMap((team) => {
-      const role = this.scopedRole(team.id, team.role);
-      return role ? [{ ...team, role }] : [];
-    });
-  }
-
-  private scopedRole(teamId: string, role: TeamRole): TeamRole | undefined {
-    const tokenRoles = apiTokenTeamRoles.getStore();
-    if (!tokenRoles) return role;
-    const tokenRole = tokenRoles.get(teamId);
-    return tokenRole && lowerTeamRole(role, tokenRole);
   }
 }

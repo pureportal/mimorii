@@ -18,7 +18,6 @@ import { HeartbeatsModule } from "./heartbeats/heartbeats.module.js";
 import { IncidentsModule } from "./incidents/incidents.module.js";
 import { LogsModule } from "./logs/logs.module.js";
 import { MaintenanceModule } from "./maintenance/maintenance.module.js";
-import { McpModule } from "./mcp/mcp.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
 import { ObjectivesModule } from "./objectives/objectives.module.js";
 import { PurePortalModule } from "./pureportal/pureportal.module.js";
@@ -65,7 +64,6 @@ import { TrafficModule } from "./traffic/traffic.module.js";
     IncidentsModule,
     LogsModule,
     MaintenanceModule,
-    McpModule,
     NotificationsModule,
     ObjectivesModule,
     StatusPagesModule,

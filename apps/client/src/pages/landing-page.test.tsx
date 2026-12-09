@@ -49,7 +49,7 @@ describe("landing page", () => {
     );
     expect(screen.getByRole("link", { name: /learn how mcp works/i })).toHaveAttribute(
       "href",
-      "/mcp"
+      "/mcp-integration"
     );
     expect(document.title).toBe("Mimorii · Uptime, server health and status pages");
   });

@@ -28,6 +28,10 @@ export function getServerUrl(): string {
   return stored;
 }
 
+export function mcpServerUrl(): string {
+  return new URL("/mcp", getServerUrl()).href;
+}
+
 export function setServerUrl(value: string): string {
   const normalized = normalizeServerUrl(value, applicationRuntime);
   localStorage.setItem(SERVER_KEY, normalized);

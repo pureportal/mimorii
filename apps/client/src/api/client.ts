@@ -126,6 +126,19 @@ export type IssuedPasswordReset =
   operations["issue_password_reset"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =
   operations["discover_resources"]["responses"][200]["content"]["application/json"];
+export type ConnectedAppsPage =
+  operations["list_connected_apps"]["responses"][200]["content"]["application/json"];
+export type ConnectedApp = ConnectedAppsPage["items"][number];
+export type ConnectionTrust = NonNullable<ConnectedApp["trust"]>;
+export type ConnectionScope = ConnectedApp["scopes"][number];
+export type ConnectedAppToolCallsPage =
+  operations["list_connected_app_tool_calls"]["responses"][200]["content"]["application/json"];
+export type CreatedAccessToken =
+  operations["create_access_token"]["responses"][201]["content"]["application/json"];
+export type AuthorizationRequest =
+  operations["get_authorization_request"]["responses"][200]["content"]["application/json"];
+export type AuthorizationDecision =
+  operations["decide_authorization_request"]["responses"][200]["content"]["application/json"];
 
 interface Page<TItem> {
   items: TItem[];

@@ -1,60 +1,18 @@
-import { McpServer } from "@modelcontextprotocol/server";
+import { id } from "@pureportal/api";
+import { defineTool, type ViewDefinition } from "@pureportal/server";
+import * as z from "zod";
+import { overview, type Overview } from "../contract/reports.js";
 import { applicationVersion } from "../version.js";
 
-export const mcpAppsExtensionId = "io.modelcontextprotocol/ui";
-export const mcpAppMimeType = "text/html;profile=mcp-app";
-export const teamOverviewAppUri = "ui://mimorii/team-health-v1";
+const TEAM_HEALTH_URI = "ui://mimorii/team-health";
 
-export const mcpAppsCapability = {
-  [mcpAppsExtensionId]: {
-    mimeTypes: [mcpAppMimeType],
-  },
-};
+const healthIncident = z.object({ id, title: z.string(), status: z.string() });
 
-export const teamOverviewAppMetadata = {
-  ui: {
-    resourceUri: teamOverviewAppUri,
-    visibility: ["model", "app"],
-  },
-};
-
-const appResourceMetadata = {
-  ui: {
-    csp: {
-      connectDomains: [],
-      resourceDomains: [],
-      frameDomains: [],
-      baseUriDomains: [],
-    },
-    prefersBorder: true,
-  },
-};
-
-export function registerMcpAppResources(server: McpServer): void {
-  server.registerResource(
-    "team_health_dashboard",
-    teamOverviewAppUri,
-    {
-      title: "Team health dashboard",
-      description: "Interactive current monitoring overview for a team.",
-      mimeType: mcpAppMimeType,
-      _meta: appResourceMetadata,
-      cacheHint: { ttlMs: 60 * 60_000, cacheScope: "public" },
-    },
-    async () => ({
-      contents: [
-        {
-          uri: teamOverviewAppUri,
-          mimeType: mcpAppMimeType,
-          text: teamOverviewAppHtml,
-          _meta: appResourceMetadata,
-        },
-      ],
-    })
-  );
+interface IncidentPage {
+  items: Array<{ id: string; title: string; status: string }>;
 }
 
-export const teamOverviewAppHtml = String.raw`<!doctype html>
+const html = String.raw`<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -528,7 +486,7 @@ export const teamOverviewAppHtml = String.raw`<!doctype html>
         setError("");
         try {
           const result = await sendRequest("tools/call", {
-            name: "get_team_overview",
+            name: "show_team_health",
             arguments: { teamId },
           });
           renderResult(result);
@@ -620,3 +578,45 @@ export const teamOverviewAppHtml = String.raw`<!doctype html>
     </script>
   </body>
 </html>`;
+
+export const teamHealthView: ViewDefinition = {
+  name: "team_health_dashboard",
+  uri: TEAM_HEALTH_URI,
+  title: "Team health dashboard",
+  description: "Interactive monitoring overview of one team.",
+  html: async () => html,
+};
+
+export const showTeamHealth = defineTool({
+  name: "show_team_health",
+  title: "Show team health",
+  description:
+    "Shows a team's monitoring health as an interactive dashboard with monitor counts by status, uptime, breached objectives and the active incidents. Use get_team_overview for the numbers alone.",
+  area: "reports",
+  synonyms: ["dashboard", "status board", "health"],
+  input: z.strictObject({ teamId: id.describe("Team ID. Find teams with list_teams.") }),
+  output: overview.extend({ incidents: z.array(healthIncident).max(5) }),
+  readOnly: true,
+  idempotent: true,
+  viewUri: TEAM_HEALTH_URI,
+  async handler(input, context) {
+    const [summary, active] = await Promise.all([
+      context.call<Overview>("get_team_overview", { teamId: input.teamId }),
+      context.call<IncidentPage>("search_incidents", {
+        teamId: input.teamId,
+        status: "active",
+        limit: 5,
+      }),
+    ]);
+    return {
+      ...summary,
+      incidents: active.items.map((incident) => ({
+        id: incident.id,
+        title: incident.title,
+        status: incident.status,
+      })),
+    };
+  },
+  summary: (output) =>
+    `${output.openIncidents} open incidents, ${output.down} monitors down, ${output.passing} passing.`,
+});

@@ -14,6 +14,7 @@ import { MailService } from "../common/mail.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
 import type { IssuedPasswordReset } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
+import { KitService } from "../pureportal/kit.service.js";
 import { TwoFactorService, unwrapVerification, type Verification } from "./two-factor.service.js";
 
 interface ResetTokenRow {
@@ -39,7 +40,8 @@ export class PasswordResetService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly mail: MailService,
-    private readonly twoFactor: TwoFactorService
+    private readonly twoFactor: TwoFactorService,
+    private readonly kit: KitService
   ) {}
 
   async request(emailInput: string): Promise<void> {
@@ -119,7 +121,6 @@ export class PasswordResetService {
         row.user_id
       );
       await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", row.user_id);
-      await this.database.run("DELETE FROM api_tokens WHERE user_id = ?", row.user_id);
       await this.database.run("DELETE FROM two_factor_challenges WHERE user_id = ?", row.user_id);
       await this.audit.record({
         userId: row.user_id,
@@ -130,7 +131,7 @@ export class PasswordResetService {
       return { status: "verified", value: row.user_id };
     });
     if (outcome.status === "expired") throw new GoneException(expiredMessage);
-    unwrapVerification(outcome, "sign-in");
+    await this.kit.authorizationServer.revokeUser(unwrapVerification(outcome, "sign-in"));
   }
 
   async issueByAdministrator(

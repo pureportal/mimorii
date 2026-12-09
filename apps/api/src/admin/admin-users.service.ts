@@ -9,6 +9,7 @@ import { AuditService } from "../common/audit.service.js";
 import { isoTimestamp, isoTimestampOrNull } from "../common/entity-links.js";
 import type { PlatformUser, PlatformUserStatus } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
+import { KitService } from "../pureportal/kit.service.js";
 
 interface AdminUserRow {
   id: string;
@@ -44,13 +45,15 @@ const userSelect = `SELECT u.id, u.email, u.name, u.is_global_admin, u.disabled_
   COUNT(DISTINCT at.id) AS api_token_count
   FROM users u
   LEFT JOIN team_members tm ON tm.user_id = u.id
-  LEFT JOIN api_tokens at ON at.user_id = u.id`;
+  LEFT JOIN access_tokens at ON at.user_id = u.id::text
+    AND at.revoked_at IS NULL AND at.expires_at > CURRENT_TIMESTAMP`;
 
 @Injectable()
 export class AdminUsersService {
   constructor(
     private readonly database: DatabaseService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly kit: KitService
   ) {}
 
   async isGlobalAdmin(userId: string): Promise<boolean> {
@@ -140,9 +143,6 @@ export class AdminUsersService {
         target.id
       );
       await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", target.id);
-      if (input.disabled) {
-        await this.database.run("DELETE FROM api_tokens WHERE user_id = ?", target.id);
-      }
       await this.audit.record({
         userId: actorId,
         action: "global_admin.user_access_updated",
@@ -151,6 +151,7 @@ export class AdminUsersService {
         metadata: { isGlobalAdmin: input.isGlobalAdmin, disabled: input.disabled },
       });
     });
+    if (input.disabled) await this.kit.authorizationServer.revokeUser(targetId);
     return this.get(targetId);
   }
 
@@ -163,7 +164,6 @@ export class AdminUsersService {
       );
       if (result.changes === 0) throw new NotFoundException("User not found");
       await this.database.run("DELETE FROM user_sessions WHERE user_id = ?", targetId);
-      await this.database.run("DELETE FROM api_tokens WHERE user_id = ?", targetId);
       await this.audit.record({
         userId: actorId,
         action: "global_admin.user_sessions_revoked",
@@ -171,6 +171,7 @@ export class AdminUsersService {
         subjectId: targetId,
       });
     });
+    await this.kit.authorizationServer.revokeUser(targetId);
   }
 
   async resetTwoFactor(actorId: string, targetId: string): Promise<void> {
@@ -204,6 +205,7 @@ export class AdminUsersService {
         subjectId: targetId,
       });
     });
+    await this.kit.authorizationServer.revokeUser(targetId);
   }
 
   private async get(id: string): Promise<PlatformUser> {

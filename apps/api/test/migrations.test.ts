@@ -43,12 +43,8 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
           "status_pages",
           "service_level_objectives",
           "platform_settings",
-          "oauth_authorization_codes",
-          "oauth_access_tokens",
-          "oauth_refresh_tokens",
           "user_sessions",
           "check_result_hourly",
-          "api_token_teams",
           "team_log_settings",
           "log_sources",
           "log_streams",
@@ -57,7 +53,6 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
           "user_two_factor",
           "user_recovery_codes",
           "two_factor_challenges",
-          "oauth_grants",
           "traffic_sites",
           "traffic_salts",
           "traffic_events",
@@ -65,11 +60,8 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
         ])
       );
 
-      const apiTokenColumns = await database.all<{ column_name: string }>(
-        `SELECT column_name FROM information_schema.columns
-         WHERE table_schema = 'public' AND table_name = 'api_tokens' AND column_name = 'access'`
-      );
-      expect(apiTokenColumns).toEqual([{ column_name: "access" }]);
+      const legacyTokenTables = ["api_tokens", "api_token_teams", "oauth_access_tokens"];
+      expect(tableNames.filter((name) => legacyTokenTables.includes(name))).toEqual([]);
 
       const notificationColumns = await database.all<{ column_name: string }>(
         `SELECT column_name FROM information_schema.columns
@@ -228,7 +220,6 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
          WHERE table_schema = 'public'
          AND ((table_name = 'team_invites' AND column_name = 'accepted_at')
           OR (table_name = 'status_subscribers' AND column_name = 'unsubscribed_at')
-          OR (table_name = 'api_tokens' AND column_name = 'revoked_at')
           OR (table_name = 'platform_settings' AND column_name LIKE 'sponsorship%'))`
       );
       expect(removedColumns).toEqual([]);
@@ -250,7 +241,7 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       const migration = await database.get<{ name: string }>(
         "SELECT name FROM mikro_orm_migrations ORDER BY id DESC LIMIT 1"
       );
-      expect(migration?.name).toBe("Migration20261207110000");
+      expect(migration?.name).toBe("Migration20261209000000");
 
       const releaseColumns = await database.all<{ table_name: string; column_name: string }>(
         `SELECT table_name, column_name FROM information_schema.columns

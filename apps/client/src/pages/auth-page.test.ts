@@ -5,9 +5,9 @@ describe("authentication return paths", () => {
   it("keeps OAuth consent query parameters on local return paths", () => {
     expect(
       authReturnPath({
-        from: "/oauth/authorize?client_id=https%3A%2F%2Fclient.example%2Fmetadata.json",
+        from: "/oauth/consent?request=0c4f3f0e-5b1f-4f61-9d65-6a4f0b6c2a11",
       })
-    ).toBe("/oauth/authorize?client_id=https%3A%2F%2Fclient.example%2Fmetadata.json");
+    ).toBe("/oauth/consent?request=0c4f3f0e-5b1f-4f61-9d65-6a4f0b6c2a11");
   });
 
   it("rejects network paths, backslash paths, and non-string state", () => {

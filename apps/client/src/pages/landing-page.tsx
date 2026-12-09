@@ -105,7 +105,7 @@ export function LandingPage() {
           })}
           <Benefit icon={Bot} title={copy.mcp.title} text={copy.mcp.text}>
             <Link
-              to="/mcp"
+              to="/mcp-integration"
               className="mt-3 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-coral-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-coral-strong"
             >
               {copy.mcp.link} <ArrowRight className="size-4" aria-hidden="true" />

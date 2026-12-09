@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseInitService } from "../src/database/database-init.service.js";
 import type { DatabaseService } from "../src/database/database.service.js";
+import type { KitService } from "../src/pureportal/kit.service.js";
 import { RetentionService } from "../src/retention/retention.service.js";
 
 describe("retention", () => {
@@ -12,6 +13,8 @@ describe("retention", () => {
   const databaseInit = {
     waitUntilReady: vi.fn(() => Promise.resolve()),
   } as unknown as DatabaseInitService;
+  const cleanup = vi.fn(() => Promise.resolve());
+  const kit = { authorizationServer: { cleanup } } as unknown as KitService;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -25,10 +28,11 @@ describe("retention", () => {
   });
 
   it("prunes expired records with the configured retention windows", async () => {
-    const service = new RetentionService(database, databaseInit);
+    const service = new RetentionService(database, databaseInit, kit);
 
     await service.prune();
 
+    expect(cleanup).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(
       `DELETE FROM notification_endpoints
          WHERE (status = 'invalid' AND invalidated_at < ?) OR last_seen_at < ?`,
@@ -50,11 +54,12 @@ describe("retention", () => {
 
   it("only removes expired visitor salts when retention is disabled", async () => {
     process.env.MIMORII_RETENTION_ENABLED = "false";
-    const service = new RetentionService(database, databaseInit);
+    const service = new RetentionService(database, databaseInit, kit);
 
     await service.prune();
 
     expect(run).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM traffic_salts"));
   });
 });

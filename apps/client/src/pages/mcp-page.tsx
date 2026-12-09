@@ -3,9 +3,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { getServerUrl } from "../lib/api";
+import { mcpServerUrl as currentMcpServerUrl } from "../lib/api";
 
-const machdochPresetUrl = "https://mimorii.app/api/mcp";
+const machdochPresetUrl = "https://mimorii.app/mcp";
 
 const readCapabilities = [
   "Team health and resources",
@@ -33,7 +33,7 @@ const promptExamples = [
 ];
 
 export function McpPage() {
-  const mcpServerUrl = `${getServerUrl()}/mcp`;
+  const mcpServerUrl = currentMcpServerUrl();
   const [copied, setCopied] = useState(false);
 
   async function copyServerUrl() {

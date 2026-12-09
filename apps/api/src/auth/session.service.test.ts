@@ -134,7 +134,6 @@ const authenticatedUser: AuthenticatedUser = {
   name: "User",
   tokenVersion: 2,
   isGlobalAdmin: false,
-  authMethod: "session",
 };
 
 function sessionRow(overrides: Partial<UserRow & Record<string, unknown>> = {}) {

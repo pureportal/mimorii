@@ -17,6 +17,7 @@ import { ResourcesModule } from "../resources/resources.module.js";
 import { StatusPagesModule } from "../status-pages/status-pages.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
 import { TrafficModule } from "../traffic/traffic.module.js";
+import { KitModule } from "./kit.module.js";
 import { PurePortalService } from "./pureportal.service.js";
 
 @Module({
@@ -29,6 +30,7 @@ import { PurePortalService } from "./pureportal.service.js";
     DashboardsModule,
     HeartbeatsModule,
     IncidentsModule,
+    KitModule,
     LogsModule,
     MaintenanceModule,
     NotificationsModule,

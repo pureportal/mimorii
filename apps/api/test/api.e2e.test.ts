@@ -5,14 +5,12 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import sharp from "sharp";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
-import { OAuthClientMetadataService } from "../src/auth/oauth-client-metadata.service.js";
 import { hashPassword } from "../src/common/crypto.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
 import { HeartbeatsService } from "../src/heartbeats/heartbeats.service.js";
-import { LogSettingsService } from "../src/logs/log-settings.service.js";
 import { NotificationsService } from "../src/notifications/notifications.service.js";
 import {
   enrollAuthenticator,
@@ -130,6 +128,31 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
 
   async function register(email: string, name = "Aiko Tanaka"): Promise<Registration> {
     return registerAccount(app, { name, email, password: "SecurePassword123" });
+  }
+
+  async function createAccessToken(
+    authorization: string,
+    name: string,
+    scopes: string[]
+  ): Promise<{ id: string; token: string }> {
+    const created = await request(app.getHttpServer())
+      .post("/api/v1/access-tokens")
+      .set("authorization", authorization)
+      .send({ name, scopes, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() })
+      .expect(201);
+    return created.body;
+  }
+
+  function callMcp(token: string, requestBody: ReturnType<typeof mcpRequest>) {
+    const pending = request(app.getHttpServer())
+      .post("/mcp")
+      .set("host", "localhost:4310")
+      .set("authorization", `Bearer ${token}`)
+      .set("accept", "application/json, text/event-stream")
+      .set("mcp-protocol-version", "2026-07-28")
+      .set("mcp-method", requestBody.body.method);
+    if (requestBody.name) pending.set("mcp-name", requestBody.name);
+    return pending.send(requestBody.body);
   }
 
   it("publishes health and OpenAPI documents", async () => {
@@ -2563,153 +2586,105 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(204);
   });
 
-  it("creates, scopes, and revokes personal API tokens", async () => {
+  it("creates, uses, and revokes personal access tokens", async () => {
     const account = await register("automation@example.com", "Automation owner");
     const authorization = `Bearer ${account.accessToken}`;
     const teamId = account.teams[0]!.id;
-    await app.get(LogSettingsService).setEnabled(account.user.id, teamId, true);
-    const otherTeam = await request(app.getHttpServer())
-      .post("/api/v1/teams")
-      .set("authorization", authorization)
-      .send({ title: "Automation sandbox" })
-      .expect(201);
-    const outsider = await register("automation-outsider@example.com", "Automation outsider");
 
     await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
-      .set("authorization", authorization)
-      .send({ name: "No teams", access: "read", teams: [] })
-      .expect(400);
-    await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
+      .post("/api/v1/access-tokens")
       .set("authorization", authorization)
       .send({
-        name: "Foreign team",
-        access: "read",
-        teams: [{ teamId: outsider.teams[0]!.id, role: "viewer" }],
+        name: "Too long",
+        scopes: ["mcp:read"],
+        expiresAt: new Date(Date.now() + 400 * 86_400_000).toISOString(),
       })
-      .expect(400);
+      .expect(422);
+    const readToken = await createAccessToken(authorization, "Audit export", ["mcp:read"]);
+    expect(readToken.token).toMatch(/^mimorii_/);
+    const writeToken = await createAccessToken(authorization, "Deployment automation", [
+      "mcp:read",
+      "mcp:write",
+    ]);
 
-    const created = await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
-      .set("authorization", authorization)
-      .send({
-        name: "Deployment automation",
-        access: "write",
-        teams: [{ teamId, role: "member" }],
-        expiresInDays: 30,
-      })
-      .expect(201);
-    expect(created.body).toMatchObject({
-      apiToken: {
-        name: "Deployment automation",
-        access: "write",
-        teams: [{ id: teamId, name: account.teams[0]!.title, role: "member" }],
-        expiresAt: expect.any(String),
-      },
-      token: expect.stringMatching(/^mim_pat_/),
-    });
-    const apiAuthorization = `Bearer ${created.body.token}`;
-    const toolsListRequest = {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/list",
-      params: {
-        _meta: {
-          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-          "io.modelcontextprotocol/clientInfo": { name: "e2e-client", version: "1.0.0" },
-          "io.modelcontextprotocol/clientCapabilities": {},
-        },
-      },
-    };
     await request(app.getHttpServer())
-      .post("/api/mcp")
-      .set("host", "localhost:4310")
-      .set("authorization", authorization)
-      .set("accept", "application/json, text/event-stream")
-      .set("mcp-protocol-version", "2026-07-28")
-      .set("mcp-method", "tools/list")
-      .send(toolsListRequest)
+      .get("/api/v1/teams")
+      .set("authorization", `Bearer ${readToken.token}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/teams/${teamId}`)
+      .set("authorization", `Bearer ${readToken.token}`)
+      .send({ title: "Renamed by read token" })
+      .expect(403);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/teams/${teamId}`)
+      .set("authorization", `Bearer ${writeToken.token}`)
+      .send({ title: "Renamed by token" })
+      .expect(200);
+    await request(app.getHttpServer())
+      .post("/api/v1/access-tokens")
+      .set("authorization", `Bearer ${writeToken.token}`)
+      .send({
+        name: "Self-issued",
+        scopes: ["mcp:read"],
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      })
+      .expect(403);
+
+    await callMcp(account.accessToken, mcpRequest("tools/list", {}))
       .expect(401)
       .expect(({ headers }) =>
         expect(headers["www-authenticate"]).toContain(
-          'resource_metadata="http://localhost:4310/.well-known/oauth-protected-resource/api/mcp"'
+          'resource_metadata="http://localhost:4310/.well-known/oauth-protected-resource/mcp"'
         )
       );
-    await request(app.getHttpServer())
-      .post("/api/mcp")
-      .set("host", "localhost:4310")
-      .set("authorization", apiAuthorization)
-      .set("accept", "application/json, text/event-stream")
-      .set("mcp-protocol-version", "2026-07-28")
-      .set("mcp-method", "tools/list")
-      .send(toolsListRequest)
-      .expect(401);
-    await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/logs/searches`)
-      .set("authorization", apiAuthorization)
-      .expect(200);
-    await request(app.getHttpServer())
-      .get(`/api/teams/${otherTeam.body.id}/logs/searches`)
-      .set("authorization", apiAuthorization)
-      .expect(403);
-    await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/logs/searches`)
-      .set("authorization", apiAuthorization)
-      .send({ name: "Automated search", query: "{}" })
-      .expect(201);
-    await request(app.getHttpServer())
-      .patch(`/api/v1/teams/${teamId}`)
-      .set("authorization", apiAuthorization)
-      .send({ title: "Renamed by token" })
-      .expect(401);
-    await request(app.getHttpServer())
-      .get("/api/v1/me")
-      .set("authorization", apiAuthorization)
-      .expect(401);
-    await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
-      .set("authorization", apiAuthorization)
-      .send({ name: "Self-issued", access: "write", teams: [{ teamId, role: "member" }] })
-      .expect(403);
-
-    const readOnly = await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
-      .set("authorization", authorization)
-      .send({ name: "Audit export", access: "read", teams: [{ teamId, role: "admin" }] })
-      .expect(201);
-    const readOnlyAuthorization = `Bearer ${readOnly.body.token}`;
-    await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/logs/searches`)
-      .set("authorization", readOnlyAuthorization)
-      .expect(200);
-    await request(app.getHttpServer())
-      .post(`/api/teams/${teamId}/logs/searches`)
-      .set("authorization", readOnlyAuthorization)
-      .send({ name: "Blocked search", query: "{}" })
-      .expect(403);
+    await callMcp(readToken.token, mcpRequest("tools/list", {}))
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body.result.tools.map((tool: { name: string }) => tool.name)).toEqual(
+          expect.arrayContaining(["search_operations", "run_read_operation", "show_team_health"])
+        )
+      );
+    await callMcp(
+      readToken.token,
+      mcpRequest(
+        "tools/call",
+        { name: "run_read_operation", arguments: { operation: "list_teams", input: {} } },
+        "run_read_operation"
+      )
+    )
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body.result.structuredContent.result.items).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: teamId, title: "Renamed by token" }),
+          ])
+        )
+      );
 
     await request(app.getHttpServer())
-      .get("/api/auth/api-tokens")
+      .get("/api/v1/connected-apps")
       .set("authorization", authorization)
       .expect(200)
       .expect(({ body }) =>
-        expect(body).toEqual(
+        expect(body.items).toEqual(
           expect.arrayContaining([
             expect.objectContaining({
-              id: created.body.apiToken.id,
+              id: readToken.id,
+              kind: "personal_access_token",
+              name: "Audit export",
               lastUsedAt: expect.any(String),
             }),
           ])
         )
       );
     await request(app.getHttpServer())
-      .delete(`/api/auth/api-tokens/${created.body.apiToken.id}`)
+      .delete(`/api/v1/connected-apps/${readToken.id}`)
       .set("authorization", authorization)
       .expect(204);
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/logs/searches`)
-      .set("authorization", apiAuthorization)
+      .get("/api/v1/teams")
+      .set("authorization", `Bearer ${readToken.token}`)
       .expect(401);
 
     await request(app.getHttpServer())
@@ -2718,12 +2693,12 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .send({ currentPassword: "SecurePassword123", newPassword: "AnotherSecurePassword456" })
       .expect(200);
     await request(app.getHttpServer())
-      .get(`/api/teams/${teamId}/logs/searches`)
-      .set("authorization", readOnlyAuthorization)
+      .get("/api/v1/teams")
+      .set("authorization", `Bearer ${writeToken.token}`)
       .expect(401);
   });
 
-  it("authorizes remote MCP clients with resource-bound OAuth tokens", async () => {
+  it("authorizes remote MCP clients through the consent API", async () => {
     const account = await register("mcp-oauth@example.com", "MCP operator");
     const authorization = `Bearer ${account.accessToken}`;
     const teamId = account.teams[0]!.id;
@@ -2732,75 +2707,78 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", authorization)
       .send({ teamId, title: "OAuth target", kind: "service" })
       .expect(201);
-    const clientId = "https://client.example/oauth/mimorii.json";
     const redirectUri = "http://127.0.0.1:9211/callback";
-    const resource = "http://localhost:4310/api/mcp";
+    const resource = "http://localhost:4310/mcp";
     const verifier = "e".repeat(64);
     const codeChallenge = createHash("sha256").update(verifier).digest("base64url");
-    const clients = app.get(OAuthClientMetadataService);
-    const metadata = vi.spyOn(clients, "resolve").mockResolvedValue({
-      clientId,
-      clientName: "MCP test client",
-      publisherHost: "client.example",
-      redirectUris: [redirectUri],
-      allowRefresh: true,
-    });
-    const callMcp = (accessToken: string, requestBody: ReturnType<typeof mcpRequest>) => {
-      const pending = request(app.getHttpServer())
-        .post("/api/mcp")
-        .set("host", "localhost:4310")
-        .set("authorization", `Bearer ${accessToken}`)
-        .set("accept", "application/json, text/event-stream")
-        .set("mcp-protocol-version", "2026-07-28")
-        .set("mcp-method", requestBody.body.method);
-      if (requestBody.name) pending.set("mcp-name", requestBody.name);
-      return pending.send(requestBody.body);
-    };
+
+    await request(app.getHttpServer())
+      .get("/.well-known/oauth-protected-resource/mcp")
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          resource,
+          authorization_servers: ["http://localhost:4310"],
+        })
+      );
+    await request(app.getHttpServer())
+      .get("/.well-known/oauth-authorization-server")
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          issuer: "http://localhost:4310",
+          client_id_metadata_document_supported: true,
+          code_challenge_methods_supported: ["S256"],
+        })
+      );
+    const registered = await request(app.getHttpServer())
+      .post("/oauth/register")
+      .send({
+        client_name: "MCP test client",
+        redirect_uris: [redirectUri],
+        application_type: "native",
+        token_endpoint_auth_method: "none",
+      })
+      .expect(201);
+    const clientId: string = registered.body.client_id;
+
     const authorize = async (scope: string, state: string) => {
-      const parameters = {
-        response_type: "code",
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        scope,
-        state,
-        code_challenge: codeChallenge,
-        code_challenge_method: "S256",
-        resource,
-      };
+      const authorized = await request(app.getHttpServer())
+        .get("/oauth/authorize")
+        .query({
+          response_type: "code",
+          client_id: clientId,
+          redirect_uri: redirectUri,
+          scope,
+          state,
+          code_challenge: codeChallenge,
+          code_challenge_method: "S256",
+          resource,
+        })
+        .expect(302);
+      const consent = new URL(authorized.headers.location!);
+      expect(consent.pathname).toBe("/oauth/consent");
+      const requestId = consent.searchParams.get("request")!;
       await request(app.getHttpServer())
-        .get("/api/oauth/authorize")
-        .query({ ...parameters, ui_locales: "en-US" })
-        .expect(303)
-        .expect(({ headers }) => {
-          const location = headers.location;
-          if (!location) throw new Error("OAuth authorization redirect is missing");
-          expect(location).toMatch(/^http:\/\/localhost:4310\/oauth\/authorize\?/);
-          expect(new URL(location).searchParams.has("ui_locales")).toBe(false);
-        });
-      await request(app.getHttpServer())
-        .get("/api/oauth/authorization-request")
+        .get(`/api/v1/authorization-requests/${requestId}`)
         .set("authorization", authorization)
-        .query(parameters)
         .expect(200)
         .expect(({ body }) =>
           expect(body).toMatchObject({
+            status: "ready",
             clientName: "MCP test client",
-            clientHost: "client.example",
-            redirectHost: "127.0.0.1:9211",
-            redirectIsLoopback: true,
-            refreshAccess: true,
+            trust: { kind: "desktop" },
           })
         );
       const decision = await request(app.getHttpServer())
-        .post("/api/oauth/authorization")
+        .post(`/api/v1/authorization-requests/${requestId}/decide`)
         .set("authorization", authorization)
-        .send({ ...parameters, decision: "approve" })
+        .send({ decision: "allow", scopes: scope.split(" ") })
         .expect(200);
-      const redirect = new URL(decision.body.redirectUri);
+      const redirect = new URL(decision.body.location);
       expect(redirect.searchParams.get("state")).toBe(state);
-      expect(redirect.searchParams.get("iss")).toBe("http://localhost:4310");
       return request(app.getHttpServer())
-        .post("/api/oauth/token")
+        .post("/oauth/token")
         .type("form")
         .send({
           grant_type: "authorization_code",
@@ -2813,139 +2791,78 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         .expect(200);
     };
 
-    try {
-      await request(app.getHttpServer())
-        .get("/.well-known/oauth-protected-resource/api/mcp")
-        .expect(200)
-        .expect(({ body }) =>
-          expect(body).toEqual({
-            resource,
-            authorization_servers: ["http://localhost:4310"],
-            bearer_methods_supported: ["header"],
-            scopes_supported: ["mcp:read", "mcp:write"],
-            resource_documentation: "http://localhost:4310/mcp",
-          })
-        );
-      await request(app.getHttpServer())
-        .get("/.well-known/oauth-authorization-server")
-        .expect(200)
-        .expect(({ body }) =>
-          expect(body).toMatchObject({
-            issuer: "http://localhost:4310",
-            client_id_metadata_document_supported: true,
-            code_challenge_methods_supported: ["S256"],
-          })
-        );
-
-      const readTokens = await authorize("mcp:read", "read-state");
-      expect(readTokens.body).toMatchObject({
-        access_token: expect.stringMatching(/^mim_oat_/),
-        refresh_token: expect.stringMatching(/^mim_ort_/),
-        scope: "mcp:read",
-      });
-      await callMcp(readTokens.body.access_token, mcpRequest("tools/list", {}))
-        .expect(200)
-        .expect("cache-control", "no-store")
-        .expect(({ body }) => {
-          expect(body.result).toMatchObject({ ttlMs: 300_000, cacheScope: "public" });
-          expect(body.result.tools.map((tool: { name: string }) => tool.name)).toContain(
-            "get_team_overview"
-          );
-        });
-      await callMcp(
-        readTokens.body.access_token,
-        mcpRequest(
-          "tools/call",
-          { name: "get_team_overview", arguments: { teamId } },
-          "get_team_overview"
-        )
-      )
-        .expect(200)
-        .expect(({ body }) =>
-          expect(JSON.parse(body.result.content[0].text)).toMatchObject({ resources: 1 })
-        );
-      await request(app.getHttpServer())
-        .get("/api/v1/me")
-        .set("authorization", `Bearer ${readTokens.body.access_token}`)
-        .expect(401);
-      await callMcp(
-        readTokens.body.access_token,
-        mcpRequest(
-          "tools/call",
-          {
-            name: "update_resource",
-            arguments: { teamId, resourceId: createdResource.body.id, name: "Denied" },
+    const readTokens = await authorize("mcp:read", "read-state");
+    expect(readTokens.body).toMatchObject({ scope: "mcp:read", token_type: "Bearer" });
+    await request(app.getHttpServer())
+      .get("/api/v1/connected-apps")
+      .set("authorization", `Bearer ${readTokens.body.access_token}`)
+      .expect(403);
+    await callMcp(
+      readTokens.body.access_token,
+      mcpRequest(
+        "tools/call",
+        {
+          name: "run_write_operation",
+          arguments: {
+            operation: "update_resource",
+            input: { resourceId: createdResource.body.id, title: "Denied" },
           },
-          "update_resource"
-        )
+        },
+        "run_write_operation"
       )
-        .expect(403)
-        .expect(({ headers }) =>
-          expect(headers["www-authenticate"]).toContain('scope="mcp:read mcp:write"')
-        );
+    )
+      .expect(403)
+      .expect(({ headers }) =>
+        expect(headers["www-authenticate"]).toContain('scope="mcp:read mcp:write"')
+      );
 
-      const writeTokens = await authorize("mcp:read mcp:write", "write-state");
-      await callMcp(
-        writeTokens.body.access_token,
-        mcpRequest(
-          "tools/call",
-          {
-            name: "update_resource",
-            arguments: {
-              teamId,
-              resourceId: createdResource.body.id,
-              name: "Updated through MCP",
-            },
+    const writeTokens = await authorize("mcp:read mcp:write", "write-state");
+    await callMcp(
+      writeTokens.body.access_token,
+      mcpRequest(
+        "tools/call",
+        {
+          name: "run_write_operation",
+          arguments: {
+            operation: "update_resource",
+            input: { resourceId: createdResource.body.id, title: "Updated through MCP" },
           },
-          "update_resource"
-        )
+        },
+        "run_write_operation"
       )
-        .expect(200)
-        .expect(({ body }) =>
-          expect(JSON.parse(body.result.content[0].text)).toMatchObject({
-            id: createdResource.body.id,
-            title: "Updated through MCP",
-          })
-        );
+    )
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body.result.structuredContent.result).toMatchObject({
+          id: createdResource.body.id,
+          title: "Updated through MCP",
+        })
+      );
 
-      const rotated = await request(app.getHttpServer())
-        .post("/api/oauth/token")
-        .type("form")
-        .send({
-          grant_type: "refresh_token",
-          client_id: clientId,
-          refresh_token: readTokens.body.refresh_token,
-          resource,
-        })
-        .expect(200);
-      expect(rotated.body.refresh_token).not.toBe(readTokens.body.refresh_token);
-      const retried = await request(app.getHttpServer())
-        .post("/api/oauth/token")
-        .type("form")
-        .send({
-          grant_type: "refresh_token",
-          client_id: clientId,
-          refresh_token: readTokens.body.refresh_token,
-          resource,
-        })
-        .expect(200);
-      await callMcp(rotated.body.access_token, mcpRequest("tools/list", {})).expect(401);
-      await callMcp(retried.body.access_token, mcpRequest("tools/list", {})).expect(200);
-      await request(app.getHttpServer())
-        .post("/api/oauth/token")
-        .type("form")
-        .send({
-          grant_type: "refresh_token",
-          client_id: clientId,
-          refresh_token: readTokens.body.refresh_token,
-          resource,
-        })
-        .expect(400)
-        .expect(({ body }) => expect(body.error).toBe("invalid_grant"));
-      await callMcp(retried.body.access_token, mcpRequest("tools/list", {})).expect(401);
-    } finally {
-      metadata.mockRestore();
-    }
+    const rotated = await request(app.getHttpServer())
+      .post("/oauth/token")
+      .type("form")
+      .send({
+        grant_type: "refresh_token",
+        client_id: clientId,
+        refresh_token: readTokens.body.refresh_token,
+        resource,
+      })
+      .expect(200);
+    expect(rotated.body.refresh_token).not.toBe(readTokens.body.refresh_token);
+    await callMcp(rotated.body.access_token, mcpRequest("tools/list", {})).expect(200);
+    await request(app.getHttpServer())
+      .post("/oauth/token")
+      .type("form")
+      .send({
+        grant_type: "refresh_token",
+        client_id: clientId,
+        refresh_token: readTokens.body.refresh_token,
+        resource,
+      })
+      .expect(400)
+      .expect(({ body }) => expect(body.error).toBe("invalid_grant"));
+    await callMcp(rotated.body.access_token, mcpRequest("tools/list", {})).expect(401);
   });
 
   it("manages team invitations and team settings", async () => {
@@ -3116,31 +3033,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(403);
 
-    const ordinaryPersonalToken = await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
-      .set("authorization", `Bearer ${ordinary.accessToken}`)
-      .send({
-        name: "Ordinary automation",
-        access: "read",
-        teams: [{ teamId: ordinary.teams[0]!.id, role: "viewer" }],
-        expiresInDays: 30,
-      })
-      .expect(201);
-
-    const personalToken = await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
-      .set("authorization", adminAuthorization)
-      .send({
-        name: "Administrator automation",
-        access: "write",
-        teams: [{ teamId: administrator.teams[0]!.id, role: "owner" }],
-        expiresInDays: 30,
-      })
-      .expect(201);
+    const ordinaryPersonalToken = await createAccessToken(
+      `Bearer ${ordinary.accessToken}`,
+      "Ordinary automation",
+      ["mcp:read"]
+    );
+    const personalToken = await createAccessToken(adminAuthorization, "Administrator automation", [
+      "mcp:read",
+      "mcp:write",
+    ]);
     await request(app.getHttpServer())
       .get("/api/v1/platform-statistics")
-      .set("authorization", `Bearer ${personalToken.body.token}`)
-      .expect(401);
+      .set("authorization", `Bearer ${personalToken.token}`)
+      .expect(403);
 
     await request(app.getHttpServer())
       .get("/api/v1/platform-statistics")
@@ -3183,8 +3088,8 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", `Bearer ${ordinary.accessToken}`)
       .expect(401);
     await request(app.getHttpServer())
-      .get("/api/v1/me")
-      .set("authorization", `Bearer ${ordinaryPersonalToken.body.token}`)
+      .get("/api/v1/teams")
+      .set("authorization", `Bearer ${ordinaryPersonalToken.token}`)
       .expect(401);
     await request(app.getHttpServer())
       .post("/api/v1/sessions")

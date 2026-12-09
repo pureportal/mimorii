@@ -1,15 +1,19 @@
 import { Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { createApiHandler, type ApiHandler } from "@pureportal/api";
-import { createPgIdempotencyStore, idempotencyMigrations } from "@pureportal/api/pg";
-import { createAuthorizationServer } from "@pureportal/oauth";
-import { createPgOAuthStore, runMigrations } from "@pureportal/oauth/pg";
-import pg from "pg";
+import { createPgIdempotencyStore } from "@pureportal/api/pg";
+import {
+  createAuditRecorder,
+  createConnectionsRouter,
+  createMcpEndpoint,
+  type McpEndpoint,
+} from "@pureportal/server";
+import { createPgHandleStore } from "@pureportal/server/pg";
 import { jwtSecret } from "../auth/jwt-secret.js";
 import { SessionService } from "../auth/session.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
 import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
-import { databaseConnection } from "../mikro-orm.config.js";
+import { applicationVersion } from "../version.js";
 import { AccountRouter } from "../auth/account.router.js";
 import { AdminRouter } from "../admin/admin.router.js";
 import { AgentsRouter } from "../agents/agents.router.js";
@@ -30,22 +34,73 @@ import { ResourcesRouter } from "../resources/resources.router.js";
 import { StatusPagesRouter } from "../status-pages/status-pages.router.js";
 import { TeamsRouter } from "../teams/teams.router.js";
 import { TrafficRouter } from "../traffic/traffic.router.js";
+import { KitService } from "./kit.service.js";
+import { showTeamHealth, teamHealthView } from "./team-health.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
 
+const INSTRUCTIONS =
+  "Mimorii monitors websites, servers and apps for a team: checks, heartbeats, incidents, maintenance windows, service objectives, logs and status pages. Most operations take a teamId; find it with list_teams. Start with get_team_overview or show_team_health for the current state of a team.";
+
+const RESOURCES = [
+  {
+    type: "incident",
+    title: "Incident",
+    description: "An incident with its updates and notes",
+    operation: "get_incident",
+  },
+  {
+    type: "resource",
+    title: "Resource",
+    description: "A monitored website, server or app",
+    operation: "get_resource",
+  },
+  {
+    type: "check",
+    title: "Check",
+    description: "An uptime check with its latest result",
+    operation: "get_check",
+  },
+  {
+    type: "heartbeat",
+    title: "Heartbeat",
+    description: "A heartbeat monitor with its last ping",
+    operation: "get_heartbeat",
+  },
+  {
+    type: "maintenance_window",
+    title: "Maintenance window",
+    description: "A planned maintenance window",
+    operation: "get_maintenance_window",
+  },
+  {
+    type: "dashboard",
+    title: "Dashboard",
+    description: "A dashboard with its widgets",
+    operation: "get_dashboard",
+  },
+  {
+    type: "agent",
+    title: "Agent",
+    description: "A server agent and its last report",
+    operation: "get_agent",
+  },
+];
+
+function allowedHostnames(): string[] {
+  return (process.env.MIMORII_MCP_ALLOWED_HOSTS ?? "")
+    .split(",")
+    .map((host) => host.trim())
+    .filter(Boolean);
+}
+
 @Injectable()
 export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
-  private readonly pool = new pg.Pool({
-    host: databaseConnection.host,
-    port: databaseConnection.port,
-    database: databaseConnection.dbName,
-    user: databaseConnection.user,
-    password: databaseConnection.password,
-    max: 5,
-  });
   private api: ApiHandler | null = null;
+  private mcp: McpEndpoint | null = null;
 
   constructor(
+    private readonly kit: KitService,
     private readonly sessions: SessionService,
     private readonly incidents: IncidentsRouter,
     private readonly maintenance: MaintenanceRouter,
@@ -70,15 +125,9 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    await runMigrations(this.pool, idempotencyMigrations);
     const origin = publicBaseUrl();
-    const authorizationServer = createAuthorizationServer({
-      issuer: origin,
-      resourceName: TITLE,
-      tokenPrefix: SLUG,
-      secret: jwtSecret(),
-      store: createPgOAuthStore(this.pool),
-    });
+    const { authorizationServer, auditStore, pool } = this.kit;
+    const document = await mimoriiDocument();
     this.api = createApiHandler({
       router: {
         checks: this.checks.create(),
@@ -101,27 +150,50 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         apps: this.apps.create(),
         account: this.account.create(),
         admin: this.admin.create(),
+        ...createConnectionsRouter({ authorizationServer, auditStore }),
       },
       origin,
       title: TITLE,
-      document: await mimoriiDocument(),
+      document,
       authorizationServer,
       sessionUser: async (request) => {
+        if (authorizationServer.carriesOwnToken(request)) return null;
         const token = BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
-        if (!token || token.startsWith("mim_")) return null;
+        if (!token) return null;
         const session = await this.sessions.authenticate(token);
         return session ? { userId: session.user.id, tenantId: null } : null;
       },
-      idempotency: createPgIdempotencyStore(this.pool),
+      idempotency: createPgIdempotencyStore(pool),
+    });
+    this.mcp = createMcpEndpoint({
+      slug: SLUG,
+      title: TITLE,
+      version: applicationVersion,
+      origin,
+      instructions: INSTRUCTIONS,
+      document,
+      api: this.api,
+      authorizationServer,
+      stateSecret: jwtSecret(),
+      handles: createPgHandleStore(pool),
+      audit: createAuditRecorder(auditStore, async () => {}),
+      tools: [showTeamHealth],
+      views: [teamHealthView],
+      resources: RESOURCES,
+      allowedHostnames: allowedHostnames(),
     });
   }
 
   async fetch(request: Request, clientAddress: string): Promise<Response | null> {
-    if (!this.api) throw new Error("The API handler is not ready");
-    return this.api.fetch(request, { clientAddress });
+    if (!this.api || !this.mcp) throw new Error("The API handler is not ready");
+    return (
+      (await this.mcp.fetch(request)) ??
+      (await this.kit.authorizationServer.handle(request, { clientAddress })) ??
+      (await this.api.fetch(request, { clientAddress }))
+    );
   }
 
   async onApplicationShutdown(): Promise<void> {
-    await this.pool.end();
+    await this.mcp?.close();
   }
 }

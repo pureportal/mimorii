@@ -1,4 +1,5 @@
 import { generateOpenApiDocument } from "@pureportal/api";
+import { connectionsContract } from "@pureportal/server";
 import { applicationVersion } from "../version.js";
 import { accountContract } from "./account.js";
 import { adminContract } from "./admin.js";
@@ -44,6 +45,7 @@ export const contract = {
   statusPages: statusPagesContract,
   teams: teamsContract,
   traffic: trafficContract,
+  ...connectionsContract,
 };
 
 export function mimoriiDocument() {

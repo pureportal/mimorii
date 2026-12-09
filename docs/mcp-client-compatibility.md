@@ -1,40 +1,36 @@
 # MCP client compatibility
 
-Reviewed on 2026-08-28 against the current official documentation and published client source. This is a requirements assessment; no client in this report has been tested against a live HTTPS Mimorii deployment.
+Reviewed on 2026-08-28 against the current official documentation and published client source, and updated on 2026-12-09 for the move to `pureportal-kit`. This is a requirements assessment; no client in this report has been tested against a live HTTPS Mimorii deployment since that move.
 
 ## Mimorii profile
 
-Mimorii exposes stateless Streamable HTTP at `POST /api/mcp`. It serves MCP `2026-07-28` and stateless 2025-era requests. It does not serve sessionful Streamable HTTP, HTTP+SSE, or stdio.
+Mimorii exposes stateless Streamable HTTP at `POST /mcp`. It serves MCP `2026-07-28` and stateless 2025-era requests. It does not serve sessionful Streamable HTTP, HTTP+SSE, or stdio.
 
-Authentication uses OAuth authorization code flow with PKCE S256. The server publishes protected-resource and authorization-server metadata, accepts public OAuth Client ID Metadata Documents (CIMD), issues rotating refresh tokens, and supports `mcp:read` plus `mcp:write` scope step-up. Dynamic Client Registration (DCR), confidential clients, personal tokens, and static API keys are not accepted. HTTPS redirect URIs match exactly; native loopback redirects match with only the port ignored.
+Authentication uses OAuth authorization code flow with PKCE S256. The server publishes protected-resource and authorization-server metadata, accepts public OAuth Client ID Metadata Documents (CIMD) and Dynamic Client Registration (DCR, public and confidential clients), issues rotating refresh tokens, and supports `mcp:read` plus `mcp:write` scope step-up. Clients without a browser flow use personal access tokens from Settings → Access tokens. HTTPS redirect URIs match exactly; native loopback redirects match with only the port ignored.
 
-Mimorii publishes classic tools plus a standards-based MCP Apps resource for `get_team_overview`. Clients without MCP Apps support continue to receive text and structured tool results. OAuth client registration remains the main compatibility boundary.
+Mimorii publishes task tools, catalog tools and the `show_team_health` MCP Apps view. Clients without MCP Apps support continue to receive text and structured tool results.
 
 ## Summary
 
-| Client or surface             | Transport                      | OAuth compatibility                                 | MCP Apps                | Assessment                      |
-| ----------------------------- | ------------------------------ | --------------------------------------------------- | ----------------------- | ------------------------------- |
-| Machdoch desktop and CLI      | Streamable HTTP                | Registered native client, PKCE, and refresh match   | Supported               | Supported; verified locally     |
-| ChatGPT plugins               | Public Streamable HTTP         | CIMD, PKCE, refresh, and scope step-up match        | Supported               | Supported; live flow unverified |
-| Claude Code                   | Streamable HTTP                | CIMD, PKCE, refresh, and scope step-up match        | Host support documented | Supported; live flow unverified |
-| Claude hosted connectors      | Public HTTPS Streamable HTTP   | CIMD and hosted callback match                      | Interactive connectors  | Supported; live flow unverified |
-| Gemini CLI                    | Streamable HTTP                | DCR or configured client; CIMD is not documented    | Not documented          | OAuth unverified                |
-| Gemini Code Assist agent mode | Local or remote MCP config     | Exact embedded OAuth behavior is not documented     | Not documented          | Unverified                      |
-| Gemini Spark custom apps      | Remote MCP URL                 | DCR or supplied credentials; CIMD is not documented | Not documented          | Unverified                      |
-| Gemini Enterprise Business    | Public HTTPS Streamable HTTP   | Requires a client ID and client secret              | Not documented          | Unsupported authentication      |
-| Gemini Interactions API       | Streamable HTTP                | Per-request headers only; no managed OAuth flow     | Not documented          | Unsupported authentication      |
-| Ollama app and CLI            | No native MCP client           | Not applicable                                      | Not applicable          | Unsupported directly            |
-| VS Code local agent           | Streamable HTTP                | Automatic CIMD and scope step-up match              | Not documented          | Unverified                      |
-| VS Code Copilot agent harness | Local unauthenticated MCP only | Remote OAuth is not available                       | Not applicable          | Unsupported                     |
-| Cursor                        | Streamable HTTP                | DCR or static credentials; CIMD is not documented   | Not documented          | Unverified                      |
+| Client or surface             | Transport                      | OAuth compatibility                             | MCP Apps                | Assessment                      |
+| ----------------------------- | ------------------------------ | ----------------------------------------------- | ----------------------- | ------------------------------- |
+| Machdoch desktop and CLI      | Streamable HTTP                | CIMD or DCR, PKCE, and refresh match            | Supported               | Supported; live flow unverified |
+| ChatGPT plugins               | Public Streamable HTTP         | CIMD, PKCE, refresh, and scope step-up match    | Supported               | Supported; live flow unverified |
+| Claude Code                   | Streamable HTTP                | CIMD, PKCE, refresh, and scope step-up match    | Host support documented | Supported; live flow unverified |
+| Claude hosted connectors      | Public HTTPS Streamable HTTP   | CIMD and hosted callback match                  | Interactive connectors  | Supported; live flow unverified |
+| Gemini CLI                    | Streamable HTTP                | DCR matches                                     | Not documented          | Supported; live flow unverified |
+| Gemini Code Assist agent mode | Local or remote MCP config     | Exact embedded OAuth behavior is not documented | Not documented          | Unverified                      |
+| Gemini Spark custom apps      | Remote MCP URL                 | DCR matches; callback is not documented         | Not documented          | Unverified                      |
+| Gemini Enterprise Business    | Public HTTPS Streamable HTTP   | Client ID and secret from DCR                   | Not documented          | Unverified                      |
+| Gemini Interactions API       | Streamable HTTP                | Personal access token in a request header       | Not documented          | Supported; live flow unverified |
+| Ollama app and CLI            | No native MCP client           | Not applicable                                  | Not applicable          | Unsupported directly            |
+| VS Code local agent           | Streamable HTTP                | Automatic CIMD and scope step-up match          | Not documented          | Unverified                      |
+| VS Code Copilot agent harness | Local unauthenticated MCP only | Remote OAuth is not available                   | Not applicable          | Unsupported                     |
+| Cursor                        | Streamable HTTP                | DCR matches                                     | Not documented          | Supported; live flow unverified |
 
 ## Machdoch
 
-Machdoch includes a **Mimorii** MCP preset under Data & Observability. It connects to `https://mimorii.app/api/mcp`; change the URL in the server's setup for a self-hosted Mimorii. The preset requests `mcp:read mcp:write` and authorizes with the registered native client `machdoch-client` through Machdoch's loopback callback on port 43110. A different callback port configured in Machdoch is accepted because Mimorii ignores the port of loopback callbacks.
-
-To connect a second Mimorii server, add a custom `streamable-http` server in Machdoch with OAuth, client ID `machdoch-client`, redirect URL `http://127.0.0.1:43110/oauth/callback`, and scopes `mcp:read, mcp:write`. machdoch.cloud managed settings cannot distribute OAuth MCP servers yet, so each Machdoch user adds the Mimorii preset on their device.
-
-On 2026-11-12, the MCP SDK version used by Machdoch (1.29.0) was tested against a self-hosted production build: `NODE_ENV=production`, an HTTPS `MIMORII_PUBLIC_URL` on a non-local hostname, and a TLS-terminating reverse proxy that preserves `Host`. It completed discovery, consent in the web app, the loopback callback, tool calls including `get_incident_logs` and linking a resource's logs with `update_resource`, a refresh retried after a lost response, and disconnection from Account → Connected apps, after which the next refresh failed with `invalid_grant`. The packaged Machdoch desktop app and a public deployment have not been tested.
+Machdoch connects through Settings → Connect an agent → Open in Machdoch, which opens Machdoch with the Mimorii integration and this server's origin filled in. Machdoch then runs the OAuth flow with its loopback callback, so the consent page always shows "Desktop app on this device". The earlier built-in `machdoch-client` registration no longer exists.
 
 ## OpenAI
 
@@ -47,7 +43,7 @@ ChatGPT's plugin platform uses Streamable HTTP, supports OAuth protected-resourc
 Claude Code recommends remote HTTP servers and accepts this configuration:
 
 ```shell
-claude mcp add --transport http mimorii https://mimorii.example/api/mcp
+claude mcp add --transport http mimorii https://mimorii.example/mcp
 ```
 
 On `401` or `403`, it follows the `WWW-Authenticate` protected-resource metadata link, supports CIMD when the authorization server advertises public-client authentication, uses S256 PKCE, stores and refreshes tokens, and can reauthorize for additional scopes. Its native callback uses a random loopback port. Mimorii now ignores only that port while keeping the registered host, path, and query fixed.
@@ -70,7 +66,7 @@ Gemini currently has several distinct MCP surfaces. Their requirements are not i
 
 Gemini CLI supports Streamable HTTP through `httpUrl` or `gemini mcp add --transport http`. It can discover OAuth after a `401`, open a browser on a random localhost callback, perform DCR when available, manage refresh tokens, filter tools, and require tool confirmation unless the server is trusted.
 
-The current Gemini CLI repository depends on a 2025-era TypeScript SDK, which Mimorii's stateless handler accepts. Gemini CLI does not document CIMD, so its automatic OAuth path still has no verified client registration mechanism for Mimorii.
+The current Gemini CLI repository depends on a 2025-era TypeScript SDK, which Mimorii's stateless handler accepts. Its automatic OAuth path registers through DCR, which Mimorii supports.
 
 ### Gemini Code Assist agent mode
 
@@ -78,17 +74,17 @@ Gemini Code Assist uses Gemini settings files for local and remote MCP servers a
 
 ### Gemini Spark custom apps
 
-Gemini Spark accepts a custom MCP URL for eligible consumer accounts. Its setup prefers DCR and offers manually supplied credentials when DCR is unavailable. Google does not document CIMD, its callback URI, token endpoint authentication method, or exact MCP revision. Mimorii therefore has no verified automatic authentication path for this surface.
+Gemini Spark accepts a custom MCP URL for eligible consumer accounts. Its setup prefers DCR, which Mimorii supports. Google does not document its callback URI or exact MCP revision, so a live test must confirm the redirect URI passes Mimorii's rules.
 
-Spark currently requires confirmation for writes, which aligns with Mimorii's mutation annotations. A live test should wait until Google documents CIMD or another public-client registration method that Mimorii can validate.
+Spark currently requires confirmation for writes, which aligns with Mimorii's mutation annotations.
 
 ### Gemini Enterprise Business
 
-The pre-GA custom MCP connector requires a public HTTPS Streamable HTTP endpoint and public identity provider, which Mimorii provides. Its setup also requires a pre-registered client ID and client secret. Mimorii intentionally accepts only public CIMD clients with token endpoint authentication method `none`, so this connector is not currently compatible.
+The pre-GA custom MCP connector requires a public HTTPS Streamable HTTP endpoint and public identity provider, which Mimorii provides. Its setup also requires a pre-registered client ID and client secret; a confidential DCR registration at `/oauth/register` returns both.
 
 ### Gemini Interactions API
 
-The Interactions API can call Streamable HTTP servers and restrict `allowed_tools`, but its remote MCP configuration exposes only a URL and static request headers. It does not perform Mimorii's user-consent, refresh, or scope-step-up flow. Copying a one-hour OAuth access token into a request would not create a sustainable integration and is not treated as support.
+The Interactions API can call Streamable HTTP servers and restrict `allowed_tools`, but its remote MCP configuration exposes only a URL and static request headers. A personal access token in the `Authorization` header fits that model; it carries the scopes chosen when the token was created and expires after at most one year.
 
 ## Ollama
 
@@ -105,7 +101,7 @@ The normal VS Code local agent supports remote Streamable HTTP servers, OAuth, s
   "servers": {
     "mimorii": {
       "type": "http",
-      "url": "https://mimorii.example/api/mcp"
+      "url": "https://mimorii.example/mcp"
     }
   }
 }
@@ -117,13 +113,11 @@ The newer Copilot agent harness is a separate execution surface. Microsoft curre
 
 ## Cursor
 
-Cursor supports remote Streamable HTTP, OAuth, per-tool approval, and organization URL and tool allowlists. Its documented automatic OAuth flow uses DCR. For servers without DCR, Cursor accepts a static client ID, optional secret, scopes, and fixed hosted or desktop callbacks.
-
-Mimorii does not issue static client registrations. In theory, an operator could host a valid public CIMD document for Cursor's callbacks and enter that document URL as Cursor's static client ID. Cursor does not document CIMD interpretation or its exact MCP revision, so that path remains unverified and should not be presented as a supported setup.
+Cursor supports remote Streamable HTTP, OAuth, per-tool approval, and organization URL and tool allowlists. Its documented automatic OAuth flow uses DCR, which Mimorii supports. Settings → Connect an agent offers an Add to Cursor install link.
 
 ## Security and deployment constraints
 
-- Hosted clients require `MIMORII_PUBLIC_URL` to resolve to the exact public HTTPS origin and `/api/mcp` resource.
+- Hosted clients require `MIMORII_PUBLIC_URL` to resolve to the exact public HTTPS origin and `/mcp` resource.
 - Do not add vendor origins to `MIMORII_CORS_ORIGINS` unless a real browser request sends an `Origin` header. Add only the observed exact origin, never a wildcard.
 - Do not weaken Host validation for a client. Add `MIMORII_MCP_ALLOWED_HOSTS` only for a trusted proxy that rewrites `Host`.
 - Keep write-tool confirmation enabled in every client. Client trust and approval settings are not authorization controls.
@@ -134,9 +128,8 @@ Mimorii does not issue static client registrations. In theory, an operator could
 
 1. Test ChatGPT and Claude hosted connectors against a public deployment, including the app resource, refresh action, and classic fallback.
 2. Test current Claude Code with consent, refresh rotation, revoke, and write-scope step-up, then repeat the OAuth flow in the VS Code local agent.
-3. Reassess Gemini clients when Google documents CIMD or another compatible public-client flow.
-4. Ask Google and Cursor to document CIMD, PKCE, callback matching, and the negotiated MCP revision before adding product-specific setup instructions.
-5. Do not add sessionful transport, HTTP+SSE, DCR, confidential-client secrets, or static bearer authentication without a separate security and maintenance decision.
+3. Test Gemini CLI and Cursor through DCR against a public deployment.
+4. Do not add sessionful transport or HTTP+SSE without a separate security and maintenance decision.
 
 ## Official references
 

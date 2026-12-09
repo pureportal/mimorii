@@ -1,5 +1,5 @@
 import "./env.js";
-import { RequestMethod, ValidationPipe, type INestApplication } from "@nestjs/common";
+import { ValidationPipe, type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -17,7 +17,7 @@ import {
   type Response,
 } from "express";
 import { AppModule } from "./app.module.js";
-import { publicOrigin } from "./auth/oauth-config.js";
+import { publicBaseUrl } from "./common/public-url.js";
 import { allowedCorsMethods, configuredCorsOrigins } from "./cors.js";
 import { mountPurePortal } from "./pureportal/mount.js";
 
@@ -29,16 +29,16 @@ const clientContentSecurityPolicy = [
   "frame-ancestors 'self'",
 ].join("; ");
 
+const consentContentSecurityPolicy = clientContentSecurityPolicy.replace(
+  "frame-ancestors 'self'",
+  "frame-ancestors 'none'"
+);
+
 export async function createApplication(): Promise<INestApplication> {
-  publicOrigin();
+  publicBaseUrl();
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   configureTrustedProxies(app);
-  app.setGlobalPrefix("api", {
-    exclude: [
-      { path: ".well-known/oauth-protected-resource/api/mcp", method: RequestMethod.GET },
-      { path: ".well-known/oauth-authorization-server", method: RequestMethod.GET },
-    ],
-  });
+  app.setGlobalPrefix("api");
   app.use(helmet({ contentSecurityPolicy: false }));
   configureTrafficCors(app);
   app.enableCors({
@@ -156,11 +156,14 @@ function configureClientApplication(app: INestApplication): void {
   );
   const expressApplication: Express = app.getHttpAdapter().getInstance();
   expressApplication.get("/{*path}", (request: Request, response: Response, next: NextFunction) => {
-    if (request.path.startsWith("/api") || request.path.startsWith("/.well-known/oauth-")) {
+    if (request.path.startsWith("/api")) {
       next();
       return;
     }
-    response.set("Content-Security-Policy", clientContentSecurityPolicy);
+    response.set(
+      "Content-Security-Policy",
+      request.path === "/oauth/consent" ? consentContentSecurityPolicy : clientContentSecurityPolicy
+    );
     response.sendFile(indexPath);
   });
 }

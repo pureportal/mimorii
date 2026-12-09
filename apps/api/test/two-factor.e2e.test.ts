@@ -12,7 +12,6 @@ import type {
 } from "../src/contract/account.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
-import { LogSettingsService } from "../src/logs/log-settings.service.js";
 import {
   authenticatorCode,
   authenticatorSecret,
@@ -293,22 +292,20 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     const target = await registerAccount(app, { name: "Target", email: targetEmail, password });
     const database = app.get(DatabaseService);
     await seedGlobalAdministrator(database, administrator.user.id, { NODE_ENV: "development" });
-    await app.get(LogSettingsService).setEnabled(target.user.id, target.teams[0]!.id, true);
     const adminSession = await signIn(app, administratorEmail, password);
     const adminAuthorization = `Bearer ${adminSession.accessToken}`;
     const targetToken = await request(app.getHttpServer())
-      .post("/api/auth/api-tokens")
+      .post("/api/v1/access-tokens")
       .set("authorization", `Bearer ${target.accessToken}`)
       .send({
         name: "Target automation",
-        access: "read",
-        teams: [{ teamId: target.teams[0]!.id, role: "viewer" }],
-        expiresInDays: 30,
+        scopes: ["mcp:read"],
+        expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
       })
       .expect(201);
     const tokenAuthorization = `Bearer ${targetToken.body.token}`;
     await request(app.getHttpServer())
-      .get(`/api/teams/${target.teams[0]!.id}/logs/searches`)
+      .get("/api/v1/teams")
       .set("authorization", tokenAuthorization)
       .expect(200);
 
@@ -344,10 +341,9 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
       .send({ refreshToken: target.refreshToken })
       .expect(401);
     await request(app.getHttpServer())
-      .get(`/api/teams/${target.teams[0]!.id}/logs/searches`)
+      .get("/api/v1/teams")
       .set("authorization", tokenAuthorization)
-      .expect(403)
-      .expect(({ body }) => expect(body.message).toContain("two-factor authentication"));
+      .expect(401);
     const audit = await database.get<{ count: number }>(
       `SELECT COUNT(*) AS count FROM audit_events
        WHERE action = 'global_admin.user_two_factor_reset' AND subject_id = ?`,
@@ -358,9 +354,5 @@ describe.skipIf(!databaseConfigured)("Two-factor authentication", () => {
     const challenge = await login(targetEmail);
     expect(challenge.purpose).toBe("enrollment");
     await enrollAuthenticator(app, challenge, targetEmail);
-    await request(app.getHttpServer())
-      .get(`/api/teams/${target.teams[0]!.id}/logs/searches`)
-      .set("authorization", tokenAuthorization)
-      .expect(200);
   });
 });

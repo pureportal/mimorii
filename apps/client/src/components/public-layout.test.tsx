@@ -35,7 +35,7 @@ describe("PublicLayout", () => {
     expect(primaryNavigation).toBeInTheDocument();
     expect(within(primaryNavigation).getByRole("link", { name: "MCP" })).toHaveAttribute(
       "href",
-      "/mcp"
+      "/mcp-integration"
     );
     expect(within(footer).getByRole("navigation", { name: "Footer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Public content" })).toBeInTheDocument();

@@ -70,9 +70,24 @@ const TrafficSitePage = lazy(() =>
 const ObjectivesPage = lazy(() =>
   import("./pages/objectives-page").then((module) => ({ default: module.ObjectivesPage }))
 );
-const OAuthAuthorizePage = lazy(() =>
-  import("./pages/oauth-authorize-page").then((module) => ({
-    default: module.OAuthAuthorizePage,
+const OAuthConsentPage = lazy(() =>
+  import("./pages/oauth-consent-page").then((module) => ({
+    default: module.OAuthConsentPage,
+  }))
+);
+const ConnectAgentCard = lazy(() =>
+  import("./components/connect-agent-card").then((module) => ({
+    default: module.ConnectAgentCard,
+  }))
+);
+const ConnectedAppsCard = lazy(() =>
+  import("./components/connected-apps-card").then((module) => ({
+    default: module.ConnectedAppsCard,
+  }))
+);
+const AccessTokensCard = lazy(() =>
+  import("./components/access-tokens-card").then((module) => ({
+    default: module.AccessTokensCard,
   }))
 );
 const NotificationsPage = lazy(() =>
@@ -130,7 +145,7 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
   return (
     <Suspense fallback={<LoadingState />}>
       <Routes>
-        <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
+        <Route path="/oauth/consent" element={<OAuthConsentPage />} />
         <Route path="/status/:id/:slug" element={<PublicStatusPageView />} />
         <Route element={androidClient ? <AndroidClientLayout /> : <PublicLayout />}>
           <Route
@@ -141,12 +156,17 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
           <Route path="/register" element={<AuthPage mode="register" compact={androidClient} />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/mcp" element={<McpPage />} />
+          <Route path="/mcp-integration" element={<McpPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/imprint" element={<ImprintPage />} />
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/dashboard/:id/:slug" element={<DashboardViewPage />} />
+        </Route>
+        <Route element={<ProtectedLayout />}>
+          <Route path="/settings/connect-agent" element={<ConnectAgentCard />} />
+          <Route path="/settings/connected-apps" element={<ConnectedAppsCard />} />
+          <Route path="/settings/access-tokens" element={<AccessTokensCard />} />
         </Route>
         <Route path="/app" element={<ProtectedLayout />}>
           <Route index element={<OverviewPage />} />

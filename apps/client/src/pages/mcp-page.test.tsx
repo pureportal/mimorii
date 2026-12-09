@@ -5,7 +5,7 @@ import { McpPage } from "./mcp-page";
 const { serverUrl } = vi.hoisted(() => ({ serverUrl: { current: "https://mimorii.example/api" } }));
 
 vi.mock("../lib/api", () => ({
-  getServerUrl: () => serverUrl.current,
+  mcpServerUrl: () => new URL("/mcp", serverUrl.current).href,
 }));
 
 describe("MCP documentation", () => {
@@ -15,7 +15,7 @@ describe("MCP documentation", () => {
     render(<McpPage />);
 
     expect(screen.getByRole("heading", { name: "MCP integration" })).toBeVisible();
-    expect(screen.getByText("https://mimorii.example/api/mcp")).toBeVisible();
+    expect(screen.getByText("https://mimorii.example/mcp")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Approve access" })).toBeVisible();
     expect(
       screen.getByText("Every request uses your current Mimorii team permissions.")

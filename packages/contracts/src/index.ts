@@ -11,9 +11,6 @@ export * from "./webhooks.js";
 export const teamRoles = ["owner", "admin", "member", "viewer"] as const;
 export type TeamRole = (typeof teamRoles)[number];
 
-export const apiTokenAccessLevels = ["read", "write"] as const;
-export type ApiTokenAccess = (typeof apiTokenAccessLevels)[number];
-
 export const termsVersion = "2026-08-13";
 
 export const appRoutes = {
@@ -886,50 +883,6 @@ export interface AgentHeartbeatResponse {
 
 export const heartbeatEventTypes = ["started", "succeeded", "failed", "missed"] as const;
 export type HeartbeatEventType = (typeof heartbeatEventTypes)[number];
-
-export interface ApiTokenTeamSummary {
-  id: string;
-  name: string;
-  role: TeamRole;
-}
-
-export interface ApiTokenSummary {
-  id: string;
-  name: string;
-  prefix: string;
-  access: ApiTokenAccess;
-  teams: ApiTokenTeamSummary[];
-  expiresAt: string | null;
-  lastUsedAt: string | null;
-  createdAt: string;
-}
-
-export interface CreatedApiToken {
-  apiToken: ApiTokenSummary;
-  token: string;
-}
-
-export interface OAuthAuthorizationRequestSummary {
-  clientName: string;
-  clientHost: string | null;
-  redirectHost: string;
-  redirectIsLoopback: boolean;
-  refreshAccess: boolean;
-  scopes: Array<"mcp:read" | "mcp:write">;
-}
-
-export interface OAuthConnectionSummary {
-  id: string;
-  clientName: string;
-  clientHost: string | null;
-  scopes: Array<"mcp:read" | "mcp:write">;
-  connectedAt: string;
-  lastUsedAt: string | null;
-}
-
-export interface OAuthAuthorizationDecisionResult {
-  redirectUri: string;
-}
 
 export interface OverviewAnalytics {
   resources: number;
