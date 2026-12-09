@@ -145,11 +145,3 @@ export const logAlertPendingSeconds = [0, 60, 120, 300, 600, 900, 1_800, 3_600] 
 export const logAlertStates = ["normal", "pending", "firing", "paused"] as const;
 
 export const logSavedSearchLimits = { name: 80, perTeam: 100 } as const;
-
-export interface LogSavedSearch {
-  id: string;
-  name: string;
-  query: string;
-  createdByName: string | null;
-  createdAt: string;
-}

@@ -8,6 +8,7 @@ import {
   logLevels,
   logQueryLimits,
   logRetentionDayOptions,
+  logSavedSearchLimits,
 } from "@mimorii/contracts";
 import { cursorQuery, entity, id, operation, page, timestamp, title } from "@pureportal/api";
 import * as z from "zod";
@@ -104,6 +105,16 @@ export const logAlert = entity({
   openIncidentId: id.nullable(),
 });
 
+export const savedLogSearch = entity({
+  teamId,
+  query: z.string(),
+  createdByName: name.nullable(),
+});
+
+const savedLogSearchId = id.describe(
+  "Saved log search ID. Find saved log searches with list_saved_log_searches."
+);
+
 export const logAlertPreview = z.object({
   matchCount: z.number().int().min(0),
   conditionMet: z.boolean(),
@@ -132,6 +143,7 @@ const logAlertSettings = {
 export type LogSource = z.infer<typeof logSource>;
 export type LogSettings = z.infer<typeof logSettings>;
 export type LogSourceChanges = { title?: string; labels?: Record<string, string> };
+export type SavedLogSearch = z.infer<typeof savedLogSearch>;
 export type LogAlert = z.infer<typeof logAlert>;
 export type LogAlertPreview = z.infer<typeof logAlertPreview>;
 export type LogAlertCondition = {
@@ -260,6 +272,55 @@ export const logsContract = {
   })
     .input(z.object({ logSourceId }))
     .output(logSourceWithToken),
+  savedSearches: operation({
+    method: "GET",
+    path: "/saved-log-searches",
+    operationId: "list_saved_log_searches",
+    summary: "List saved log searches",
+    description: "Lists the log queries a team saved, sorted by title.",
+    tag: TAG,
+    area: AREA,
+    synonyms: ["saved queries", "log bookmarks"],
+  })
+    .input(z.object({ ...teamQuery, ...cursorQuery }))
+    .output(page(savedLogSearch)),
+  createSavedSearch: operation({
+    method: "POST",
+    path: "/saved-log-searches",
+    operationId: "create_saved_log_search",
+    summary: "Save a log search",
+    description: `Saves a log query for the whole team under a unique title. A team has at most ${logSavedSearchLimits.perTeam} saved searches.`,
+    tag: TAG,
+    area: AREA,
+    successStatus: 201,
+  })
+    .input(
+      z.object({
+        teamId,
+        title: title.max(logSavedSearchLimits.name),
+        query: z
+          .string()
+          .max(logQueryLimits.queryLength)
+          .describe(
+            'Log query, for example {service="api"} |= "timeout". Empty matches every entry.'
+          ),
+      })
+    )
+    .output(savedLogSearch),
+  removeSavedSearch: operation({
+    method: "DELETE",
+    path: "/saved-log-searches/{savedLogSearchId}",
+    operationId: "delete_saved_log_search",
+    summary: "Delete a saved log search",
+    description: "Deletes a saved log search for everyone in the team.",
+    tag: TAG,
+    area: AREA,
+    successStatus: 204,
+    confirm: true,
+    destructive: true,
+  })
+    .input(z.object({ savedLogSearchId }))
+    .output(z.void()),
   alerts: operation({
     method: "GET",
     path: "/log-alerts",

@@ -37,6 +37,23 @@ export function useLogSettings(teamId: string, { enabled = true }: { enabled?: b
   });
 }
 
+export const savedLogSearchesKey = ["get", "/saved-log-searches"] as const;
+
+export function useSavedLogSearches(teamId: string) {
+  return useQuery({
+    queryKey: [...savedLogSearchesKey, teamId],
+    queryFn: () =>
+      collectPages(
+        async (cursor) =>
+          (
+            await mimoriiApi().client.GET("/saved-log-searches", {
+              params: { query: { teamId, limit: 100, cursor } },
+            })
+          ).data
+      ),
+  });
+}
+
 export const logAlertsKey = ["get", "/log-alerts"] as const;
 
 export function useLogAlerts(teamId: string, { refetchInterval }: { refetchInterval: number }) {

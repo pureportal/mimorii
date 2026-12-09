@@ -13,6 +13,7 @@ import { logsContract } from "../contract/logs.js";
 import { httpErrors } from "../pureportal/http-errors.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { LogAlertsService } from "./log-alerts.service.js";
+import { LogSavedSearchesService } from "./log-saved-searches.service.js";
 import { LogSettingsService } from "./log-settings.service.js";
 import { LogSourcesService } from "./log-sources.service.js";
 
@@ -24,6 +25,7 @@ export class LogsRouter {
     private readonly settings: LogSettingsService,
     private readonly sources: LogSourcesService,
     private readonly alerts: LogAlertsService,
+    private readonly savedSearches: LogSavedSearchesService,
     private readonly access: TeamAccessService
   ) {}
 
@@ -89,6 +91,30 @@ export class LogsRouter {
             input.logSourceId
           )
         ),
+        savedSearches: api.savedSearches.handler(async ({ input, context }) => {
+          const searches = await this.savedSearches.list(actorOf(context).userId, input.teamId, {
+            limit: input.limit + 1,
+            after: decodeCursor(input.cursor, titleCursor),
+          });
+          return pageOf(searches, input.limit, (last) => ({ title: last.title, id: last.id }));
+        }),
+        createSavedSearch: api.createSavedSearch.handler(async ({ input, context }) => {
+          const created = await this.savedSearches.create(actorOf(context).userId, input.teamId, {
+            title: input.title,
+            query: input.query,
+          });
+          setLocation(context, `/api/v1/saved-log-searches/${created.id}`);
+          return created;
+        }),
+        removeSavedSearch: api.removeSavedSearch.handler(async ({ input, context }) => {
+          const userId = actorOf(context).userId;
+          const teamId = await this.access.teamOf(
+            "saved_log_search",
+            input.savedLogSearchId,
+            userId
+          );
+          return this.savedSearches.remove(userId, teamId, input.savedLogSearchId);
+        }),
         alerts: api.alerts.handler(async ({ input, context }) => {
           const alerts = await this.alerts.list(actorOf(context).userId, input.teamId, {
             limit: input.limit + 1,

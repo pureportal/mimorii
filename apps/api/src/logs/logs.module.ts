@@ -9,7 +9,6 @@ import { IncidentLogsService } from "./incident-logs.service.js";
 import { LogIngestionService } from "./log-ingestion.service.js";
 import { LogInsightsService } from "./log-insights.service.js";
 import { LogRetentionService } from "./log-retention.service.js";
-import { LogSavedSearchesController } from "./log-saved-searches.controller.js";
 import { LogSavedSearchesService } from "./log-saved-searches.service.js";
 import { LogSearchDatabase } from "./log-search-database.js";
 import { LogSearchService } from "./log-search.service.js";
@@ -22,7 +21,7 @@ import { LogsQueryService } from "./logs-query.service.js";
 
 @Module({
   imports: [AuthModule, TeamsModule, IncidentsModule],
-  controllers: [LogSavedSearchesController, LogIngestionController],
+  controllers: [LogIngestionController],
   providers: [
     LogsAccessService,
     LogSearchDatabase,

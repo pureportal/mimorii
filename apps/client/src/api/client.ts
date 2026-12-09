@@ -48,6 +48,8 @@ export type LogSource =
   operations["update_log_source"]["responses"][200]["content"]["application/json"];
 export type LogSourceWithToken =
   operations["create_log_source"]["responses"][201]["content"]["application/json"];
+export type SavedLogSearch =
+  operations["create_saved_log_search"]["responses"][201]["content"]["application/json"];
 export type LogAlert =
   operations["update_log_alert"]["responses"][200]["content"]["application/json"];
 export type LogAlertComparison = LogAlert["comparison"];

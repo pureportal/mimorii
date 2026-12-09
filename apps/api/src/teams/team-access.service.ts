@@ -15,6 +15,7 @@ const OWNED_TABLES = {
   resource_alert: "resource_alert_rules",
   log_source: "log_sources",
   log_alert: "log_alert_rules",
+  saved_log_search: "log_saved_searches",
   notification_channel: "notification_channels",
   notification_policy: "notification_policies",
   notification_delivery: "notification_deliveries",

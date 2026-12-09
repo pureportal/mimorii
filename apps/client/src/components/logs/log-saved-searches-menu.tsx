@@ -1,10 +1,11 @@
-import { logSavedSearchLimits, type LogSavedSearch } from "@mimorii/contracts";
+import { logSavedSearchLimits } from "@mimorii/contracts";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, BookmarkPlus, LoaderCircle, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { api, jsonBody } from "../../lib/api";
+import { mimoriiApi, type SavedLogSearch } from "../../api/client";
+import { savedLogSearchesKey, useSavedLogSearches } from "../../api/logs";
 import { Button } from "../ui/button";
 import { ConfirmationDialog } from "../ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
@@ -26,22 +27,21 @@ export function LogSavedSearchesMenu({
   onSelect: (query: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const queryKey = ["logs", teamId, "saved-searches"];
-  const searches = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => api<LogSavedSearch[]>(`/teams/${teamId}/logs/searches`, { signal }),
-  });
+  const queryKey = [...savedLogSearchesKey, teamId];
+  const searches = useSavedLogSearches(teamId);
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<LogSavedSearch | null>(null);
+  const [removing, setRemoving] = useState<SavedLogSearch | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState(false);
   const saved = searches.data ?? [];
   const current = saved.find((search) => search.query === query.trim());
   const full = saved.length >= logSavedSearchLimits.perTeam;
 
-  async function remove(search: LogSavedSearch) {
+  async function remove(search: SavedLogSearch) {
     setPendingRemoval(true);
     try {
-      await api<void>(`/teams/${teamId}/logs/searches/${search.id}`, { method: "DELETE" });
+      await mimoriiApi().client.DELETE("/saved-log-searches/{savedLogSearchId}", {
+        params: { path: { savedLogSearchId: search.id } },
+      });
       await queryClient.invalidateQueries({ queryKey });
       toast.success("Saved search deleted");
     } catch (cause) {
@@ -80,7 +80,7 @@ export function LogSavedSearchesMenu({
                   className={`${itemClass} min-w-0 flex-1 px-2.5 py-2`}
                 >
                   <span className="block truncate text-sm font-semibold text-ink">
-                    {search.name}
+                    {search.title}
                   </span>
                   <span className="mt-0.5 block truncate font-mono text-xs text-muted">
                     {search.query || "{}"}
@@ -88,7 +88,7 @@ export function LogSavedSearchesMenu({
                 </DropdownMenu.Item>
                 {canManage ? (
                   <DropdownMenu.Item
-                    aria-label={`Delete ${search.name}`}
+                    aria-label={`Delete ${search.title}`}
                     onSelect={() => setRemoving(search)}
                     className={`${itemClass} grid w-9 shrink-0 place-items-center text-muted data-[highlighted]:text-danger`}
                   >
@@ -128,7 +128,7 @@ export function LogSavedSearchesMenu({
         onOpenChange={(open) => {
           if (!open) setRemoving(null);
         }}
-        title={`Delete ${removing?.name ?? "saved search"}?`}
+        title={`Delete ${removing?.title ?? "saved search"}?`}
         description="It is removed for everyone in the team."
         confirmLabel="Delete"
         pending={pendingRemoval}
@@ -151,7 +151,7 @@ function SaveSearchDialog({
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -160,9 +160,8 @@ function SaveSearchDialog({
     setPending(true);
     setError("");
     try {
-      await api<LogSavedSearch>(`/teams/${teamId}/logs/searches`, {
-        method: "POST",
-        ...jsonBody({ name: name.trim(), query }),
+      await mimoriiApi().client.POST("/saved-log-searches", {
+        body: { teamId, title: title.trim(), query },
       });
       onSaved();
       toast.success("Search saved");
@@ -185,13 +184,13 @@ function SaveSearchDialog({
         <DialogHeader title="Save search" />
         <form onSubmit={(event) => void submit(event)} className="grid gap-4">
           <Field>
-            <FieldLabel htmlFor="saved-search-name">Name</FieldLabel>
+            <FieldLabel htmlFor="saved-search-title">Title</FieldLabel>
             <Input
-              id="saved-search-name"
-              value={name}
+              id="saved-search-title"
+              value={title}
               autoFocus
               maxLength={logSavedSearchLimits.name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => setTitle(event.target.value)}
             />
             <FieldError>{error}</FieldError>
           </Field>
@@ -202,7 +201,7 @@ function SaveSearchDialog({
             <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={pending || !name.trim()}>
+            <Button type="submit" variant="coral" disabled={pending || !title.trim()}>
               {pending ? <LoaderCircle className="animate-spin" /> : null}
               Save
             </Button>

@@ -731,32 +731,35 @@ describe.skipIf(!databaseConfigured)("Mimorii logs", () => {
     );
     expect(rollups?.total).toBe(45);
 
-    const searches = `/api/teams/${teamId}/logs/searches`;
+    const searches = "/api/v1/saved-log-searches";
     const saved = await request(server)
       .post(searches)
       .set("authorization", authorization)
-      .send({ name: "Percent", query: '|= "100%"' })
+      .send({ teamId, title: "Percent", query: '|= "100%"' })
       .expect(201);
+    expect(saved.headers.location).toBe(`${searches}/${saved.body.id}`);
     expect(saved.body).toMatchObject({
-      name: "Percent",
+      teamId,
+      title: "Percent",
       query: '|= "100%"',
       createdByName: "Search owner",
     });
     await request(server)
       .post(searches)
       .set("authorization", authorization)
-      .send({ name: "percent", query: "{}" })
+      .send({ teamId, title: "percent", query: "{}" })
       .expect(409);
     await request(server)
       .post(searches)
       .set("authorization", authorization)
-      .send({ name: "Broken", query: '|~ "(unclosed"' })
-      .expect(400);
+      .send({ teamId, title: "Broken", query: '|~ "(unclosed"' })
+      .expect(422);
     const listed = await request(server)
       .get(searches)
+      .query({ teamId })
       .set("authorization", authorization)
       .expect(200);
-    expect(listed.body.map((search: { name: string }) => search.name)).toEqual(["Percent"]);
+    expect(listed.body.items.map((search: { title: string }) => search.title)).toEqual(["Percent"]);
     await request(server)
       .delete(`${searches}/${saved.body.id}`)
       .set("authorization", authorization)

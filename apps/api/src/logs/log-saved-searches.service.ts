@@ -1,4 +1,4 @@
-import { logSavedSearchLimits, type LogSavedSearch } from "@mimorii/contracts";
+import { logSavedSearchLimits } from "@mimorii/contracts";
 import {
   BadRequestException,
   ConflictException,
@@ -6,6 +6,8 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { entityLinks, isoTimestamp } from "../common/entity-links.js";
+import type { SavedLogSearch } from "../contract/logs.js";
 import { DatabaseService } from "../database/database.service.js";
 import { parseLogQueryInput } from "./log-query-sql.js";
 import { LogSearchService } from "./log-search.service.js";
@@ -13,6 +15,7 @@ import { LogsAccessService } from "./logs-access.service.js";
 
 interface SavedSearchRow {
   id: string;
+  team_id: string;
   name: string;
   query: string;
   created_by_name: string | null;
@@ -20,8 +23,8 @@ interface SavedSearchRow {
 }
 
 const uniqueViolationCode = "23505";
-const nameTakenMessage = "A saved search with this name exists";
-const savedSearchSelect = `SELECT ss.id, ss.name, ss.query, u.name AS created_by_name, ss.created_at
+const titleTakenMessage = "A saved search with this title exists";
+const savedSearchSelect = `SELECT ss.id, ss.team_id, ss.name, ss.query, u.name AS created_by_name, ss.created_at
   FROM log_saved_searches ss LEFT JOIN users u ON u.id = ss.created_by`;
 
 @Injectable()
@@ -32,11 +35,19 @@ export class LogSavedSearchesService {
     private readonly search: LogSearchService
   ) {}
 
-  async list(userId: string, teamId: string): Promise<LogSavedSearch[]> {
+  async list(
+    userId: string,
+    teamId: string,
+    { limit, after }: { limit: number; after?: { title: string; id: string } | null }
+  ): Promise<SavedLogSearch[]> {
     await this.access.require(userId, teamId, "viewer");
     const rows = await this.database.all<SavedSearchRow>(
-      `${savedSearchSelect} WHERE ss.team_id = ? ORDER BY LOWER(ss.name)`,
-      teamId
+      `${savedSearchSelect} WHERE ss.team_id = ?
+       ${after ? "AND (LOWER(ss.name), ss.id) > (LOWER(?), ?)" : ""}
+       ORDER BY LOWER(ss.name), ss.id LIMIT ?`,
+      teamId,
+      ...(after ? [after.title, after.id] : []),
+      limit
     );
     return rows.map(mapSavedSearch);
   }
@@ -44,15 +55,15 @@ export class LogSavedSearchesService {
   async create(
     userId: string,
     teamId: string,
-    input: { name: string; query: string }
-  ): Promise<LogSavedSearch> {
+    input: { title: string; query: string }
+  ): Promise<SavedLogSearch> {
     await this.access.require(userId, teamId, "member");
-    const name = input.name.trim();
-    if (!name) throw new BadRequestException("Enter a name");
+    const title = input.title.trim();
+    if (!title) throw new BadRequestException("Enter a title");
     const query = input.query.trim();
     await this.search.validate(parseLogQueryInput(query));
     const id = randomUUID();
-    await this.insert(teamId, userId, id, name, query);
+    await this.insert(teamId, userId, id, title, query);
     const row = await this.database.get<SavedSearchRow>(`${savedSearchSelect} WHERE ss.id = ?`, id);
     return mapSavedSearch(row!);
   }
@@ -71,7 +82,7 @@ export class LogSavedSearchesService {
     teamId: string,
     userId: string,
     id: string,
-    name: string,
+    title: string,
     query: string
   ): Promise<void> {
     try {
@@ -79,10 +90,10 @@ export class LogSavedSearchesService {
         const existing = await this.database.get<{ count: number; taken: boolean }>(
           `SELECT COUNT(*) AS count, COALESCE(BOOL_OR(LOWER(name) = LOWER(?)), FALSE) AS taken
          FROM log_saved_searches WHERE team_id = ?`,
-          name,
+          title,
           teamId
         );
-        if (existing?.taken) throw new ConflictException(nameTakenMessage);
+        if (existing?.taken) throw new ConflictException(titleTakenMessage);
         if ((existing?.count ?? 0) >= logSavedSearchLimits.perTeam) {
           throw new BadRequestException(
             `Teams can save up to ${logSavedSearchLimits.perTeam} searches`
@@ -93,7 +104,7 @@ export class LogSavedSearchesService {
          VALUES (?, ?, ?, ?, ?, ?)`,
           id,
           teamId,
-          name,
+          title,
           query,
           userId,
           new Date().toISOString()
@@ -101,19 +112,23 @@ export class LogSavedSearchesService {
       });
     } catch (error) {
       if ((error as { code?: unknown }).code === uniqueViolationCode) {
-        throw new ConflictException(nameTakenMessage);
+        throw new ConflictException(titleTakenMessage);
       }
       throw error;
     }
   }
 }
 
-function mapSavedSearch(row: SavedSearchRow): LogSavedSearch {
+function mapSavedSearch(row: SavedSearchRow): SavedLogSearch {
+  const createdAt = isoTimestamp(row.created_at);
   return {
     id: row.id,
-    name: row.name,
+    ...entityLinks("saved_log_search", row.id),
+    title: row.name,
+    createdAt,
+    updatedAt: createdAt,
+    teamId: row.team_id,
     query: row.query,
     createdByName: row.created_by_name,
-    createdAt: new Date(row.created_at).toISOString(),
   };
 }
