@@ -23,3 +23,7 @@ apps/client/src-tauri/gen/
 /THIRD_PARTY_NOTICES.md
 
 pureportal-licence.json
+
+apps/client/parity-results/
+apps/client/test-results/
+apps/client/playwright-report/

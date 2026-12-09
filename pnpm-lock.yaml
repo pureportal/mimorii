@@ -287,9 +287,15 @@ importers:
         specifier: ^3.4.0
         version: 3.6.0
     devDependencies:
+      '@playwright/test':
+        specifier: 1.65.2
+        version: 1.65.2
       '@pureportal/api-style':
         specifier: 0.4.2
         version: 0.4.2(typescript@5.9.3)
+      '@pureportal/parity':
+        specifier: 0.4.2
+        version: 0.4.2(@playwright/test@1.65.2)
       '@tailwindcss/vite':
         specifier: ^4.1.18
         version: 4.3.3(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
@@ -1459,6 +1465,11 @@ packages:
     resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
     engines: {node: '>=14'}
 
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   '@protobufjs/aspromise@1.1.2':
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
 
@@ -1527,6 +1538,9 @@ packages:
     hasBin: true
     peerDependencies:
       vitest: ^5.1.2
+    peerDependenciesMeta:
+      vitest:
+        optional: true
 
   '@pureportal/evals@0.4.2':
     resolution: {integrity: sha512-vjgZrxfuR0Q8It43Mnor/swqcvwWMXEufbUaGPObVxYa8TflVhVRKZ+1sjC3Nbl8q0Sg33yIp4cF4z2LxpW78w==, tarball: https://npm.pkg.github.com/download/@pureportal/evals/0.4.2/0bc24cc9f13861dd2ce48dd494e3ed51152b3ebe}
@@ -1547,6 +1561,12 @@ packages:
     resolution: {integrity: sha512-x16zmZAUdEfZ+87bF1lVDm7tTUzaJCtfgIX2OUInK5XZrgwtXNG/RO/ZVXAHFGmXhT8DT02SK0bFgmqMXrCyHw==, tarball: https://npm.pkg.github.com/download/@pureportal/oauth/0.4.2/c081fb593c31f7317c164aa6a81e52204a9e239a}
     peerDependencies:
       pg: ^8.23.1
+
+  '@pureportal/parity@0.4.2':
+    resolution: {integrity: sha512-QT4mdrUbgeziw+g5qR9dd1lUb+4uvIR39NYHDNMUBYigfubl2mXbvBcUxRMtg8ubhFvCQw3sJcofTVEETWLGvw==, tarball: https://npm.pkg.github.com/download/@pureportal/parity/0.4.2/5479af2137e43fad15c3eb60d9e61261994142d0}
+    hasBin: true
+    peerDependencies:
+      '@playwright/test': ^1.65.0
 
   '@pureportal/server@0.4.2':
     resolution: {integrity: sha512-g3QZrg1S6gmxPQJgcjlElLlJaEoQou38n1kt96RxnO5Z+xAd54iZBmPJBOQNQ2n9OlNESgSdte5M179L5Hb/VA==, tarball: https://npm.pkg.github.com/download/@pureportal/server/0.4.2/964799733b9092310227073bd39bbe0f491afb4a}
@@ -4542,6 +4562,16 @@ packages:
     resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
     engines: {node: '>=16.20.0'}
 
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   pluralize@8.0.0:
     resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
     engines: {node: '>=4'}
@@ -6619,6 +6649,10 @@ snapshots:
   '@pkgjs/parseargs@0.11.0':
     optional: true
 
+  '@playwright/test@1.65.2':
+    dependencies:
+      playwright: 1.65.2
+
   '@protobufjs/aspromise@1.1.2':
     optional: true
 
@@ -6717,6 +6751,7 @@ snapshots:
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       '@pureportal/catalog': 0.4.2
+    optionalDependencies:
       vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -6750,6 +6785,11 @@ snapshots:
       '@pureportal/net': 0.4.2
       pg: 8.23.1
       zod: 4.6.7
+
+  '@pureportal/parity@0.4.2(@playwright/test@1.65.2)':
+    dependencies:
+      '@playwright/test': 1.65.2
+      '@pureportal/catalog': 0.4.2
 
   '@pureportal/server@0.4.2(@modelcontextprotocol/client@2.4.0)(@modelcontextprotocol/core@2.4.0)(@opentelemetry/api@1.9.1)(pg@8.23.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(ws@8.21.3)':
     dependencies:
@@ -9946,6 +9986,12 @@ snapshots:
   picomatch@4.0.5: {}
 
   pkce-challenge@5.0.2: {}
+
+  playwright-core@1.65.2: {}
+
+  playwright@1.65.2:
+    dependencies:
+      playwright-core: 1.65.2
 
   pluralize@8.0.0: {}
 

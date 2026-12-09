@@ -14,7 +14,7 @@
     "db:list": "pnpm --filter @mimorii/api db:list",
     "db:pending": "pnpm --filter @mimorii/api db:pending",
     "db:check": "pnpm --filter @mimorii/api db:check",
-    "check": "pnpm run release:validate && pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run api-style",
+    "check": "pnpm run release:validate && pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run api-style && pnpm --filter @mimorii/client parity:lint",
     "dev": "pnpm run seed && node scripts/dev.mjs",
     "dev:api": "pnpm --filter @mimorii/api dev",
     "dev:agent-desktop": "cargo run --manifest-path apps/agent-desktop/Cargo.toml -- run",
@@ -45,7 +45,8 @@
     "tauri:android:release": "pnpm run tauri:android:client:release && pnpm run tauri:android:agent:release",
     "licenses:check": "node ../pureportal-kit/licensing/licenses.mjs check",
     "licenses:notices": "node ../pureportal-kit/licensing/licenses.mjs notices --out THIRD_PARTY_NOTICES.md --cargo apps/agent-desktop/Cargo.toml --cargo apps/agent-desktop-ui/Cargo.toml --cargo apps/agent-mobile/Cargo.toml --cargo apps/client/src-tauri/Cargo.toml",
-    "api-style": "pnpm --filter @mimorii/contracts build && pnpm --filter @mimorii/api api-style && pnpm --filter @mimorii/client api:generate && git diff --exit-code -- apps/client/src/api/generated"
+    "api-style": "pnpm --filter @mimorii/contracts build && pnpm --filter @mimorii/api api-style && pnpm --filter @mimorii/client api:generate && git diff --exit-code -- apps/client/src/api/generated",
+    "parity:report": "pnpm --filter @mimorii/client exec pureportal-parity report ../../openapi/mimorii.openapi.json ../../openapi/mimorii.tools.json --out ../../docs/agent-parity.md --recordings parity-results && oxfmt docs/agent-parity.md"
   },
   "devDependencies": {
     "@types/node": "^24.10.2",

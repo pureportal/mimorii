@@ -7,8 +7,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p tsconfig.e2e.json --pretty false",
     "test": "vitest run",
+    "test:parity": "playwright test && pureportal-parity check ../../openapi/mimorii.openapi.json parity-results",
+    "parity:lint": "pureportal-parity lint src",
     "tauri": "tauri",
     "tauri:android:init": "tauri android init --ci --skip-targets-install",
     "api:generate": "pureportal-api-style client typescript ../../openapi/mimorii.openapi.json src/api/generated/schema.ts"
@@ -49,7 +51,9 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@pureportal/api-style": "0.4.2",
+    "@pureportal/parity": "0.4.2",
     "@tailwindcss/vite": "^4.1.18",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/cli": "^2.13.0",
