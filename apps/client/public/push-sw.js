@@ -17,8 +17,8 @@ self.addEventListener("push", (event) => {
           : DEFAULT_PATH;
       await self.registration.showNotification(title, {
         body,
-        icon: "/mimorii-app-icon.png",
-        badge: "/mimorii-app-icon.png",
+        icon: "/icon-512.png",
+        badge: "/icon-512.png",
         tag: typeof payload.tag === "string" ? payload.tag : undefined,
         data: { path },
       });

@@ -1,3 +1,4 @@
+import { serveOpenEntityLinks } from "./pureportal/open-entity.js";
 import "./env.js";
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -73,6 +74,7 @@ export async function createApplication(): Promise<INestApplication> {
   app.use("/api/traffic/collect", text({ type: () => true, limit: "64kb" }));
   app.use(json({ limit: "256kb" }));
   app.use(urlencoded({ extended: false, limit: "32kb" }));
+  serveOpenEntityLinks(app.getHttpAdapter().getInstance());
   configureClientApplication(app);
   return app;
 }

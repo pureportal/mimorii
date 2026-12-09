@@ -134,7 +134,7 @@ export function AgentApp() {
     <div className="safe-page safe-page-footer min-h-dvh bg-canvas text-ink" data-theme="light">
       <header className="border-b border-line bg-surface/94 px-5 py-4 backdrop-blur-xl">
         <div className="mx-auto flex max-w-lg items-center gap-3">
-          <img src="/mimorii-app-icon.png" alt="" className="size-10 object-contain" />
+          <img src="/icon-512.png" alt="" className="size-10 object-contain" />
           <h1 className="font-display text-xl font-extrabold tracking-tight">Mimorii Agent</h1>
         </div>
       </header>

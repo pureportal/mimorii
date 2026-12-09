@@ -11,7 +11,7 @@ export function Brand({ compact = false, className }: { compact?: boolean; class
         className
       )}
     >
-      <img src="/mimorii-app-icon.png" alt="" className="size-9 object-contain" />
+      <img src="/icon-512.png" alt="" className="size-9 object-contain" />
       {compact ? null : (
         <span className="font-display text-lg font-extrabold tracking-tight">mimorii</span>
       )}

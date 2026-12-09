@@ -26,8 +26,8 @@ describe("push service worker", () => {
 
     expect(worker.showNotification).toHaveBeenCalledWith("Server is down", {
       body: "Website has stopped responding",
-      icon: "/mimorii-app-icon.png",
-      badge: "/mimorii-app-icon.png",
+      icon: "/icon-512.png",
+      badge: "/icon-512.png",
       tag: "incident-1",
       data: { path: "/app/resources/resource-1" },
     });
