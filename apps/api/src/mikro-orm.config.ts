@@ -5,8 +5,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { types as postgresTypes } from "pg";
 
+const configDirectory = dirname(fileURLToPath(import.meta.url));
+const migrationsDirectory = resolve(configDirectory, "database/migrations");
+
 loadDotEnv({
-  path: resolve(dirname(fileURLToPath(import.meta.url)), "../../../.env"),
+  path: resolve(configDirectory, "../../../.env"),
   quiet: true,
 });
 
@@ -36,8 +39,8 @@ const databaseConfig = defineConfig({
   forceUtcTimezone: true,
   timezone: "Z",
   migrations: {
-    path: "dist/database/migrations",
-    pathTs: "src/database/migrations",
+    path: migrationsDirectory,
+    pathTs: migrationsDirectory,
     glob: "!(*.d).{js,ts}",
   },
 });
