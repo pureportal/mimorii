@@ -7001,6 +7001,536 @@
         }
       }
     },
+    "/billing-plans/current": {
+      "get": {
+        "operationId": "get_billing_plan",
+        "summary": "Get the billing plan",
+        "description": "Reads this installation's plan, its entitlements and limits, and the offers for a purchase channel.",
+        "tags": [
+          "Billing"
+        ],
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "web",
+                "google_play"
+              ],
+              "type": "string",
+              "default": "web"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "enum": [
+                        "free",
+                        "plus",
+                        "pro",
+                        "business"
+                      ],
+                      "type": "string"
+                    },
+                    "entitlements": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "validUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "offers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "offerId": {
+                            "type": "string"
+                          },
+                          "plan": {
+                            "enum": [
+                              "plus",
+                              "pro",
+                              "business"
+                            ],
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "subscription",
+                              "one_time"
+                            ],
+                            "type": "string"
+                          },
+                          "interval": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "month",
+                                  "year"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "price": {
+                            "type": "object",
+                            "properties": {
+                              "amountMinor": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "currency": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 3
+                              }
+                            },
+                            "required": [
+                              "amountMinor",
+                              "currency"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "offerId",
+                          "plan",
+                          "kind",
+                          "interval",
+                          "price"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "plan",
+                    "entitlements",
+                    "limits",
+                    "validUntil",
+                    "offers"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "account",
+          "mcp": "excluded",
+          "reason": "Plans and purchases are managed by people in the signed-in Mimorii app",
+          "scope": "mcp:read"
+        }
+      }
+    },
+    "/checkouts": {
+      "post": {
+        "operationId": "create_checkout",
+        "summary": "Start a checkout",
+        "description": "Starts a browser checkout for an offer. Global administrators only.",
+        "tags": [
+          "Billing"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "offerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "offerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "intentId": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "status": {
+                      "enum": [
+                        "open",
+                        "checkout",
+                        "completed",
+                        "expired",
+                        "refused",
+                        "refunded"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "intentId",
+                    "url",
+                    "status"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "account",
+          "mcp": "excluded",
+          "reason": "Plans and purchases are managed by people in the signed-in Mimorii app",
+          "scope": "mcp:write"
+        }
+      }
+    },
+    "/checkouts/{intentId}": {
+      "get": {
+        "operationId": "get_checkout",
+        "summary": "Get a checkout",
+        "description": "Reads the status of a checkout and refreshes the licence once it completed. Global administrators only.",
+        "tags": [
+          "Billing"
+        ],
+        "parameters": [
+          {
+            "name": "intentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "intentId": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "status": {
+                      "enum": [
+                        "open",
+                        "checkout",
+                        "completed",
+                        "expired",
+                        "refused",
+                        "refunded"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "intentId",
+                    "url",
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "account",
+          "mcp": "excluded",
+          "reason": "Plans and purchases are managed by people in the signed-in Mimorii app",
+          "scope": "mcp:read"
+        }
+      }
+    },
+    "/purchase-restorations": {
+      "post": {
+        "operationId": "restore_purchases",
+        "summary": "Restore purchases",
+        "description": "Returns a link that restores earlier purchases to this installation. Global administrators only.",
+        "tags": [
+          "Billing"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "account",
+          "mcp": "excluded",
+          "reason": "Plans and purchases are managed by people in the signed-in Mimorii app",
+          "scope": "mcp:write"
+        }
+      }
+    },
+    "/google-play-purchase-ids": {
+      "post": {
+        "operationId": "create_google_play_purchase_ids",
+        "summary": "Create Google Play purchase IDs",
+        "description": "Issues the obfuscated account and profile IDs that bind a Google Play purchase to this installation. Global administrators only.",
+        "tags": [
+          "Billing"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "offerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "obfuscatedAccountId": {
+                      "type": "string"
+                    },
+                    "obfuscatedProfileId": {
+                      "type": "string"
+                    },
+                    "binding": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "obfuscatedAccountId",
+                    "obfuscatedProfileId",
+                    "binding",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "account",
+          "mcp": "excluded",
+          "reason": "Plans and purchases are managed by people in the signed-in Mimorii app",
+          "scope": "mcp:write"
+        }
+      }
+    },
     "/checks": {
       "get": {
         "operationId": "search_checks",

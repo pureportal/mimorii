@@ -1,4 +1,3 @@
-import type { BillingOffer } from "@mimorii/contracts";
 import {
   useBillingLinks,
   useCheckout,
@@ -9,6 +8,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Sparkles } from "lucide-react";
 import { useMemo } from "react";
+import type { BillingOffer } from "../api/client";
 import { ErrorState, LoadingState } from "../components/page-state";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";

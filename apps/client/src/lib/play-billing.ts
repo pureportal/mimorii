@@ -1,6 +1,6 @@
-import type { BillingPurchaseIds } from "@mimorii/contracts";
 import type { StorePurchaseStatus } from "@pureportal/billing-react";
 import { invoke } from "@tauri-apps/api/core";
+import type { BillingPurchaseIds } from "../api/client";
 import { api, jsonBody } from "./api";
 
 interface PlayResult {
@@ -9,7 +9,7 @@ interface PlayResult {
 }
 
 function purchaseIds(offerId?: string): Promise<BillingPurchaseIds> {
-  return api<BillingPurchaseIds>("/billing/google-play/purchase-ids", {
+  return api<BillingPurchaseIds>("/v1/google-play-purchase-ids", {
     method: "POST",
     ...jsonBody(offerId === undefined ? {} : { offerId }),
   });

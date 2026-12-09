@@ -1,8 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { implement, os } from "@orpc/server";
+import { implement } from "@orpc/server";
 import {
   actorOf,
-  ApiError,
   decodeCursor,
   encodeCursor,
   guard,
@@ -13,7 +12,9 @@ import * as z from "zod";
 import { AuditEventsService } from "../audit/audit-events.service.js";
 import { PasswordResetService } from "../auth/password-reset.service.js";
 import { adminContract } from "../contract/admin.js";
+import { DatabaseService } from "../database/database.service.js";
 import { PlatformSettingsService } from "../platform-settings/platform-settings.service.js";
+import { globalAdminOnly } from "../pureportal/global-admin.js";
 import { httpErrors } from "../pureportal/http-errors.js";
 import { AdminTeamsService } from "./admin-teams.service.js";
 import { AdminUsersService } from "./admin-users.service.js";
@@ -43,21 +44,16 @@ export class AdminRouter {
     private readonly teams: AdminTeamsService,
     private readonly passwordResets: PasswordResetService,
     private readonly settings: PlatformSettingsService,
-    private readonly auditEvents: AuditEventsService
+    private readonly auditEvents: AuditEventsService,
+    private readonly database: DatabaseService
   ) {}
 
   create() {
-    const globalAdmin = os.$context<ApiContext>().middleware(async ({ context, next }) => {
-      if (!(await this.users.isGlobalAdmin(actorOf(context).userId))) {
-        throw new ApiError("forbidden", "Global administrator access required");
-      }
-      return next();
-    });
     const api = implement(adminContract)
       .$context<ApiContext>()
       .use(guard)
       .use(httpErrors)
-      .use(globalAdmin);
+      .use(globalAdminOnly(this.database));
     return implement(adminContract)
       .$context<ApiContext>()
       .router({

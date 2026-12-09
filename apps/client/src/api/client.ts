@@ -41,6 +41,13 @@ export type AvailabilityReport =
 export type AuditEvent =
   operations["list_audit_events"]["responses"][200]["content"]["application/json"]["items"][number];
 export type ExportDatasetId = operations["download_export"]["parameters"]["path"]["dataset"];
+export type BillingPlan =
+  operations["get_billing_plan"]["responses"][200]["content"]["application/json"];
+export type BillingOffer = BillingPlan["offers"][number];
+export type BillingCheckout =
+  operations["create_checkout"]["responses"][201]["content"]["application/json"];
+export type BillingPurchaseIds =
+  operations["create_google_play_purchase_ids"]["responses"][200]["content"]["application/json"];
 export type LogSettings =
   operations["get_log_settings"]["responses"][200]["content"]["application/json"];
 export type LogIngestionEndpoints = LogSettings["endpoints"];

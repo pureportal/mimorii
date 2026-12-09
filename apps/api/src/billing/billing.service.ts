@@ -19,15 +19,10 @@ import {
   type EntitlementSnapshot,
 } from "@pureportal/billing";
 import { offersFor, type Channel, type ChannelOffer } from "@pureportal/billing-catalog";
-import type {
-  BillingCheckout,
-  BillingEntitlement,
-  BillingLimit,
-  BillingPlan,
-  BillingPurchaseIds,
-} from "@mimorii/contracts";
+import type { BillingEntitlement, BillingLimit } from "@mimorii/contracts";
 import { appRoutes } from "@mimorii/contracts";
 import { publicBaseUrl } from "../common/public-url.js";
+import type { BillingCheckout, BillingPlan, BillingPurchaseIds } from "../contract/billing.js";
 
 export const BILLING_APP = "mimorii";
 export const LICENCE_CLIENT = Symbol("LICENCE_CLIENT");

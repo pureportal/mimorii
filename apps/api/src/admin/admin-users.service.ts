@@ -56,14 +56,6 @@ export class AdminUsersService {
     private readonly kit: KitService
   ) {}
 
-  async isGlobalAdmin(userId: string): Promise<boolean> {
-    const row = await this.database.get<{ is_global_admin: boolean }>(
-      "SELECT is_global_admin FROM users WHERE id = ? AND disabled_at IS NULL",
-      userId
-    );
-    return row?.is_global_admin === true;
-  }
-
   async list(options: {
     search: string | undefined;
     status: PlatformUserStatus;

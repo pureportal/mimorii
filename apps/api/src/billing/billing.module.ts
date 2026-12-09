@@ -1,9 +1,8 @@
 import { Global, Module } from "@nestjs/common";
 import { fileLicenceStorage, HubClient, LicenceClient } from "@pureportal/billing";
 import { join, resolve } from "node:path";
-import { AuthModule } from "../auth/auth.module.js";
 import { publicBaseUrl } from "../common/public-url.js";
-import { BillingController } from "./billing.controller.js";
+import { BillingRouter } from "./billing.router.js";
 import { BILLING_APP, BillingService, LICENCE_CLIENT } from "./billing.service.js";
 
 function createLicenceClient(): LicenceClient {
@@ -22,9 +21,11 @@ function createLicenceClient(): LicenceClient {
 
 @Global()
 @Module({
-  imports: [AuthModule],
-  controllers: [BillingController],
-  providers: [{ provide: LICENCE_CLIENT, useFactory: createLicenceClient }, BillingService],
-  exports: [BillingService],
+  providers: [
+    { provide: LICENCE_CLIENT, useFactory: createLicenceClient },
+    BillingService,
+    BillingRouter,
+  ],
+  exports: [BillingService, BillingRouter],
 })
 export class BillingModule {}

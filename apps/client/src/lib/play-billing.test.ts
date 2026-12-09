@@ -1,6 +1,6 @@
-import type { BillingPurchaseIds } from "@mimorii/contracts";
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BillingPurchaseIds } from "../api/client";
 import { api } from "./api";
 import { createBillingSource } from "./billing";
 
@@ -34,7 +34,7 @@ describe("Google Play billing source", () => {
       kind: "store",
       status: "completed",
     });
-    expect(apiMock).toHaveBeenCalledWith("/billing/google-play/purchase-ids", {
+    expect(apiMock).toHaveBeenCalledWith("/v1/google-play-purchase-ids", {
       method: "POST",
       body: JSON.stringify({ offerId: "mimorii.plus.monthly.v1" }),
     });
@@ -48,7 +48,7 @@ describe("Google Play billing source", () => {
     invokeMock.mockResolvedValue([]);
 
     await expect(createBillingSource().restore()).resolves.toEqual({ kind: "store" });
-    expect(apiMock).toHaveBeenCalledWith("/billing/google-play/purchase-ids", {
+    expect(apiMock).toHaveBeenCalledWith("/v1/google-play-purchase-ids", {
       method: "POST",
       body: "{}",
     });

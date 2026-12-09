@@ -1,12 +1,7 @@
-import type {
-  BillingCheckout,
-  BillingChannel,
-  BillingEntitlement,
-  BillingLimit,
-  BillingPlan,
-} from "@mimorii/contracts";
+import type { BillingChannel, BillingEntitlement, BillingLimit } from "@mimorii/contracts";
 import type { BillingSource } from "@pureportal/billing-react";
 import { useQuery } from "@tanstack/react-query";
+import type { BillingCheckout, BillingPlan } from "../api/client";
 import { api, jsonBody } from "./api";
 import { purchaseOnPlay, restoreOnPlay } from "./play-billing";
 import { applicationRuntime } from "./runtime";
@@ -17,7 +12,8 @@ export const billingChannel: BillingChannel =
 export const billingPlanKey = ["billing-plan"] as const;
 
 export function fetchBillingPlan(): Promise<BillingPlan> {
-  return api<BillingPlan>(`/billing/plan?channel=${billingChannel}`);
+  const channel = billingChannel === "google-play" ? "google_play" : "web";
+  return api<BillingPlan>(`/v1/billing-plans/current?channel=${channel}`);
 }
 
 export function createBillingSource(): BillingSource {
@@ -35,22 +31,24 @@ export function createBillingSource(): BillingSource {
       if (billingChannel === "google-play") {
         return { kind: "store", status: await purchaseOnPlay(offerId) };
       }
-      const checkout = await api<BillingCheckout>("/billing/checkout", {
+      const checkout = await api<BillingCheckout>("/v1/checkouts", {
         method: "POST",
         ...jsonBody({ offerId }),
       });
       return { kind: "browser", intentId: checkout.intentId, url: checkout.url };
     },
     async intentStatus(intentId) {
-      return (await api<BillingCheckout>(`/billing/checkout/${encodeURIComponent(intentId)}`))
-        .status;
+      return (await api<BillingCheckout>(`/v1/checkouts/${encodeURIComponent(intentId)}`)).status;
     },
     async restore() {
       if (billingChannel === "google-play") {
         await restoreOnPlay();
         return { kind: "store" };
       }
-      const { url } = await api<{ url: string }>("/billing/restore", { method: "POST" });
+      const { url } = await api<{ url: string }>("/v1/purchase-restorations", {
+        method: "POST",
+        ...jsonBody({}),
+      });
       return { kind: "browser", url };
     },
     open(url) {

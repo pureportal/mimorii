@@ -3047,6 +3047,27 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", `Bearer ${personalToken.token}`)
       .expect(403);
 
+    const billingPlan = await request(app.getHttpServer())
+      .get("/api/v1/billing-plans/current")
+      .query({ channel: "google_play" })
+      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .expect(200);
+    expect(billingPlan.body).toMatchObject({ plan: expect.any(String), offers: expect.any(Array) });
+    await request(app.getHttpServer())
+      .get("/api/v1/billing-plans/current")
+      .set("authorization", `Bearer ${ordinaryPersonalToken.token}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post("/api/v1/checkouts")
+      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .send({ offerId: "mimorii.plus.monthly.v1" })
+      .expect(403);
+    await request(app.getHttpServer())
+      .post("/api/v1/purchase-restorations")
+      .set("authorization", `Bearer ${ordinary.accessToken}`)
+      .send({})
+      .expect(403);
+
     await request(app.getHttpServer())
       .get("/api/v1/platform-statistics")
       .set("authorization", adminAuthorization)

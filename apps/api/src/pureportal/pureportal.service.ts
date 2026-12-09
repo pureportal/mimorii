@@ -16,6 +16,7 @@ import { SLUG } from "../contract/shared.js";
 import { applicationVersion } from "../version.js";
 import { AccountRouter } from "../auth/account.router.js";
 import { AdminRouter } from "../admin/admin.router.js";
+import { BillingRouter } from "../billing/billing.router.js";
 import { AgentsRouter } from "../agents/agents.router.js";
 import { AppsRouter } from "../app-integrations/apps.router.js";
 import { ChecksRouter } from "../checks/checks.router.js";
@@ -121,7 +122,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     private readonly traffic: TrafficRouter,
     private readonly apps: AppsRouter,
     private readonly account: AccountRouter,
-    private readonly admin: AdminRouter
+    private readonly admin: AdminRouter,
+    private readonly billing: BillingRouter
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -150,6 +152,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         apps: this.apps.create(),
         account: this.account.create(),
         admin: this.admin.create(),
+        billing: this.billing.create(),
         ...createConnectionsRouter({ authorizationServer, auditStore }),
       },
       origin,

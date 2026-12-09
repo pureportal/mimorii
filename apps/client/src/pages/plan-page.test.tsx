@@ -1,7 +1,7 @@
-import type { BillingCheckout, BillingPlan } from "@mimorii/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BillingCheckout, BillingPlan } from "../api/client";
 import { api } from "../lib/api";
 import { PlanPage } from "./plan-page";
 
@@ -76,7 +76,7 @@ describe("PlanPage", () => {
       status: "open",
     };
     apiMock.mockImplementation(async (path: string) =>
-      path === "/billing/checkout" ? checkout : planOf("free")
+      path === "/v1/checkouts" ? checkout : planOf("free")
     );
     renderPage(true);
 
@@ -87,7 +87,7 @@ describe("PlanPage", () => {
       expect(window.open).toHaveBeenCalledWith(checkout.url, "_blank", "noopener")
     );
     expect(apiMock).toHaveBeenCalledWith(
-      "/billing/checkout",
+      "/v1/checkouts",
       expect.objectContaining({ body: JSON.stringify({ offerId: "mimorii.plus.monthly.v1" }) })
     );
   });

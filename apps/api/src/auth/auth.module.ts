@@ -4,7 +4,6 @@ import { PlatformSettingsModule } from "../platform-settings/platform-settings.m
 import { KitModule } from "../pureportal/kit.module.js";
 import { AccountRouter } from "./account.router.js";
 import { AccountService } from "./account.service.js";
-import { AuthGuard } from "./auth.guard.js";
 import { AuthService } from "./auth.service.js";
 import { jwtSecret } from "./jwt-secret.js";
 import { PasswordResetService } from "./password-reset.service.js";
@@ -26,12 +25,11 @@ import { TwoFactorService } from "./two-factor.service.js";
     AccountRouter,
     AccountService,
     AuthService,
-    AuthGuard,
     SessionService,
     PasswordResetService,
     TwoFactorService,
     TwoFactorSettingsService,
   ],
-  exports: [AccountRouter, AuthService, AuthGuard, PasswordResetService, SessionService, JwtModule],
+  exports: [AccountRouter, AuthService, PasswordResetService, SessionService, JwtModule],
 })
 export class AuthModule {}

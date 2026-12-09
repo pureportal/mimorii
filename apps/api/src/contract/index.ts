@@ -5,6 +5,7 @@ import { accountContract } from "./account.js";
 import { adminContract } from "./admin.js";
 import { agentsContract } from "./agents.js";
 import { appsContract } from "./apps.js";
+import { billingContract } from "./billing.js";
 import { checksContract } from "./checks.js";
 import { dashboardsContract } from "./dashboards.js";
 import { heartbeatsContract } from "./heartbeats.js";
@@ -29,6 +30,7 @@ export const contract = {
   admin: adminContract,
   agents: agentsContract,
   apps: appsContract,
+  billing: billingContract,
   checks: checksContract,
   dashboards: dashboardsContract,
   heartbeats: heartbeatsContract,
