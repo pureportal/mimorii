@@ -14,6 +14,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json .npmrc .
 COPY apps/api/package.json apps/api/package.json
 COPY apps/client/package.json apps/client/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
+COPY packages/mcp-views/package.json packages/mcp-views/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
     pnpm install --frozen-lockfile
@@ -21,8 +22,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
 COPY apps/api apps/api
 COPY apps/client apps/client
 COPY packages/contracts packages/contracts
+COPY packages/mcp-views packages/mcp-views
 RUN --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
     pnpm --filter @mimorii/contracts build \
+    && pnpm --filter @mimorii/mcp-views build \
     && pnpm --filter @mimorii/api build \
     && pnpm --filter @mimorii/client build \
     && pnpm --filter @mimorii/api --prod deploy /prod/mimorii

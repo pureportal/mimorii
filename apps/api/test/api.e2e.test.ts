@@ -2641,7 +2641,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(200)
       .expect(({ body }) =>
         expect(body.result.tools.map((tool: { name: string }) => tool.name)).toEqual(
-          expect.arrayContaining(["search_operations", "run_read_operation", "show_team_health"])
+          expect.arrayContaining([
+            "search_operations",
+            "run_read_operation",
+            "show_status_overview",
+          ])
         )
       );
     await callMcp(

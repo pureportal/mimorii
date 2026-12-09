@@ -49,7 +49,13 @@ Clients complete `incident` from your open incidents and `team` from your teams.
 
 ## Views
 
-`show_team_health` shows the team health dashboard as an MCP Apps view (`ui://mimorii/team-health`). Clients without MCP Apps get the same data as text.
+| Tool                   | View                           | Mode       | Lets you                                       |
+| ---------------------- | ------------------------------ | ---------- | ---------------------------------------------- |
+| `show_status_overview` | `ui://mimorii/status-overview` | Fullscreen | Refresh the team's state and open an incident. |
+| `show_incident`        | `ui://mimorii/incident-card`   | Inline     | Acknowledge the incident or open it.           |
+| `show_logs`            | `ui://mimorii/log-explorer`    | Fullscreen | Change the query and load older entries.       |
+
+Views call tools through the host, so they never hold a token. Clients without MCP Apps get the same data as text.
 
 ## Resources and events
 

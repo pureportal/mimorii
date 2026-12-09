@@ -8,7 +8,7 @@ Mimorii exposes stateless Streamable HTTP at `POST /mcp`. It serves MCP `2026-07
 
 Authentication uses OAuth authorization code flow with PKCE S256. The server publishes protected-resource and authorization-server metadata, accepts public OAuth Client ID Metadata Documents (CIMD) and Dynamic Client Registration (DCR, public and confidential clients), issues rotating refresh tokens, and supports `mcp:read` plus `mcp:write` scope step-up. Clients without a browser flow use personal access tokens from Settings → Access tokens. HTTPS redirect URIs match exactly; native loopback redirects match with only the port ignored.
 
-Mimorii publishes task tools, catalog tools and the `show_team_health` MCP Apps view. Clients without MCP Apps support continue to receive text and structured tool results.
+Mimorii publishes task tools, catalog tools and three MCP Apps views: status overview, incident card and log explorer. Clients without MCP Apps support continue to receive text and structured tool results.
 
 ## Summary
 
@@ -34,7 +34,7 @@ Machdoch connects through Settings → Connect an agent → Open in Machdoch, wh
 
 ## OpenAI
 
-ChatGPT's plugin platform uses Streamable HTTP, supports OAuth protected-resource discovery and CIMD, and implements the open MCP Apps standard. Mimorii's team-health resource uses the current nested `_meta.ui.resourceUri` field and keeps the classic tool result as its fallback. A deployed test must still cover consent, token refresh, resource loading, a read call, and write-scope step-up.
+ChatGPT's plugin platform uses Streamable HTTP, supports OAuth protected-resource discovery and CIMD, and implements the open MCP Apps standard. Mimorii's views use the current nested `_meta.ui.resourceUri` field and keeps the classic tool result as its fallback. A deployed test must still cover consent, token refresh, resource loading, a read call, and write-scope step-up.
 
 ## Claude
 

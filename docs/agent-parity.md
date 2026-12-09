@@ -2,7 +2,7 @@
 
 | Layer                                    | Count |
 | ---------------------------------------- | ----- |
-| Task tools                               | 1     |
+| Task tools                               | 3     |
 | Operations listed as tools               | 18    |
 | Operations reachable through the catalog | 113   |
 | View operations                          | 0     |
@@ -11,7 +11,9 @@
 
 ## Task tools
 
-- `show_team_health`
+- `show_status_overview`
+- `show_incident`
+- `show_logs`
 
 ## Excluded
 

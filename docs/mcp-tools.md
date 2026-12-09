@@ -6,7 +6,9 @@ Generated from `openapi/mimorii.tools.json` by `pnpm run docs:mcp`. The list sho
 
 | Tool                          | Title                         | Access             | Description                                                                                                                                                                                                    |
 | ----------------------------- | ----------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `show_team_health`            | Show team health              | Read               | Shows a team's monitoring health as an interactive dashboard with monitor counts by status, uptime, breached objectives and the active incidents.                                                              |
+| `show_status_overview`        | Show status overview          | Read               | Shows a team's monitoring status as an interactive dashboard: monitor counts by state, uptime, latency, breached objectives, a status history and the active incidents.                                        |
+| `show_incident`               | Show incident                 | Read               | Shows one incident as a card with its status, impact, start and acknowledgement, where the user can acknowledge it.                                                                                            |
+| `show_logs`                   | Show logs                     | Read               | Shows a team's log entries in an interactive explorer where the user can change the query and page through older entries.                                                                                      |
 | `add_incident_note`           | Add an internal note          | Write              | Adds an internal note to an incident, for example what was checked or changed.                                                                                                                                 |
 | `add_incident_update`         | Publish an incident update    | Write              | Publishes a status update that subscribers and status pages show, and sets the incident's status.                                                                                                              |
 | `create_incident`             | Open an incident              | Write              | Opens an incident for one or more resources and notifies the team.                                                                                                                                             |
@@ -32,7 +34,9 @@ Generated from `openapi/mimorii.tools.json` by `pnpm run docs:mcp`. The list sho
 
 ## Views
 
-- `ui://mimorii/team-health`
+- `ui://mimorii/status-overview`
+- `ui://mimorii/incident-card`
+- `ui://mimorii/log-explorer`
 
 ## Events
 

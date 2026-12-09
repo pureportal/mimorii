@@ -40,12 +40,13 @@ import { TrafficRouter } from "../traffic/traffic.router.js";
 import { mimoriiEvents } from "../webhooks/events.js";
 import { KitService } from "./kit.service.js";
 import { mimoriiPrompts } from "./prompts.js";
-import { showTeamHealth, teamHealthView } from "./team-health.js";
+import { showIncident, showLogs, showStatusOverview } from "./view-tools.js";
+import { mimoriiViews } from "./views.js";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
 
 const INSTRUCTIONS =
-  "Mimorii monitors websites, servers and apps for a team: checks, heartbeats, incidents, maintenance windows, service objectives, logs and status pages. Most operations take a teamId; find it with list_teams. Start with get_team_overview or show_team_health for the current state of a team.";
+  "Mimorii monitors websites, servers and apps for a team: checks, heartbeats, incidents, maintenance windows, service objectives, logs and status pages. Most operations take a teamId; find it with list_teams. Start with get_team_overview or show_status_overview for the current state of a team.";
 
 const RESOURCES = [
   {
@@ -186,8 +187,8 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
       stateSecret: jwtSecret(),
       handles: createPgHandleStore(pool),
       audit: createAuditRecorder(auditStore, async () => {}),
-      tools: [showTeamHealth],
-      views: [teamHealthView],
+      tools: [showStatusOverview, showIncident, showLogs],
+      views: mimoriiViews,
       resources: RESOURCES,
       prompts: mimoriiPrompts(this.database),
       allowedHostnames: allowedHostnames(),
