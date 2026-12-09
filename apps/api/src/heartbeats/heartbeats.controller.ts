@@ -1,7 +1,11 @@
 import { Body, Controller, HttpCode, Param, Post } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { HeartbeatSignalDto, HeartbeatReportingDto } from "./heartbeats.dto.js";
+import { ZodBodyPipe } from "../common/zod-body.pipe.js";
+import {
+  heartbeatReportingSchema,
+  heartbeatSignalSchema,
+  type HeartbeatSignal,
+} from "./heartbeat-signal.schema.js";
 import { HeartbeatsService } from "./heartbeats.service.js";
 
 const heartbeatRateLimit = Math.min(
@@ -9,7 +13,8 @@ const heartbeatRateLimit = Math.min(
   100_000
 );
 
-@ApiTags("Heartbeat ingestion")
+const signalBody = new ZodBodyPipe(heartbeatSignalSchema);
+
 @Controller("heartbeats")
 export class HeartbeatIngestionController {
   constructor(private readonly heartbeats: HeartbeatsService) {}
@@ -17,28 +22,31 @@ export class HeartbeatIngestionController {
   @Post(":token/reporting")
   @HttpCode(202)
   @Throttle({ default: { limit: heartbeatRateLimit, ttl: 60_000 } })
-  reporting(@Param("token") token: string, @Body() input: HeartbeatReportingDto) {
+  reporting(
+    @Param("token") token: string,
+    @Body(new ZodBodyPipe(heartbeatReportingSchema)) input: { enabled: boolean }
+  ) {
     return this.heartbeats.setReporting(token, input.enabled);
   }
 
   @Post(":token")
   @HttpCode(202)
   @Throttle({ default: { limit: heartbeatRateLimit, ttl: 60_000 } })
-  succeeded(@Param("token") token: string, @Body() input: HeartbeatSignalDto) {
+  succeeded(@Param("token") token: string, @Body(signalBody) input: HeartbeatSignal) {
     return this.heartbeats.signal(token, "succeeded", input);
   }
 
   @Post(":token/start")
   @HttpCode(202)
   @Throttle({ default: { limit: heartbeatRateLimit, ttl: 60_000 } })
-  started(@Param("token") token: string, @Body() input: HeartbeatSignalDto) {
+  started(@Param("token") token: string, @Body(signalBody) input: HeartbeatSignal) {
     return this.heartbeats.signal(token, "started", input);
   }
 
   @Post(":token/fail")
   @HttpCode(202)
   @Throttle({ default: { limit: heartbeatRateLimit, ttl: 60_000 } })
-  failed(@Param("token") token: string, @Body() input: HeartbeatSignalDto) {
+  failed(@Param("token") token: string, @Body(signalBody) input: HeartbeatSignal) {
     return this.heartbeats.signal(token, "failed", input);
   }
 }

@@ -16,7 +16,7 @@ import type {
 import { DatabaseService } from "../database/database.service.js";
 import { IncidentsService } from "../incidents/incidents.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
-import type { HeartbeatSignalDto } from "./heartbeats.dto.js";
+import type { HeartbeatSignal } from "./heartbeat-signal.schema.js";
 import { publicBaseUrl } from "../common/public-url.js";
 
 interface HeartbeatRow {
@@ -335,7 +335,7 @@ export class HeartbeatsService {
     });
   }
 
-  async signal(token: string, type: SignalType, input: HeartbeatSignalDto = {}) {
+  async signal(token: string, type: SignalType, input: HeartbeatSignal = {}) {
     const row = await this.requireToken(token);
     const now = new Date();
     const occurredAt = now.toISOString();

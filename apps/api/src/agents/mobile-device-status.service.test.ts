@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { DatabaseService } from "../database/database.service.js";
 import type { AuthenticatedAgent } from "./agent-auth.js";
-import type { MobileDeviceStatusDto } from "./mobile-device-status.dto.js";
+import type { MobileDeviceStatusReport } from "./mobile-device-status.schema.js";
 import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
 import type { ResourceTelemetryService } from "../common/resource-telemetry.service.js";
 import type { ResourceAlertsService } from "../resource-alerts/resource-alerts.service.js";
@@ -17,7 +17,7 @@ const mobileAgent: AuthenticatedAgent = {
   collectionIntervalSeconds: 900,
 };
 
-function deviceStatus(overrides: Partial<MobileDeviceStatusDto> = {}): MobileDeviceStatusDto {
+function deviceStatus(overrides: Partial<MobileDeviceStatusReport> = {}): MobileDeviceStatusReport {
   return {
     agentId: mobileAgent.id,
     submissionId: "11111111-1111-4111-8111-111111111111",

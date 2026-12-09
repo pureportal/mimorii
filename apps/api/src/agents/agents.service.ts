@@ -35,7 +35,11 @@ import type { Agent, AgentChanges, AgentSettings, HostSnapshotItem } from "../co
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import type { AuthenticatedAgent } from "./agent-auth.js";
-import type { AgentHeartbeatDto, AgentTaskResultDto, HostSnapshotDto } from "./agents.dto.js";
+import type {
+  AgentHeartbeatReport,
+  AgentTaskResultReport,
+  HostSnapshotReport,
+} from "./agent-heartbeat.schema.js";
 import { ResultsService } from "../checks/results.service.js";
 import { TechnologiesService } from "../technologies/technologies.service.js";
 import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
@@ -503,7 +507,7 @@ export class AgentsService {
 
   async heartbeat(
     agent: AuthenticatedAgent,
-    input: AgentHeartbeatDto
+    input: AgentHeartbeatReport
   ): Promise<AgentHeartbeatResponse> {
     if (agent.kind !== "desktop") {
       throw new ForbiddenException("Agent does not support desktop heartbeats");
@@ -575,7 +579,7 @@ export class AgentsService {
     return { acceptedAt: receivedAt, acceptedSnapshots: snapshots.length, acceptedResults };
   }
 
-  private normalizeSnapshot(input: HostSnapshotDto, receivedAt: string): HostSnapshot {
+  private normalizeSnapshot(input: HostSnapshotReport, receivedAt: string): HostSnapshot {
     if (input.memoryUsedBytes > input.memoryTotalBytes) {
       throw new BadRequestException("Memory usage exceeds total capacity");
     }
@@ -627,10 +631,10 @@ export class AgentsService {
               networkTransmittedBytes: container.networkTransmittedBytes,
               blockReadBytes: container.blockReadBytes,
               blockWrittenBytes: container.blockWrittenBytes,
-              composeProject: container.composeProject,
-              composeService: container.composeService,
+              composeProject: container.composeProject ?? null,
+              composeService: container.composeService ?? null,
               ports: [...container.ports],
-              startedAt: container.startedAt,
+              startedAt: container.startedAt ?? null,
             })),
           }
         : null,
@@ -640,7 +644,7 @@ export class AgentsService {
 
   private async acceptResult(
     agentId: string,
-    input: AgentTaskResultDto,
+    input: AgentTaskResultReport,
     receivedAt: string,
     capabilities: AgentCapability[]
   ): Promise<boolean> {
@@ -694,7 +698,7 @@ export class AgentsService {
     );
   }
 
-  private validateFaviconResult(input: NonNullable<AgentTaskResultDto["favicon"]>): void {
+  private validateFaviconResult(input: NonNullable<AgentTaskResultReport["favicon"]>): void {
     const retrieved = input.status === "retrieved";
     if (
       (retrieved && (!input.dataBase64 || input.message !== undefined)) ||

@@ -8,7 +8,6 @@ import {
   Req,
   UnauthorizedException,
 } from "@nestjs/common";
-import { ApiExcludeController } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Request } from "express";
 import { trackerScript } from "./tracker-script.js";
@@ -21,7 +20,6 @@ const collectRateLimit = Math.min(
   100_000
 );
 
-@ApiExcludeController()
 @Controller("traffic")
 export class TrafficPublicController {
   constructor(

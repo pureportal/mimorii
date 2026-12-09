@@ -6,7 +6,7 @@ import type { TeamAccessService } from "../teams/team-access.service.js";
 import type { ResultsService } from "../checks/results.service.js";
 import type { TechnologiesService } from "../technologies/technologies.service.js";
 import type { AuthenticatedAgent } from "./agent-auth.js";
-import type { AgentHeartbeatDto, HostSnapshotDto } from "./agents.dto.js";
+import type { AgentHeartbeatReport, HostSnapshotReport } from "./agent-heartbeat.schema.js";
 import { AgentsService } from "./agents.service.js";
 import type { MobileDeviceStatusService } from "./mobile-device-status.service.js";
 import type { ResourceImagesService } from "../resources/resource-images.service.js";
@@ -30,7 +30,7 @@ const images = {
   acceptAgentFavicon: vi.fn(async () => true),
 } as unknown as ResourceImagesService;
 
-function snapshot(observedAt: string, cpuPercent: number): HostSnapshotDto {
+function snapshot(observedAt: string, cpuPercent: number): HostSnapshotReport {
   return {
     snapshotId: "00000000-0000-4000-8000-000000000001",
     hostname: "relay-01",
@@ -513,7 +513,7 @@ describe("AgentsService", () => {
       mobileDeviceStatuses,
       images
     );
-    const input: AgentHeartbeatDto = {
+    const input: AgentHeartbeatReport = {
       agentVersion: "2.1.0",
       snapshots: [
         snapshot("2026-08-13T08:00:00.000Z", 10),

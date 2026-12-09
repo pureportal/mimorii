@@ -1,16 +1,17 @@
 import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import type { AgentEnrollment } from "@mimorii/contracts";
 import { BillingService } from "../billing/billing.service.js";
 import { CurrentAgent, type AuthenticatedAgent } from "./agent-auth.js";
 import { AgentGuard } from "./agent.guard.js";
-import { AgentHeartbeatDto } from "./agents.dto.js";
+import { ZodBodyPipe } from "../common/zod-body.pipe.js";
+import { agentHeartbeatSchema, type AgentHeartbeatReport } from "./agent-heartbeat.schema.js";
 import { AgentsService } from "./agents.service.js";
-import { MobileDeviceStatusDto } from "./mobile-device-status.dto.js";
+import {
+  mobileDeviceStatusSchema,
+  type MobileDeviceStatusReport,
+} from "./mobile-device-status.schema.js";
 import { MobileDeviceStatusService } from "./mobile-device-status.service.js";
 
-@ApiTags("Agent transport")
-@ApiBearerAuth("agent-key")
 @UseGuards(AgentGuard)
 @Controller("agent")
 export class AgentTransportController {
@@ -39,7 +40,10 @@ export class AgentTransportController {
 
   @Post("heartbeat")
   @HttpCode(200)
-  heartbeat(@CurrentAgent() agent: AuthenticatedAgent, @Body() input: AgentHeartbeatDto) {
+  heartbeat(
+    @CurrentAgent() agent: AuthenticatedAgent,
+    @Body(new ZodBodyPipe(agentHeartbeatSchema)) input: AgentHeartbeatReport
+  ) {
     return this.agents.heartbeat(agent, input);
   }
 
@@ -47,7 +51,7 @@ export class AgentTransportController {
   @HttpCode(200)
   async deviceStatus(
     @CurrentAgent() agent: AuthenticatedAgent,
-    @Body() input: MobileDeviceStatusDto
+    @Body(new ZodBodyPipe(mobileDeviceStatusSchema)) input: MobileDeviceStatusReport
   ) {
     const response = await this.mobileDeviceStatuses.report(agent, input);
     return { ...response, plan: (await this.billing.snapshot()).plan };

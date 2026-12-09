@@ -5,7 +5,7 @@ import { DatabaseService } from "../database/database.service.js";
 import { ResourceTelemetryService } from "../common/resource-telemetry.service.js";
 import { ResourceAlertsService } from "../resource-alerts/resource-alerts.service.js";
 import type { AuthenticatedAgent } from "./agent-auth.js";
-import type { MobileDeviceStatusDto } from "./mobile-device-status.dto.js";
+import type { MobileDeviceStatusReport } from "./mobile-device-status.schema.js";
 
 interface MobileDeviceStatusRow {
   agent_id: string;
@@ -26,7 +26,7 @@ export class MobileDeviceStatusService {
 
   async report(
     agent: AuthenticatedAgent,
-    input: MobileDeviceStatusDto
+    input: MobileDeviceStatusReport
   ): Promise<MobileDeviceStatusResponse> {
     if (agent.kind !== "mobile") {
       throw new ForbiddenException("Agent does not support mobile device status");
@@ -115,7 +115,7 @@ export class MobileDeviceStatusService {
     return new Map(rows.map((row) => [row.agent_id, this.parse(row.status_json)]));
   }
 
-  private validateTotals(input: MobileDeviceStatusDto): void {
+  private validateTotals(input: MobileDeviceStatusReport): void {
     if (input.memory.availableBytes > input.memory.totalBytes) {
       throw new BadRequestException("Available memory exceeds total memory");
     }
@@ -127,7 +127,7 @@ export class MobileDeviceStatusService {
     }
   }
 
-  private normalize(input: MobileDeviceStatusDto): MobileDeviceStatus {
+  private normalize(input: MobileDeviceStatusReport): MobileDeviceStatus {
     return {
       schemaVersion: 1,
       observedAt: new Date(input.observedAt).toISOString(),

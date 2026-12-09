@@ -1,5 +1,5 @@
 import "./env.js";
-import { ValidationPipe, type INestApplication } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -73,14 +73,6 @@ export async function createApplication(): Promise<INestApplication> {
   app.use("/api/traffic/collect", text({ type: () => true, limit: "64kb" }));
   app.use(json({ limit: "256kb" }));
   app.use(urlencoded({ extended: false, limit: "32kb" }));
-  app.useGlobalPipes(
-    new ValidationPipe({
-      forbidNonWhitelisted: true,
-      transform: true,
-      whitelist: true,
-      validationError: { target: false, value: false },
-    })
-  );
   configureClientApplication(app);
   return app;
 }

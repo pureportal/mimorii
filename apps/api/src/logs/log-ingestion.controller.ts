@@ -12,7 +12,6 @@ import {
   StreamableFile,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { readBearerToken } from "../auth/bearer-token.js";
@@ -37,45 +36,6 @@ const ingestionThrottle = { default: { limit: logIngestionRateLimit, ttl: 60_000
 const protobufTypes = ["application/x-protobuf", "application/protobuf"];
 const ndjsonTypes = ["application/x-ndjson", "application/jsonl", "application/x-jsonlines"];
 
-const labelsSchema = { type: "object" as const, additionalProperties: { type: "string" } };
-
-const nativeEntrySchema = {
-  type: "object" as const,
-  required: ["message"],
-  properties: {
-    message: { type: "string", maxLength: 65_536 },
-    level: { type: "string", example: "error" },
-    timestamp: { oneOf: [{ type: "string", format: "date-time" }, { type: "number" }] },
-    labels: labelsSchema,
-    attributes: {
-      type: "object",
-      additionalProperties: {
-        oneOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }],
-      },
-    },
-  },
-};
-
-const nativeBody = {
-  schema: {
-    oneOf: [
-      {
-        type: "object",
-        required: ["entries"],
-        properties: {
-          labels: labelsSchema,
-          entries: { type: "array", maxItems: 5_000, items: nativeEntrySchema },
-        },
-      },
-      nativeEntrySchema,
-      { type: "array", maxItems: 5_000, items: nativeEntrySchema },
-      { type: "string" },
-    ],
-  },
-};
-
-@ApiTags("Log ingestion")
-@ApiBearerAuth("log-source-token")
 @Controller()
 export class LogIngestionController {
   constructor(private readonly ingestion: LogIngestionService) {}
@@ -83,8 +43,6 @@ export class LogIngestionController {
   @Post("logs/push")
   @HttpCode(202)
   @Throttle(ingestionThrottle)
-  @ApiConsumes("application/json", "application/x-ndjson", "text/plain")
-  @ApiBody(nativeBody)
   push(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
     return this.pushNative(sourceToken(request), request, response);
   }
@@ -92,8 +50,6 @@ export class LogIngestionController {
   @Post("logs/push/:token")
   @HttpCode(202)
   @Throttle(ingestionThrottle)
-  @ApiConsumes("application/json", "application/x-ndjson", "text/plain")
-  @ApiBody(nativeBody)
   pushWithToken(
     @Param("token") token: string,
     @Req() request: Request,
@@ -105,7 +61,6 @@ export class LogIngestionController {
   @Post("loki/api/v1/push")
   @HttpCode(204)
   @Throttle(ingestionThrottle)
-  @ApiConsumes("application/json", "application/x-protobuf")
   async lokiPush(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response
@@ -125,7 +80,6 @@ export class LogIngestionController {
   @Post("otlp/v1/logs")
   @HttpCode(200)
   @Throttle(ingestionThrottle)
-  @ApiConsumes("application/json", "application/x-protobuf")
   async otlpLogs(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const protobuf = Boolean(request.is(protobufTypes));
     const result = await this.ingest(
