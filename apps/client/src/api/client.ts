@@ -144,6 +144,15 @@ export type ConnectedAppToolCallsPage =
   operations["list_connected_app_tool_calls"]["responses"][200]["content"]["application/json"];
 export type CreatedAccessToken =
   operations["create_access_token"]["responses"][201]["content"]["application/json"];
+export type WebhookSubscriptionsPage =
+  operations["list_webhook_subscriptions"]["responses"][200]["content"]["application/json"];
+export type WebhookSubscription = WebhookSubscriptionsPage["items"][number];
+export type WebhookEventType = WebhookSubscription["eventTypes"][number];
+export type CreatedWebhookSubscription =
+  operations["create_webhook_subscription"]["responses"][201]["content"]["application/json"];
+export type WebhookDeliveriesPage =
+  operations["list_webhook_deliveries"]["responses"][200]["content"]["application/json"];
+export type WebhookDelivery = WebhookDeliveriesPage["items"][number];
 export type AuthorizationRequest =
   operations["get_authorization_request"]["responses"][200]["content"]["application/json"];
 export type AuthorizationDecision =

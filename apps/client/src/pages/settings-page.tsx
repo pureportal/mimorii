@@ -12,6 +12,7 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { Field, FieldError, FieldLabel } from "../components/ui/field";
 import { Input, PasswordInput } from "../components/ui/input";
+import { WebhooksCard } from "../components/webhooks-card";
 import { api, getServerUrl, jsonBody, setServerUrl } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useConnectedApps } from "../lib/connections";
@@ -107,6 +108,8 @@ export function SettingsPage() {
       <AccessTokensCard />
 
       <ConnectedAppsCard />
+
+      <WebhooksCard />
 
       <NotificationDeviceCard />
 

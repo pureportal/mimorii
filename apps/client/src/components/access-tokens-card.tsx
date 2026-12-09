@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, KeyRound, Plus, Trash2 } from "lucide-react";
+import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { ConnectedApp, CreatedAccessToken } from "../api/client";
@@ -11,6 +11,7 @@ import {
   useConnectedApps,
 } from "../lib/connections";
 import { formatRelative } from "../lib/format";
+import { OneTimeSecretDialog } from "./one-time-secret-dialog";
 import { ErrorState, LoadingState } from "./page-state";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader } from "./ui/card";
@@ -110,7 +111,11 @@ export function AccessTokensCard() {
         </DialogContent>
       </Dialog>
 
-      <CreatedTokenDialog token={created} onClose={() => setCreated(null)} />
+      <OneTimeSecretDialog
+        title="Access token"
+        secret={created?.token ?? null}
+        onClose={() => setCreated(null)}
+      />
     </>
   );
 }
@@ -163,53 +168,5 @@ function AccessTokenForm({ onCreated }: { onCreated: (token: CreatedAccessToken)
         <KeyRound /> Create token
       </Button>
     </form>
-  );
-}
-
-function CreatedTokenDialog({
-  token,
-  onClose,
-}: {
-  token: CreatedAccessToken | null;
-  onClose: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  function close() {
-    setCopied(false);
-    onClose();
-  }
-
-  return (
-    <Dialog
-      open={Boolean(token)}
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <DialogContent>
-        <DialogHeader title="Access token">Copy this token now. It is shown once.</DialogHeader>
-        <div className="flex gap-2">
-          <Input value={token?.token ?? ""} readOnly className="font-mono" />
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Copy access token"
-            onClick={async () => {
-              if (!token) return;
-              try {
-                await navigator.clipboard.writeText(token.token);
-                setCopied(true);
-              } catch {
-                toast.error("Token could not be copied");
-              }
-            }}
-          >
-            {copied ? <Check /> : <Copy />}
-          </Button>
-        </div>
-        <Button onClick={close}>Done</Button>
-      </DialogContent>
-    </Dialog>
   );
 }

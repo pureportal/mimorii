@@ -85,6 +85,9 @@ const ConnectedAppsCard = lazy(() =>
     default: module.ConnectedAppsCard,
   }))
 );
+const WebhooksCard = lazy(() =>
+  import("./components/webhooks-card").then((module) => ({ default: module.WebhooksCard }))
+);
 const AccessTokensCard = lazy(() =>
   import("./components/access-tokens-card").then((module) => ({
     default: module.AccessTokensCard,
@@ -167,6 +170,7 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
           <Route path="/settings/connect-agent" element={<ConnectAgentCard />} />
           <Route path="/settings/connected-apps" element={<ConnectedAppsCard />} />
           <Route path="/settings/access-tokens" element={<AccessTokensCard />} />
+          <Route path="/settings/webhooks" element={<WebhooksCard />} />
         </Route>
         <Route path="/app" element={<ProtectedLayout />}>
           <Route index element={<OverviewPage />} />
