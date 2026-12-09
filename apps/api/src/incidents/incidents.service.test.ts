@@ -61,7 +61,8 @@ describe("incident maintenance suppression", () => {
       {} as never,
       maintenance as never,
       notifications as never,
-      {} as never
+      {} as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     await service.releaseEndedMaintenanceSuppressions();
@@ -98,6 +99,7 @@ describe("incident maintenance suppression", () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
       {} as never
     );
     const service = new IncidentsService(
@@ -105,7 +107,8 @@ describe("incident maintenance suppression", () => {
       {} as never,
       maintenanceService,
       notifications as never,
-      {} as never
+      {} as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     await service.releaseEndedMaintenanceSuppressions();
@@ -127,7 +130,8 @@ describe("incident maintenance suppression", () => {
       {} as never,
       maintenance as never,
       notifications as never,
-      {} as never
+      {} as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     await service.releaseEndedMaintenanceSuppressions();
@@ -189,7 +193,8 @@ describe("incident updates", () => {
       access as never,
       {} as never,
       notifications as never,
-      audit as never
+      audit as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     const result = await service.addUpdate("user-1", "team-1", incident.id, { status, message });
@@ -236,7 +241,8 @@ describe("incident updates", () => {
       access as never,
       {} as never,
       notifications as never,
-      audit as never
+      audit as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     const result = await service.acknowledge("user-1", "team-1", incident.id);
@@ -268,7 +274,8 @@ describe("incident updates", () => {
       access as never,
       {} as never,
       notifications as never,
-      audit as never
+      audit as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     await expect(service.acknowledge("user-1", "team-1", incident.id)).rejects.toThrow(
@@ -325,7 +332,8 @@ describe("incident list hydration", () => {
       { require: vi.fn().mockResolvedValue(undefined) } as never,
       {} as never,
       {} as never,
-      {} as never
+      {} as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     const result = await service.list("user-1", "team-1", { limit: 50 });

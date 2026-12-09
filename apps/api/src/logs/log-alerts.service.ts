@@ -31,6 +31,7 @@ import { IncidentsService } from "../incidents/incidents.service.js";
 import { parseLogQueryInput } from "./log-query-sql.js";
 import { LogSearchService, type LogSearchWindow } from "./log-search.service.js";
 import { LogsAccessService } from "./logs-access.service.js";
+import { WebhookEventsService } from "../webhooks/webhook-events.service.js";
 
 interface LogAlertRuleRow {
   id: string;
@@ -86,7 +87,8 @@ export class LogAlertsService implements OnModuleDestroy {
     private readonly search: LogSearchService,
     private readonly incidents: IncidentsService,
     private readonly audit: AuditService,
-    private readonly billing: BillingService
+    private readonly billing: BillingService,
+    private readonly events: WebhookEventsService
   ) {}
 
   onModuleDestroy(): void {
@@ -400,6 +402,12 @@ export class LogAlertsService implements OnModuleDestroy {
         rule.id
       );
       if (firesNow && !firing) {
+        await this.events.publish(
+          rule.team_id,
+          "mimorii.log_alert.triggered",
+          { type: "log_alert", id: rule.id, title: rule.name },
+          { matchCount: measurement.matchCount }
+        );
         await this.incidents.openForLogAlert(
           rule.id,
           incidentMessage(rule, measurement),

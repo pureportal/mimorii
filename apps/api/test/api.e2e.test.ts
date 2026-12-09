@@ -3003,6 +3003,125 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     expect(firstSameName!.teams[0]!.id).not.toBe(secondSameName!.teams[0]!.id);
   });
 
+  it("sends Standard Webhooks events to the subscriptions of team members", async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const member = await register(`webhooks-${suffix}@example.com`, "Webhook owner");
+    const outsider = await register(`webhooks-outsider-${suffix}@example.com`, "Outsider");
+    const authorization = `Bearer ${member.accessToken}`;
+    const teamId = member.teams[0]!.id;
+
+    const eventTypes = await request(app.getHttpServer())
+      .get("/api/v1/event-types")
+      .set("authorization", authorization)
+      .expect(200);
+    expect(eventTypes.body.items.map((event: { type: string }) => event.type)).toEqual([
+      "mimorii.incident.opened",
+      "mimorii.incident.resolved",
+      "mimorii.log_alert.triggered",
+      "mimorii.maintenance.ended",
+      "mimorii.maintenance.started",
+      "mimorii.monitor.down",
+      "mimorii.monitor.up",
+    ]);
+    const document = await request(app.getHttpServer()).get("/api/v1/openapi.json").expect(200);
+    expect(Object.keys(document.body.webhooks)).toContain("mimorii.monitor.down");
+
+    await request(app.getHttpServer())
+      .post("/api/v1/webhook-subscriptions")
+      .set("authorization", authorization)
+      .send({ url: "http://hooks.example.com/mimorii", eventTypes: ["mimorii.incident.opened"] })
+      .expect(422);
+    const writeToken = await createAccessToken(authorization, "Webhook automation", [
+      "mcp:read",
+      "mcp:write",
+    ]);
+    await request(app.getHttpServer())
+      .post("/api/v1/webhook-subscriptions")
+      .set("authorization", `Bearer ${writeToken.token}`)
+      .send({ url: "https://hooks.example.com/mimorii", eventTypes: ["mimorii.incident.opened"] })
+      .expect(403);
+    const subscription = await request(app.getHttpServer())
+      .post("/api/v1/webhook-subscriptions")
+      .set("authorization", authorization)
+      .send({
+        url: "https://hooks.example.com/mimorii",
+        eventTypes: ["mimorii.incident.opened", "mimorii.incident.resolved"],
+      })
+      .expect(201);
+    expect(subscription.body.secret).toMatch(/^whsec_/);
+    expect(subscription.headers.location).toBe(
+      `/api/v1/webhook-subscriptions/${subscription.body.id}`
+    );
+    await request(app.getHttpServer())
+      .post("/api/v1/webhook-subscriptions")
+      .set("authorization", `Bearer ${outsider.accessToken}`)
+      .send({ url: "https://hooks.example.com/outsider", eventTypes: ["mimorii.incident.opened"] })
+      .expect(201);
+
+    const resource = await request(app.getHttpServer())
+      .post("/api/v1/resources")
+      .set("authorization", authorization)
+      .send({ teamId, title: "Checkout", kind: "service" })
+      .expect(201);
+    const incident = await request(app.getHttpServer())
+      .post("/api/v1/incidents")
+      .set("authorization", authorization)
+      .send({
+        teamId,
+        title: "Checkout errors",
+        impact: "major",
+        resourceIds: [resource.body.id],
+        message: "Investigating.",
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/v1/incidents/${incident.body.id}/updates`)
+      .set("authorization", authorization)
+      .send({ status: "resolved", message: "Fixed." })
+      .expect(201);
+
+    const deliveries = await request(app.getHttpServer())
+      .get(`/api/v1/webhook-subscriptions/${subscription.body.id}/deliveries`)
+      .set("authorization", authorization)
+      .expect(200);
+    expect(
+      deliveries.body.items.map((delivery: { eventType: string }) => delivery.eventType)
+    ).toEqual(["mimorii.incident.resolved", "mimorii.incident.opened"]);
+    const database = app.get(DatabaseService);
+    const stored = await database.all<{ payload: string; url: string }>(
+      `SELECT d.payload, s.url FROM webhook_deliveries d
+       JOIN webhook_subscriptions s ON s.id = d.subscription_id
+       WHERE s.user_id IN (?, ?)`,
+      [member.user.id, outsider.user.id]
+    );
+    expect(stored.map((row) => row.url)).toEqual([
+      "https://hooks.example.com/mimorii",
+      "https://hooks.example.com/mimorii",
+    ]);
+    const opened = stored
+      .map((row) => JSON.parse(row.payload) as { type: string })
+      .find((envelope) => envelope.type === "mimorii.incident.opened");
+    expect(opened).toMatchObject({
+      type: "mimorii.incident.opened",
+      tenant: null,
+      subject: {
+        uri: `mimorii://incident/${incident.body.id}`,
+        webUrl: expect.stringMatching(new RegExp(`/open/incident/${incident.body.id}$`)),
+        title: "Checkout errors",
+      },
+      data: { teamId, source: "manual", impact: "major" },
+    });
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/webhook-subscriptions/${subscription.body.id}`)
+      .set("authorization", `Bearer ${outsider.accessToken}`)
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/webhook-subscriptions/${subscription.body.id}`)
+      .set("authorization", authorization)
+      .expect(204);
+  });
+
   it("enforces and performs Global Administrator workflows", async () => {
     const suffix = randomUUID().slice(0, 8);
     const ordinaryEmail = `ordinary-${suffix}@example.com`;

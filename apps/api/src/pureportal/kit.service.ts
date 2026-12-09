@@ -3,6 +3,7 @@ import { idempotencyMigrations } from "@pureportal/api/pg";
 import { createAuthorizationServer } from "@pureportal/oauth";
 import { createPgOAuthStore, oauthMigrations, runMigrations } from "@pureportal/oauth/pg";
 import { createPgAuditStore, serverMigrations } from "@pureportal/server/pg";
+import { createPgWebhookStore, webhookMigrations } from "@pureportal/webhooks/pg";
 import pg from "pg";
 import { jwtSecret } from "../auth/jwt-secret.js";
 import { publicBaseUrl } from "../common/public-url.js";
@@ -29,6 +30,7 @@ export class KitService implements OnModuleInit, OnApplicationShutdown {
     store: createPgOAuthStore(this.pool),
   });
   readonly auditStore = createPgAuditStore(this.pool);
+  readonly webhookStore = createPgWebhookStore(this.pool);
 
   constructor(private readonly databaseInit: DatabaseInitService) {}
 
@@ -38,6 +40,7 @@ export class KitService implements OnModuleInit, OnApplicationShutdown {
       ...oauthMigrations,
       ...idempotencyMigrations,
       ...serverMigrations,
+      ...webhookMigrations,
     ]);
   }
 

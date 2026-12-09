@@ -14,6 +14,7 @@ import type {
 import { DatabaseService } from "../database/database.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
+import { WebhookEventsService } from "../webhooks/webhook-events.service.js";
 
 interface MaintenanceRow {
   id: string;
@@ -52,7 +53,8 @@ export class MaintenanceService {
     private readonly access: TeamAccessService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
-    private readonly billing: BillingService
+    private readonly billing: BillingService,
+    private readonly events: WebhookEventsService
   ) {}
 
   async list(
@@ -493,6 +495,12 @@ export class MaintenanceService {
       );
       if (created.changes === 0) return;
       const resourceIds = (await this.resources(row.id)).map((resource) => resource.id);
+      await this.events.publish(
+        row.team_id,
+        event === "started" ? "mimorii.maintenance.started" : "mimorii.maintenance.ended",
+        { type: "maintenance_window", id: row.id, title: row.name },
+        { startsAt: occurrence.startsAt, endsAt: occurrence.endsAt }
+      );
       await this.notifications.enqueue(row.team_id, `maintenance.${event}`, {
         source: "maintenance",
         severity: "info",

@@ -27,6 +27,7 @@ import { DatabaseService } from "../database/database.service.js";
 import { MaintenanceService } from "../maintenance/maintenance.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
+import { WebhookEventsService } from "../webhooks/webhook-events.service.js";
 
 export type Incident = z.infer<typeof incident>;
 type IncidentUpdate = z.infer<typeof incidentUpdate>;
@@ -133,8 +134,22 @@ export class IncidentsService {
     private readonly access: TeamAccessService,
     private readonly maintenance: MaintenanceService,
     private readonly notifications: NotificationsService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly events: WebhookEventsService
   ) {}
+
+  private publishIncident(
+    action: "opened" | "resolved",
+    incident: PublishedIncident,
+    source: IncidentEventSource
+  ): Promise<void> {
+    return this.events.publish(
+      incident.teamId,
+      action === "opened" ? "mimorii.incident.opened" : "mimorii.incident.resolved",
+      { type: "incident", id: incident.id, title: incident.title },
+      { source, impact: incident.impact }
+    );
+  }
 
   @Interval(30_000)
   async releaseEndedMaintenanceSuppressions(): Promise<void> {
@@ -231,6 +246,11 @@ export class IncidentsService {
         occurredAt: startedAt,
       });
     });
+    await this.publishIncident(
+      "opened",
+      { id, teamId, title: input.title.trim(), impact: input.impact },
+      "manual"
+    );
     await this.audit.record({
       teamId,
       userId,
@@ -316,6 +336,13 @@ export class IncidentsService {
         occurredAt: now,
       });
     });
+    if (input.status === "resolved") {
+      await this.publishIncident(
+        "resolved",
+        { id, teamId, title: current.title, impact: current.impact },
+        incidentSource(current)
+      );
+    }
     const event = input.status === "resolved" ? "incident.resolved" : "incident.updated";
     await this.audit.record({
       teamId,
@@ -466,6 +493,11 @@ export class IncidentsService {
         });
       }
     });
+    await this.publishIncident(
+      "opened",
+      { id, teamId: context.team_id, title, impact: "major" },
+      "check"
+    );
     return id;
   }
 
@@ -516,6 +548,7 @@ export class IncidentsService {
         });
       }
     });
+    await this.publishIncident("resolved", resolvedIncident(incident), "check");
     return true;
   }
 
@@ -576,6 +609,11 @@ export class IncidentsService {
         });
       }
     });
+    await this.publishIncident(
+      "opened",
+      { id, teamId: context.team_id, title, impact: "major" },
+      "heartbeat"
+    );
   }
 
   async resolveForHeartbeat(
@@ -616,6 +654,7 @@ export class IncidentsService {
         });
       }
     });
+    await this.publishIncident("resolved", resolvedIncident(incident), "heartbeat");
   }
 
   async openForLogAlert(ruleId: string, message: string, startedAt: string): Promise<void> {
@@ -669,6 +708,11 @@ export class IncidentsService {
         });
       }
     });
+    await this.publishIncident(
+      "opened",
+      { id, teamId: context.team_id, title, impact: context.impact },
+      "log"
+    );
   }
 
   async resolveForLogAlert(ruleId: string, resolvedAt: string, message: string): Promise<void> {
@@ -705,6 +749,7 @@ export class IncidentsService {
         });
       }
     });
+    await this.publishIncident("resolved", resolvedIncident(incident), "log");
   }
 
   private async releaseSuppression(id: string): Promise<void> {
@@ -722,13 +767,7 @@ export class IncidentsService {
       );
       if (stillSuppressed) return;
       const occurredAt = new Date().toISOString();
-      const source = incident.check_id
-        ? "check"
-        : incident.heartbeat_id
-          ? "heartbeat"
-          : incident.log_alert_rule_id
-            ? "log"
-            : "manual";
+      const source = incidentSource(incident);
       const check = incident.check_id
         ? await this.database.get<{ type: string }>(
             "SELECT type FROM checks WHERE id = ?",
@@ -971,4 +1010,30 @@ export class IncidentsService {
       id
     );
   }
+}
+
+type IncidentEventSource = "manual" | "check" | "heartbeat" | "log";
+
+interface PublishedIncident {
+  id: string;
+  teamId: string;
+  title: string;
+  impact: IncidentImpact;
+}
+
+function incidentSource(
+  incident: Pick<IncidentRow, "check_id" | "heartbeat_id" | "log_alert_rule_id">
+): IncidentEventSource {
+  if (incident.check_id) return "check";
+  if (incident.heartbeat_id) return "heartbeat";
+  return incident.log_alert_rule_id ? "log" : "manual";
+}
+
+function resolvedIncident(incident: IncidentRow): PublishedIncident {
+  return {
+    id: incident.id,
+    teamId: incident.team_id,
+    title: incident.title,
+    impact: incident.impact,
+  };
 }

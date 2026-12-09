@@ -25,7 +25,8 @@ function fixture() {
     database as unknown as DatabaseService,
     {} as TeamAccessService,
     incidents as unknown as IncidentsService,
-    {} as AuditService
+    {} as AuditService,
+    { publish: vi.fn().mockResolvedValue(undefined) } as never
   );
   return { service, run, incidents, row, database };
 }

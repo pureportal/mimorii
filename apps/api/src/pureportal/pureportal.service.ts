@@ -8,6 +8,7 @@ import {
   type McpEndpoint,
 } from "@pureportal/server";
 import { createPgHandleStore } from "@pureportal/server/pg";
+import { createWebhookRouter } from "@pureportal/webhooks";
 import { jwtSecret } from "../auth/jwt-secret.js";
 import { SessionService } from "../auth/session.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
@@ -35,6 +36,7 @@ import { ResourcesRouter } from "../resources/resources.router.js";
 import { StatusPagesRouter } from "../status-pages/status-pages.router.js";
 import { TeamsRouter } from "../teams/teams.router.js";
 import { TrafficRouter } from "../traffic/traffic.router.js";
+import { mimoriiEvents } from "../webhooks/events.js";
 import { KitService } from "./kit.service.js";
 import { showTeamHealth, teamHealthView } from "./team-health.js";
 
@@ -154,6 +156,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
         admin: this.admin.create(),
         billing: this.billing.create(),
         ...createConnectionsRouter({ authorizationServer, auditStore }),
+        ...createWebhookRouter({ store: this.kit.webhookStore, events: mimoriiEvents }),
       },
       origin,
       title: TITLE,

@@ -1,5 +1,6 @@
 import { generateOpenApiDocument } from "@pureportal/api";
 import { connectionsContract } from "@pureportal/server";
+import { eventTypesOf, webhookContract, webhooksDocument } from "@pureportal/webhooks";
 import { applicationVersion } from "../version.js";
 import { accountContract } from "./account.js";
 import { adminContract } from "./admin.js";
@@ -22,6 +23,7 @@ import { resourcesContract } from "./resources.js";
 import { statusPagesContract } from "./status-pages.js";
 import { teamsContract } from "./teams.js";
 import { trafficContract } from "./traffic.js";
+import { mimoriiEvents } from "../webhooks/events.js";
 
 export const TITLE = "Mimorii";
 
@@ -48,6 +50,7 @@ export const contract = {
   teams: teamsContract,
   traffic: trafficContract,
   ...connectionsContract,
+  ...webhookContract(eventTypesOf(mimoriiEvents)),
 };
 
 export function mimoriiDocument() {
@@ -56,5 +59,6 @@ export function mimoriiDocument() {
     version: applicationVersion,
     description: "Uptime monitoring, incidents, logs and status pages of Mimorii.",
     session: "bearer",
+    webhooks: webhooksDocument(mimoriiEvents),
   });
 }

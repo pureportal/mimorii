@@ -57,7 +57,8 @@ describe("result notification transitions", () => {
       incidents as never,
       maintenance as never,
       notifications as never,
-      technologies as never
+      technologies as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
   beforeEach(() => {

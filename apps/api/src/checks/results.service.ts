@@ -10,6 +10,7 @@ import { nextCheckState } from "./check-state.js";
 import { isoTimestamp } from "../common/entity-links.js";
 import type { CheckHistoryOptions } from "./checks.service.js";
 import type { CheckRow, ExecutedCheckResult } from "./checks.types.js";
+import { WebhookEventsService } from "../webhooks/webhook-events.service.js";
 
 interface RecordedCheckRow extends CheckRow {
   resource_name: string;
@@ -34,7 +35,8 @@ export class ResultsService {
     private readonly incidents: IncidentsService,
     private readonly maintenance: MaintenanceService,
     private readonly notifications: NotificationsService,
-    private readonly technologies: TechnologiesService
+    private readonly technologies: TechnologiesService,
+    private readonly events: WebhookEventsService
   ) {}
 
   async record(checkId: string, result: ExecutedCheckResult): Promise<CheckResult> {
@@ -97,6 +99,7 @@ export class ResultsService {
       );
 
       if (check.current_status !== "down" && state.status === "down") {
+        await this.publishMonitor(check, "down", result.message ?? null);
         triggeredIncidentId =
           (await this.incidents.openForCheck(checkId, id, result.message, result.checkedAt, {
             previousStatus: check.current_status,
@@ -123,6 +126,7 @@ export class ResultsService {
         state.status === "up" &&
         (check.current_status === "down" || check.current_status === "degraded")
       ) {
+        if (check.current_status === "down") await this.publishMonitor(check, "up", null);
         const incidentResolved = await this.incidents.resolveForCheck(
           checkId,
           id,
@@ -202,6 +206,23 @@ export class ResultsService {
       metrics: JSON.parse(row.metrics_json) as CheckResult["metrics"],
       checkedAt: isoTimestamp(row.checked_at),
     }));
+  }
+
+  private publishMonitor(
+    check: RecordedCheckRow,
+    status: "down" | "up",
+    message: string | null
+  ): Promise<void> {
+    return this.events.publish(
+      check.team_id,
+      status === "down" ? "mimorii.monitor.down" : "mimorii.monitor.up",
+      { type: "check", id: check.id, title: `${check.resource_name}: ${check.name}` },
+      {
+        monitorType: "check",
+        resourceId: check.resource_id,
+        ...(status === "down" ? { message: message?.slice(0, 500) ?? null } : {}),
+      }
+    );
   }
 
   private transitionPayload(

@@ -1,3 +1,4 @@
+import { WebhooksModule } from "../webhooks/webhooks.module.js";
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
 import { TeamsModule } from "../teams/teams.module.js";
@@ -27,6 +28,7 @@ import { ResultsService } from "./results.service.js";
     MaintenanceModule,
     NotificationsModule,
     TechnologiesModule,
+    WebhooksModule,
   ],
   providers: [
     CheckConfigService,

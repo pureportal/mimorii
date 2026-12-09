@@ -18,6 +18,7 @@ import { IncidentsService } from "../incidents/incidents.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
 import type { HeartbeatSignal } from "./heartbeat-signal.schema.js";
 import { publicBaseUrl } from "../common/public-url.js";
+import { WebhookEventsService } from "../webhooks/webhook-events.service.js";
 
 interface HeartbeatRow {
   id: string;
@@ -99,7 +100,8 @@ export class HeartbeatsService {
     private readonly database: DatabaseService,
     private readonly access: TeamAccessService,
     private readonly incidents: IncidentsService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly events: WebhookEventsService
   ) {}
 
   async list(userId: string, teamId: string, options: HeartbeatListOptions): Promise<Heartbeat[]> {
@@ -416,8 +418,10 @@ export class HeartbeatsService {
         );
       }
       if (type === "failed") {
+        if (current.current_status !== "down") await this.publishMonitor(row, "down", message);
         await this.incidents.openForHeartbeat(row.id, message, occurredAt);
       } else if (current.current_status === "down") {
+        await this.publishMonitor(row, "up", null);
         await this.incidents.resolveForHeartbeat(row.id, occurredAt, "Heartbeat recovered.");
       }
     });
@@ -482,8 +486,26 @@ export class HeartbeatsService {
         occurredAt,
         row.id
       );
+      await this.publishMonitor(row, "down", message);
       await this.incidents.openForHeartbeat(row.id, message, occurredAt);
     });
+  }
+
+  private publishMonitor(
+    row: HeartbeatRow,
+    status: "down" | "up",
+    message: string | null
+  ): Promise<void> {
+    return this.events.publish(
+      row.team_id,
+      status === "down" ? "mimorii.monitor.down" : "mimorii.monitor.up",
+      { type: "heartbeat", id: row.id, title: `${row.resource_name}: ${row.name}` },
+      {
+        monitorType: "heartbeat",
+        resourceId: row.resource_id,
+        ...(status === "down" ? { message: message?.slice(0, 500) ?? null } : {}),
+      }
+    );
   }
 
   private rows(

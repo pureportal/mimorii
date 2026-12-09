@@ -36,7 +36,8 @@ describe("MaintenanceService list", () => {
       { require: vi.fn().mockResolvedValue(undefined) } as never,
       {} as never,
       {} as never,
-      {} as never
+      {} as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     const result = await service.list("user-1", "team-1", { limit: 25 });
@@ -105,7 +106,8 @@ describe("MaintenanceService countActive", () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never
+      {} as never,
+      { publish: vi.fn().mockResolvedValue(undefined) } as never
     );
 
     await expect(service.countActive("team-1", at)).resolves.toBe(2);

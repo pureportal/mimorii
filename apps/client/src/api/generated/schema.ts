@@ -2791,8 +2791,543 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/event-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List event types
+         * @description Lists the events this app can send to a webhook subscription, with what each one means.
+         */
+        get: operations["list_event_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhook-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List webhook subscriptions
+         * @description Lists the webhook subscriptions of the signed-in user with their URL, event types and whether delivery is disabled.
+         */
+        get: operations["list_webhook_subscriptions"];
+        put?: never;
+        /**
+         * Create a webhook subscription
+         * @description Sends the chosen events to an HTTPS URL, signed with Standard Webhooks. Returns the signing secret once; store it to verify deliveries. Find event types with list_event_types.
+         */
+        post: operations["create_webhook_subscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhook-subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a webhook subscription
+         * @description Stops sending events to the subscription's URL and deletes it.
+         */
+        delete: operations["delete_webhook_subscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhook-subscriptions/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List webhook deliveries
+         * @description Lists recent deliveries of one subscription, newest first, with status, attempts and the last error.
+         */
+        get: operations["list_webhook_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhook-deliveries/{id}/redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeliver a webhook delivery
+         * @description Sends a past delivery again as a new delivery with a new ID.
+         */
+        post: operations["redeliver_webhook_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>;
+export interface webhooks {
+    "mimorii.incident.opened": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * mimorii.incident.opened
+         * @description An incident was opened by a person or because a check, heartbeat or log alert failed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "mimorii.incident.opened";
+                        id: string;
+                        /** Format: date-time */
+                        occurredAt: string;
+                        tenant: string | null;
+                        subject: {
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                        };
+                        data: {
+                            /** @description Team the event belongs to. */
+                            teamId: string;
+                            /** @enum {string} */
+                            source: "manual" | "check" | "heartbeat" | "log";
+                            /** @enum {string} */
+                            impact: "minor" | "major" | "critical";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "mimorii.incident.resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * mimorii.incident.resolved
+         * @description An incident was resolved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "mimorii.incident.resolved";
+                        id: string;
+                        /** Format: date-time */
+                        occurredAt: string;
+                        tenant: string | null;
+                        subject: {
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                        };
+                        data: {
+                            /** @description Team the event belongs to. */
+                            teamId: string;
+                            /** @enum {string} */
+                            source: "manual" | "check" | "heartbeat" | "log";
+                            /** @enum {string} */
+                            impact: "minor" | "major" | "critical";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "mimorii.log_alert.triggered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * mimorii.log_alert.triggered
+         * @description A log alert's condition held long enough and the alert started firing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "mimorii.log_alert.triggered";
+                        id: string;
+                        /** Format: date-time */
+                        occurredAt: string;
+                        tenant: string | null;
+                        subject: {
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                        };
+                        data: {
+                            /** @description Team the event belongs to. */
+                            teamId: string;
+                            matchCount: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "mimorii.maintenance.ended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * mimorii.maintenance.ended
+         * @description A maintenance window ended.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "mimorii.maintenance.ended";
+                        id: string;
+                        /** Format: date-time */
+                        occurredAt: string;
+                        tenant: string | null;
+                        subject: {
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                        };
+                        data: {
+                            /** @description Team the event belongs to. */
+                            teamId: string;
+                            /** Format: date-time */
+                            startsAt: string;
+                            /** Format: date-time */
+                            endsAt: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "mimorii.maintenance.started": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * mimorii.maintenance.started
+         * @description A maintenance window started.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "mimorii.maintenance.started";
+                        id: string;
+                        /** Format: date-time */
+                        occurredAt: string;
+                        tenant: string | null;
+                        subject: {
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                        };
+                        data: {
+                            /** @description Team the event belongs to. */
+                            teamId: string;
+                            /** Format: date-time */
+                            startsAt: string;
+                            /** Format: date-time */
+                            endsAt: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "mimorii.monitor.down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * mimorii.monitor.down
+         * @description A check or heartbeat started failing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "mimorii.monitor.down";
+                        id: string;
+                        /** Format: date-time */
+                        occurredAt: string;
+                        tenant: string | null;
+                        subject: {
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                        };
+                        data: {
+                            /** @description Team the event belongs to. */
+                            teamId: string;
+                            /** @enum {string} */
+                            monitorType: "check" | "heartbeat";
+                            resourceId: string | null;
+                            message: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "mimorii.monitor.up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * mimorii.monitor.up
+         * @description A failing check or heartbeat works again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "mimorii.monitor.up";
+                        id: string;
+                        /** Format: date-time */
+                        occurredAt: string;
+                        tenant: string | null;
+                        subject: {
+                            uri: string;
+                            /** Format: uri */
+                            webUrl: string;
+                            title: string;
+                        };
+                        data: {
+                            /** @description Team the event belongs to. */
+                            teamId: string;
+                            /** @enum {string} */
+                            monitorType: "check" | "heartbeat";
+                            resourceId: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
 export interface components {
     schemas: {
         Problem: {
@@ -14709,6 +15244,264 @@ export interface operations {
                     "application/json": {
                         /** Format: uri */
                         location: string;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_event_types: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            type: "mimorii.incident.opened" | "mimorii.incident.resolved" | "mimorii.log_alert.triggered" | "mimorii.maintenance.ended" | "mimorii.maintenance.started" | "mimorii.monitor.down" | "mimorii.monitor.up";
+                            description: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_webhook_subscriptions: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** Format: uri */
+                            url: string;
+                            eventTypes: ("mimorii.incident.opened" | "mimorii.incident.resolved" | "mimorii.log_alert.triggered" | "mimorii.maintenance.ended" | "mimorii.maintenance.started" | "mimorii.monitor.down" | "mimorii.monitor.up")[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            disabled: boolean;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_webhook_subscription: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                    eventTypes: ("mimorii.incident.opened" | "mimorii.incident.resolved" | "mimorii.log_alert.triggered" | "mimorii.maintenance.ended" | "mimorii.maintenance.started" | "mimorii.monitor.down" | "mimorii.monitor.up")[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** Format: uri */
+                        url: string;
+                        eventTypes: ("mimorii.incident.opened" | "mimorii.incident.resolved" | "mimorii.log_alert.triggered" | "mimorii.maintenance.ended" | "mimorii.maintenance.started" | "mimorii.monitor.down" | "mimorii.monitor.up")[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        disabled: boolean;
+                        secret: string;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_webhook_subscription: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown | unknown;
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_webhook_deliveries: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** @enum {string} */
+                            eventType: "mimorii.incident.opened" | "mimorii.incident.resolved" | "mimorii.log_alert.triggered" | "mimorii.maintenance.ended" | "mimorii.maintenance.started" | "mimorii.monitor.down" | "mimorii.monitor.up";
+                            /** @enum {string} */
+                            status: "pending" | "delivered" | "failed";
+                            attempts: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            lastAttemptAt: string | null;
+                            lastStatus: number | null;
+                            lastError: string | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description Problem details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    redeliver_webhook_delivery: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @enum {string} */
+                        eventType: "mimorii.incident.opened" | "mimorii.incident.resolved" | "mimorii.log_alert.triggered" | "mimorii.maintenance.ended" | "mimorii.maintenance.started" | "mimorii.monitor.down" | "mimorii.monitor.up";
+                        /** @enum {string} */
+                        status: "pending" | "delivered" | "failed";
+                        attempts: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        lastAttemptAt: string | null;
+                        lastStatus: number | null;
+                        lastError: string | null;
                     };
                 };
             };
