@@ -15,13 +15,7 @@ import {
 
 const password = "SecurePassword123";
 const newPassword = "NewSecurePassword456";
-const databaseConfigured = [
-  "MIMORII_DB_HOST",
-  "MIMORII_DB_PORT",
-  "MIMORII_DB_NAME",
-  "MIMORII_DB_USER",
-  "MIMORII_DB_PASSWORD",
-].every((name) => Boolean(process.env[name]));
+const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
 function email(label: string): string {
   return `password-reset-${label}-${randomUUID().slice(0, 8)}@example.com`;
@@ -34,7 +28,7 @@ describe.skipIf(!databaseConfigured)("Password reset", () => {
     process.env.MIMORII_JWT_SECRET = "test-only-secret-with-at-least-thirty-two-characters";
     process.env.MIMORII_SCHEDULER_ENABLED = "false";
     process.env.MIMORII_RATE_LIMIT = "10000";
-    process.env.MIMORII_PUBLIC_URL = "http://localhost:4310";
+    process.env.PUBLIC_ORIGIN = "http://localhost:4310";
     process.env.MIMORII_SMTP_HOST = "";
     grantPlus();
     const { createApplication } = await import("../src/bootstrap.js");

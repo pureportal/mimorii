@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-const databaseConfigured = [
-  "MIMORII_DB_HOST",
-  "MIMORII_DB_PORT",
-  "MIMORII_DB_NAME",
-  "MIMORII_DB_USER",
-  "MIMORII_DB_PASSWORD",
-].every((name) => Boolean(process.env[name]));
+const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
   it("creates the current application schema", async () => {

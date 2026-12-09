@@ -32,7 +32,7 @@ async function main(): Promise<void> {
 
 function configureRelay(enrollmentKey: string): void {
   const server =
-    process.env.MIMORII_PUBLIC_URL ?? `http://localhost:${process.env.MIMORII_API_PORT ?? 4310}`;
+    process.env.PUBLIC_ORIGIN ?? `http://localhost:${process.env.MIMORII_API_PORT ?? 4310}`;
   execFileSync(
     "cargo",
     [

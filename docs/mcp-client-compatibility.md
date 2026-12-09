@@ -117,7 +117,7 @@ Cursor supports remote Streamable HTTP, OAuth, per-tool approval, and organizati
 
 ## Security and deployment constraints
 
-- Hosted clients require `MIMORII_PUBLIC_URL` to resolve to the exact public HTTPS origin and `/mcp` resource.
+- Hosted clients require `PUBLIC_ORIGIN` to resolve to the exact public HTTPS origin and `/mcp` resource.
 - Do not add vendor origins to `MIMORII_CORS_ORIGINS` unless a real browser request sends an `Origin` header. Add only the observed exact origin, never a wildcard.
 - Do not weaken Host validation for a client. Add `MIMORII_MCP_ALLOWED_HOSTS` only for a trusted proxy that rewrites `Host`.
 - Keep write-tool confirmation enabled in every client. Client trust and approval settings are not authorization controls.

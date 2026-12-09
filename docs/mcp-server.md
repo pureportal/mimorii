@@ -19,7 +19,7 @@ See [MCP client compatibility](mcp-client-compatibility.md) for the current clie
 
 ## Authorization
 
-Clients identify themselves with a Client ID Metadata Document or register through Dynamic Client Registration. Authorization uses the code flow with PKCE S256, and `resource` must be the canonical MCP URL derived from `MIMORII_PUBLIC_URL`:
+Clients identify themselves with a Client ID Metadata Document or register through Dynamic Client Registration. Authorization uses the code flow with PKCE S256, and `resource` must be the canonical MCP URL derived from `PUBLIC_ORIGIN`:
 
 ```text
 https://mimorii.example/mcp
@@ -49,7 +49,7 @@ The tool surface is projected from the `/api/v1` contract (`openapi/mimorii.open
 ## Deployment
 
 ```text
-MIMORII_PUBLIC_URL=https://mimorii.example
+PUBLIC_ORIGIN=https://mimorii.example
 ```
 
 Production requires HTTPS; HTTP is accepted only for loopback deployments. Use `MIMORII_MCP_ALLOWED_HOSTS` only when a trusted proxy sends a different `Host` value.

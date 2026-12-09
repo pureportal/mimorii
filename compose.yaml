@@ -3,18 +3,17 @@ services:
     image: postgres:16-alpine
     init: true
     environment:
-      POSTGRES_DB: ${MIMORII_DB_NAME:-mimorii}
-      POSTGRES_USER: ${MIMORII_DB_USER:-mimorii}
-      POSTGRES_PASSWORD: ${MIMORII_DB_PASSWORD:?Set MIMORII_DB_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-mimorii}
+      POSTGRES_USER: ${POSTGRES_USER:-mimorii}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:${MIMORII_DB_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - mimorii-postgres:/var/lib/postgresql/data
     restart: unless-stopped
     stop_grace_period: 30s
     healthcheck:
-      test:
-        ["CMD-SHELL", "pg_isready -U ${MIMORII_DB_USER:-mimorii} -d ${MIMORII_DB_NAME:-mimorii}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mimorii} -d ${POSTGRES_DB:-mimorii}"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -36,11 +35,7 @@ services:
     ports:
       - "4310:4310"
     environment:
-      MIMORII_DB_HOST: postgres
-      MIMORII_DB_PORT: 5432
-      MIMORII_DB_NAME: ${MIMORII_DB_NAME:-mimorii}
-      MIMORII_DB_USER: ${MIMORII_DB_USER:-mimorii}
-      MIMORII_DB_PASSWORD: ${MIMORII_DB_PASSWORD:?Set MIMORII_DB_PASSWORD in .env}
+      DATABASE_URL: postgres://${POSTGRES_USER:-mimorii}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-mimorii}
       MIMORII_JWT_SECRET: ${MIMORII_JWT_SECRET:?Set MIMORII_JWT_SECRET in .env}
       MIMORII_API_PORT: 4310
       MIMORII_RATE_LIMIT: ${MIMORII_RATE_LIMIT:-180}
@@ -59,7 +54,7 @@ services:
       MIMORII_AGENT_TASK_RETENTION_DAYS: ${MIMORII_AGENT_TASK_RETENTION_DAYS:-7}
       MIMORII_HEARTBEAT_RETENTION_DAYS: ${MIMORII_HEARTBEAT_RETENTION_DAYS:-365}
       MIMORII_SCHEDULER_ENABLED: ${MIMORII_SCHEDULER_ENABLED:-true}
-      MIMORII_PUBLIC_URL: ${MIMORII_PUBLIC_URL:-http://localhost:4310}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4310}
       MIMORII_MCP_ALLOWED_HOSTS: ${MIMORII_MCP_ALLOWED_HOSTS:-}
       MIMORII_SMTP_HOST: ${MIMORII_SMTP_HOST:-}
       MIMORII_SMTP_PORT: ${MIMORII_SMTP_PORT:-587}

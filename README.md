@@ -65,7 +65,7 @@ Copy-Item .env.example .env
 
 Open `.env` and replace these two values before starting:
 
-- `MIMORII_DB_PASSWORD`
+- `POSTGRES_PASSWORD` with letters and digits only
 - `MIMORII_JWT_SECRET` with at least 32 random characters
 
 Then start Mimorii:

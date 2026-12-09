@@ -13,31 +13,20 @@ loadDotEnv({
 postgresTypes.setTypeParser(20, (value) => Number.parseInt(value, 10));
 postgresTypes.setTypeParser(1700, (value) => Number.parseFloat(value));
 
-function requiredEnvironment(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} is required`);
-  return value;
-}
-
-function requiredPort(): number {
-  const value = Number.parseInt(requiredEnvironment("MIMORII_DB_PORT"), 10);
-  if (!Number.isInteger(value) || value < 1 || value > 65_535) {
-    throw new Error("MIMORII_DB_PORT must be a valid TCP port");
+function requiredDatabaseUrl(): string {
+  const value = process.env.DATABASE_URL?.trim();
+  if (!value) throw new Error("DATABASE_URL is required");
+  if (!/^postgres(ql)?:$/.test(new URL(value).protocol)) {
+    throw new Error("DATABASE_URL must be a postgres:// URL");
   }
   return value;
 }
 
-export const databaseConnection = {
-  host: requiredEnvironment("MIMORII_DB_HOST"),
-  port: requiredPort(),
-  dbName: requiredEnvironment("MIMORII_DB_NAME"),
-  user: requiredEnvironment("MIMORII_DB_USER"),
-  password: requiredEnvironment("MIMORII_DB_PASSWORD"),
-};
+export const databaseUrl = requiredDatabaseUrl();
 
 const databaseConfig = defineConfig({
   driver: PostgreSqlDriver,
-  ...databaseConnection,
+  clientUrl: databaseUrl,
   entities: [],
   discovery: { warnWhenNoEntities: false },
   dynamicImportProvider: (modulePath) =>

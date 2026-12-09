@@ -53,13 +53,7 @@ const seededUser = {
   password: "password",
 } as const;
 
-const databaseConfigured = [
-  "MIMORII_DB_HOST",
-  "MIMORII_DB_PORT",
-  "MIMORII_DB_NAME",
-  "MIMORII_DB_USER",
-  "MIMORII_DB_PASSWORD",
-].every((name) => Boolean(process.env[name]));
+const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   let app: INestApplication;
@@ -75,7 +69,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     process.env.MIMORII_SCHEDULER_ENABLED = "false";
     process.env.MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS = "true";
     process.env.MIMORII_RATE_LIMIT = "10000";
-    process.env.MIMORII_PUBLIC_URL = "http://localhost:4310";
+    process.env.PUBLIC_ORIGIN = "http://localhost:4310";
     grantPlus();
     const { createApplication } = await import("../src/bootstrap.js");
     app = await createApplication();
@@ -680,6 +674,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", authorization)
       .send({ teamId, title: "Mimorii database", kind: "service" })
       .expect(201);
+    const database = new URL(process.env.DATABASE_URL!);
     const check = await request(app.getHttpServer())
       .post("/api/v1/checks")
       .set("authorization", authorization)
@@ -691,16 +686,16 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         config: {
           target: {
             engine: "postgresql",
-            host: process.env.MIMORII_DB_HOST,
-            port: Number(process.env.MIMORII_DB_PORT),
-            database: process.env.MIMORII_DB_NAME,
-            username: process.env.MIMORII_DB_USER,
+            host: database.hostname,
+            port: Number(database.port || 5432),
+            database: database.pathname.slice(1),
+            username: decodeURIComponent(database.username),
             tls: false,
           },
           connectionWarningPercent: 100,
           query: { statement: "SELECT 1 AS value", expectedValue: 1 },
         },
-        secret: process.env.MIMORII_DB_PASSWORD,
+        secret: decodeURIComponent(database.password),
         execution: { kind: "direct" },
       })
       .expect(201);

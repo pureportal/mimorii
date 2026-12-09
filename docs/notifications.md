@@ -59,7 +59,7 @@ Keep this key pair stable. Changing it requires browsers to create new subscript
 For a deployment at `https://mimorii.example.com`, also use:
 
 ```dotenv
-MIMORII_PUBLIC_URL=https://mimorii.example.com
+PUBLIC_ORIGIN=https://mimorii.example.com
 MIMORII_CORS_ORIGINS=https://mimorii.example.com,tauri://localhost,http://tauri.localhost
 ```
 

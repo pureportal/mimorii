@@ -55,11 +55,7 @@ jobs:
     env:
       MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS: "true"
       MIMORII_CORS_ORIGINS: http://localhost:5180
-      MIMORII_DB_HOST: 127.0.0.1
-      MIMORII_DB_NAME: mimorii
-      MIMORII_DB_PASSWORD: mimorii-test-password
-      MIMORII_DB_PORT: "5432"
-      MIMORII_DB_USER: mimorii
+      DATABASE_URL: postgres://mimorii:mimorii-test-password@127.0.0.1:5432/mimorii
       MIMORII_JWT_SECRET: test-only-secret-with-at-least-thirty-two-characters
       MIMORII_SCHEDULER_ENABLED: "false"
       NODE_ENV: test

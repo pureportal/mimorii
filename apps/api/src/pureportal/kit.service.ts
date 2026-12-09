@@ -10,18 +10,11 @@ import { publicBaseUrl } from "../common/public-url.js";
 import { TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { DatabaseInitService } from "../database/database-init.service.js";
-import { databaseConnection } from "../mikro-orm.config.js";
+import { databaseUrl } from "../mikro-orm.config.js";
 
 @Injectable()
 export class KitService implements OnModuleInit, OnApplicationShutdown {
-  readonly pool = new pg.Pool({
-    host: databaseConnection.host,
-    port: databaseConnection.port,
-    database: databaseConnection.dbName,
-    user: databaseConnection.user,
-    password: databaseConnection.password,
-    max: 5,
-  });
+  readonly pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
   readonly authorizationServer = createAuthorizationServer({
     issuer: publicBaseUrl(),
     resourceName: TITLE,
