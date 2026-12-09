@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { authClient } from "../lib/auth-client";
 import { useLocale } from "../lib/locale";
 
-export const legalLinks: LegalLinks = { terms: "/terms", privacy: "/privacy" };
+export const legalLinks: LegalLinks = { terms: "/terms", privacy: "/privacy", imprint: "/imprint" };
 
 const shared = {
   logo: "/icon.svg",

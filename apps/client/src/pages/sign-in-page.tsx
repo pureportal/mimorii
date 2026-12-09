@@ -29,7 +29,7 @@ export function SignInPage() {
       <SignInScreen
         legal={legalLinks}
         onSignedIn={() => void finish()}
-        {...(returnTo ? { returnTo } : {})}
+        returnTo={returnTo ?? "/app"}
       />
     </KitAuthPage>
   );
