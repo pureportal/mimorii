@@ -465,8 +465,7 @@ export default defineSuite<MimoriiTarget>({
       id: "team-name",
       category: "covered",
       prompt: "What is my Mimorii team called?",
-      verify: ({ target, transcript }) =>
-        transcript.answer.includes(target.teamTitle) || "The answer does not name the team",
+      verify: (outcome) => answerIncludes<MimoriiTarget>(outcome.target.teamTitle)(outcome),
     },
     {
       id: "event-types",
