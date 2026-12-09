@@ -1,3 +1,4 @@
+import { generateSecret, verifyWebhook } from "@pureportal/webhooks";
 import type { INestApplication } from "@nestjs/common";
 import { notificationEvents, snakeCase, termsVersion } from "@mimorii/contracts";
 import { createHash, randomUUID } from "node:crypto";
@@ -65,8 +66,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
   let fixtureServer: Server | undefined;
   let fixtureUrl: string;
   const webhookRequests: Array<{
-    event: string | undefined;
-    signature: string | undefined;
+    headers: Headers;
     body: string;
   }> = [];
 
@@ -86,17 +86,11 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         const chunks: Buffer[] = [];
         incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
         incoming.on("end", () => {
-          webhookRequests.push({
-            event:
-              typeof incoming.headers["x-mimorii-event"] === "string"
-                ? incoming.headers["x-mimorii-event"]
-                : undefined,
-            signature:
-              typeof incoming.headers["x-mimorii-signature"] === "string"
-                ? incoming.headers["x-mimorii-signature"]
-                : undefined,
-            body: Buffer.concat(chunks).toString("utf8"),
-          });
+          const headers = new Headers();
+          for (const [name, value] of Object.entries(incoming.headers)) {
+            if (typeof value === "string") headers.set(name, value);
+          }
+          webhookRequests.push({ headers, body: Buffer.concat(chunks).toString("utf8") });
           response.writeHead(204);
           response.end();
         });
@@ -2128,6 +2122,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     const teamId = account.teams[0]!.id;
     const authorization = `Bearer ${account.accessToken}`;
     const webhookUrl = new URL("/webhook", fixtureUrl).toString();
+    const channelSecret = generateSecret();
     const channel = await request(app.getHttpServer())
       .post("/api/v1/notification-channels")
       .set("authorization", authorization)
@@ -2136,7 +2131,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         title: "Operations webhook",
         type: "webhook",
         webhookUrl,
-        webhookSecret: "test-signing-secret",
+        webhookSecret: channelSecret,
         enabled: true,
       })
       .expect(201);
@@ -2192,11 +2187,17 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", authorization)
       .expect(200);
     expect(delivery.body).toMatchObject({ status: "delivered", attempts: 1 });
-    expect(webhookRequests.at(-1)).toMatchObject({ event: "incident.updated" });
-    expect(webhookRequests.at(-1)?.signature).toMatch(/^sha256=[a-f0-9]{64}$/);
-    expect(JSON.parse(webhookRequests.at(-1)!.body)).toMatchObject({
-      event: "incident.updated",
-      data: { title: "Mimorii test notification" },
+    const tested = webhookRequests.at(-1)!;
+    expect(tested.headers.get("user-agent")).toBe("PurePortal-Webhooks/mimorii");
+    expect(() => verifyWebhook(channelSecret, tested.headers, tested.body)).not.toThrow();
+    expect(JSON.parse(tested.body)).toMatchObject({
+      type: "mimorii.notification_channel.tested",
+      tenant: null,
+      subject: {
+        uri: `mimorii://notification_channel/${channel.body.id}`,
+        title: "Mimorii test notification",
+      },
+      data: { teamId, severity: "info" },
     });
 
     const resource = await request(app.getHttpServer())
@@ -2255,7 +2256,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         expect(body.items).toEqual([expect.objectContaining({ status: "delivered" })]);
         expect(body.nextCursor).toEqual(expect.any(String));
       });
-    expect(webhookRequests.at(-1)).toMatchObject({ event: "incident.opened" });
+    expect(JSON.parse(webhookRequests.at(-1)!.body)).toMatchObject({
+      type: "mimorii.incident.opened",
+      data: { teamId, resourceIds: [resource.body.id] },
+    });
     await request(app.getHttpServer())
       .post(`/api/v1/notification-deliveries/${routedId}/retry`)
       .set("authorization", authorization)

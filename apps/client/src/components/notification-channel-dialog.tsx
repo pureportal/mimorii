@@ -158,6 +158,8 @@ export function NotificationChannelDialog({
                     name="webhookSecret"
                     visibilityLabel="signing secret"
                     maxLength={200}
+                    pattern="whsec_[A-Za-z0-9+\/]{24,}={0,2}"
+                    placeholder="whsec_"
                   />
                 </Field>
               ) : null}

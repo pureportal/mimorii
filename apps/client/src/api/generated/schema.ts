@@ -11012,7 +11012,7 @@ export interface operations {
                      * @description Address that webhook channels post to.
                      */
                     webhookUrl?: string;
-                    /** @description Signing secret for webhook channels. An empty string removes it. */
+                    /** @description Standard Webhooks signing secret (whsec_ followed by base64) for webhook channels. An empty string removes it. */
                     webhookSecret?: string;
                     /** @description Team members who get push notifications. */
                     pushUserIds?: string[];
@@ -11118,7 +11118,7 @@ export interface operations {
                      * @description Address that webhook channels post to.
                      */
                     webhookUrl?: string;
-                    /** @description Signing secret for webhook channels. An empty string removes it. */
+                    /** @description Standard Webhooks signing secret (whsec_ followed by base64) for webhook channels. An empty string removes it. */
                     webhookSecret?: string;
                     /** @description Team members who get push notifications. */
                     pushUserIds?: string[];

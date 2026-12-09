@@ -93,7 +93,10 @@ const channelSettings = {
   webhookSecret: z
     .string()
     .max(200)
-    .describe("Signing secret for webhook channels. An empty string removes it."),
+    .regex(/^(whsec_[A-Za-z0-9+/]{24,}={0,2})?$/)
+    .describe(
+      "Standard Webhooks signing secret (whsec_ followed by base64) for webhook channels. An empty string removes it."
+    ),
   pushUserIds: z.array(id).min(1).max(100).describe("Team members who get push notifications."),
   enabled: z.boolean(),
 };

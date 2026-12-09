@@ -15,9 +15,28 @@ The webhook address decides the message format:
 | `*.webhook.office.com`, `*.logic.azure.com`, `*.powerplatform.com` | Microsoft Teams adaptive card                          |
 | `chat.googleapis.com`                                              | Google Chat message                                    |
 | `ntfy.sh`                                                          | ntfy notification with title, priority, and click link |
-| any other address                                                  | JSON `{ event, timestamp, data }`                      |
+| any other address                                                  | Standard Webhooks event (below)                        |
 
-Every request carries `x-mimorii-event` and `x-mimorii-timestamp`. With a signing secret, `x-mimorii-signature` is `sha256=` followed by the HMAC-SHA256 of `<timestamp>.<body>`.
+Other addresses receive a [Standard Webhooks](https://www.standardwebhooks.com/) event:
+
+```json
+{
+  "type": "mimorii.incident.opened",
+  "id": "evt_…",
+  "occurredAt": "2026-12-09T10:00:00.000Z",
+  "tenant": null,
+  "subject": {
+    "uri": "mimorii://incident/…",
+    "webUrl": "https://…/open/incident/…",
+    "title": "Checkout errors"
+  },
+  "data": { "teamId": "…", "message": "…", "severity": "warning", "resourceIds": ["…"] }
+}
+```
+
+Types are `mimorii.incident.opened|updated|resolved`, `mimorii.check.degraded|recovered`, `mimorii.maintenance.started|completed`, `mimorii.objective.breached`, `mimorii.resource_alert.triggered|recovered`, and `mimorii.notification_channel.tested` for **Test**. Requests carry `webhook-id` (the same on automatic retries) and `webhook-timestamp`; with a signing secret (`whsec_…`) they also carry `webhook-signature`, which any Standard Webhooks library verifies.
+
+To receive events without a notification channel, create a subscription under **Settings → Webhooks** or with `create_webhook_subscription`.
 
 ## Browser setup
 

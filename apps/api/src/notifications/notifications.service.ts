@@ -6,7 +6,7 @@ import type {
   NotificationDeliverySummary,
   NotificationEvent,
 } from "@mimorii/contracts";
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { AuditService } from "../common/audit.service.js";
 import {
   createSignedReference,
@@ -25,7 +25,8 @@ import { PushDeliveryService } from "./push-delivery.service.js";
 import { PushEndpointsService } from "./push-endpoints.service.js";
 import { MailService } from "../common/mail.service.js";
 import { pinnedRequest } from "../common/pinned-request.js";
-import { webhookRequest } from "./webhook-payload.js";
+import { webhookRequest, type WebhookNotification } from "./webhook-payload.js";
+import { SLUG } from "../contract/shared.js";
 import { publicBaseUrl } from "../common/public-url.js";
 import { TargetSafetyService, UnsafeTargetException } from "../common/target-safety.service.js";
 
@@ -275,6 +276,7 @@ export class NotificationsService {
     await this.access.require(userId, teamId, "admin");
     const channel = await this.requireChannel(teamId, id);
     const deliveryId = await this.enqueueChannel(channel, "incident.updated", {
+      notificationChannelId: id,
       title: "Mimorii test notification",
       message: "This channel is configured correctly.",
       severity: "info",
@@ -495,7 +497,16 @@ export class NotificationsService {
       }
       const configuration = decryptConfiguration<ChannelConfiguration>(row.configuration_json);
       if (row.channel_type === "webhook") {
-        await this.sendWebhook(row.event, payload, configuration as WebhookConfiguration);
+        await this.sendWebhook(
+          {
+            id: row.id,
+            teamId: row.team_id,
+            event: row.event,
+            payload,
+            occurredAt: new Date(row.created_at),
+          },
+          configuration as WebhookConfiguration
+        );
       } else {
         await this.sendEmail(row.event, payload, configuration as EmailConfiguration);
       }
@@ -524,24 +535,21 @@ export class NotificationsService {
   }
 
   private async sendWebhook(
-    event: NotificationEvent,
-    payload: Record<string, unknown>,
+    notification: WebhookNotification,
     configuration: WebhookConfiguration
   ): Promise<void> {
-    const timestamp = new Date().toISOString();
-    const request = webhookRequest(configuration.url, event, payload, timestamp);
+    const request = webhookRequest(
+      configuration.url,
+      notification,
+      configuration.secret,
+      new Date()
+    );
     const body = request.body;
     const headers: Record<string, string> = {
       ...request.headers,
       "content-type": request.contentType,
-      "user-agent": "Mimorii/0.1 notification",
-      "x-mimorii-event": event,
-      "x-mimorii-timestamp": timestamp,
+      "user-agent": `PurePortal-Webhooks/${SLUG}`,
     };
-    if (configuration.secret) {
-      headers["x-mimorii-signature"] =
-        `sha256=${createHmac("sha256", configuration.secret).update(`${timestamp}.${body}`).digest("hex")}`;
-    }
     const url = this.targets.validateHttpUrl(configuration.url);
     const [address] = await this.targets.resolvePublicHost(url.hostname).catch((error: unknown) => {
       if (error instanceof UnsafeTargetException) {
