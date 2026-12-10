@@ -125,19 +125,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      DATABASE_URL: postgres://mimorii:mimorii-test-password@127.0.0.1:5432/mimorii
+      MIMORII_E2E_DATABASE_URL: postgres://mimorii:mimorii-test-password@127.0.0.1:5432/mimorii_e2e
       NODE_ENV: test
     services:
       postgres:
         image: postgres:18-alpine
         env:
-          POSTGRES_DB: mimorii
+          POSTGRES_DB: mimorii_e2e
           POSTGRES_PASSWORD: mimorii-test-password
           POSTGRES_USER: mimorii
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U mimorii -d mimorii"
+          --health-cmd "pg_isready -U mimorii -d mimorii_e2e"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12

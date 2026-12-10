@@ -10,7 +10,7 @@ interface TokenResponse {
 }
 
 let accessToken: { server: string; value: string } | null = null;
-let pendingRefresh: Promise<string | null> | null = null;
+const pendingRefresh = new Map<string, Promise<string | null>>();
 
 function serverRoot(serverUrl: string): string {
   return serverUrl.replace(/\/api$/, "");
@@ -36,6 +36,7 @@ async function requestTokens(serverUrl: string, parameters: Record<string, strin
   const root = serverRoot(serverUrl);
   const response = await fetch(`${root}/oauth/token`, {
     method: "POST",
+    redirect: "error",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       client_id: ANDROID_CLIENT_ID,
@@ -108,10 +109,13 @@ async function refreshAccessToken(serverUrl: string): Promise<string | null> {
 }
 
 function freshAccessToken(serverUrl: string): Promise<string | null> {
-  pendingRefresh ??= refreshAccessToken(serverUrl).finally(() => {
-    pendingRefresh = null;
+  const pending = pendingRefresh.get(serverUrl);
+  if (pending) return pending;
+  const refresh = refreshAccessToken(serverUrl).finally(() => {
+    pendingRefresh.delete(serverUrl);
   });
-  return pendingRefresh;
+  pendingRefresh.set(serverUrl, refresh);
+  return refresh;
 }
 
 export async function nativeFetch(
@@ -119,10 +123,18 @@ export async function nativeFetch(
   url: string,
   init: RequestInit & { headers: Headers }
 ): Promise<Response> {
+  const api = new URL(serverUrl);
+  const target = new URL(url);
+  if (
+    target.origin !== api.origin ||
+    (target.pathname !== api.pathname && !target.pathname.startsWith(`${api.pathname}/`))
+  ) {
+    throw new Error("Request is outside the selected Mimorii API");
+  }
   const send = (token: string | null) => {
     const headers = new Headers(init.headers);
     if (token) headers.set("authorization", `Bearer ${token}`);
-    return fetch(url, { ...init, headers });
+    return fetch(url, { ...init, headers, redirect: "error" });
   };
   const current = accessToken?.server === serverUrl ? accessToken.value : null;
   const response = await send(current ?? (await freshAccessToken(serverUrl)));
@@ -141,6 +153,7 @@ export async function signOutNative(serverUrl: string): Promise<void> {
   if (!token) return;
   await fetch(`${serverRoot(serverUrl)}/oauth/revoke`, {
     method: "POST",
+    redirect: "error",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token, client_id: ANDROID_CLIENT_ID }),
   });

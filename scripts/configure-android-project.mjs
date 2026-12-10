@@ -121,8 +121,8 @@ const configuredAppBuild = appBuild
     'implementation("androidx.activity:activity-ktx:1.12.4")'
   )
   .replace(
-    /isMinifyEnabled = true\r?\n(?!\s*isShrinkResources = true)/,
-    "isMinifyEnabled = true\n            isShrinkResources = true\n"
+    /(getByName\("release"\) \{)(?!\s*isShrinkResources = true)/,
+    "$1\n            isShrinkResources = true"
   )
   .replace(/applicationId = "[^"]+"/, `applicationId = "${product.applicationId}"`)
   .concat(appBuild.includes("prepareLegalAssets") ? "" : legalAssetsBuild);

@@ -26,6 +26,7 @@ const agentUiCargoLock = readFile("apps/agent-desktop-ui/Cargo.lock");
 const mobileAgentCargo = readFile("apps/agent-mobile/Cargo.toml");
 const mobileAgentCargoLock = readFile("apps/agent-mobile/Cargo.lock");
 const pushCargo = readFile("apps/client/src-tauri/plugins/push/Cargo.toml");
+const nativeSignInCargo = readFile("apps/client/src-tauri/plugins/native-sign-in/Cargo.toml");
 const tauriEntryPoint = readFile("apps/client/src-tauri/src/lib.rs");
 const clientEntryPoint = readFile("apps/client/src/main.tsx");
 const agentEntryPoint = readFile("apps/client/src/agent-main.tsx");
@@ -71,6 +72,14 @@ const versions = new Map([
     "apps/client/src-tauri/Cargo.lock#tauri-plugin-push",
     cargoLockPackageVersion(clientCargoLock, "tauri-plugin-push"),
   ],
+  [
+    "apps/client/src-tauri/plugins/native-sign-in/Cargo.toml",
+    cargoPackageValue(nativeSignInCargo, "version"),
+  ],
+  [
+    "apps/client/src-tauri/Cargo.lock#tauri-plugin-native-sign-in",
+    cargoLockPackageVersion(clientCargoLock, "tauri-plugin-native-sign-in"),
+  ],
   ["apps/client/src-tauri/tauri.conf.json", tauriConfig.version],
   ["openapi/mimorii.openapi.json", openApi.info?.version],
 ]);
@@ -113,7 +122,7 @@ expectEqual(
 );
 expectArrayEqual(
   androidClientCapability?.permissions,
-  ["push:default", "pureportal-play-billing:default"],
+  ["push:default", "native-sign-in:default", "pureportal-play-billing:default"],
   "Android client permissions"
 );
 const androidAgentCapability = androidAgentConfig.app?.security?.capabilities?.[0];
@@ -288,8 +297,11 @@ if (
     "dep:tauri-plugin-agent-mobile,dep:tauri-plugin-barcode-scanner" ||
   !clientCargo.includes('tauri-plugin-barcode-scanner = { version = "2.4", optional = true }') ||
   cargoFeature(clientCargo, "client-app") !==
-    "dep:tauri-plugin-push,dep:pureportal-billing,dep:tauri-plugin-pureportal-play-billing" ||
-  !clientCargo.includes('tauri-plugin-push = { path = "plugins/push", optional = true }')
+    "dep:tauri-plugin-push,dep:tauri-plugin-native-sign-in,dep:pureportal-billing,dep:tauri-plugin-pureportal-play-billing" ||
+  !clientCargo.includes('tauri-plugin-push = { path = "plugins/push", optional = true }') ||
+  !clientCargo.includes(
+    'tauri-plugin-native-sign-in = { path = "plugins/native-sign-in", optional = true }'
+  )
 ) {
   throw new Error("Android Client and Agent native plugins must use separate Cargo features");
 }
@@ -298,7 +310,8 @@ if (
   !tauriEntryPoint.includes("builder.plugin(tauri_plugin_agent_mobile::init())") ||
   !tauriEntryPoint.includes("builder.plugin(tauri_plugin_barcode_scanner::init())") ||
   !tauriEntryPoint.includes('#[cfg(feature = "client-app")]') ||
-  !tauriEntryPoint.includes("builder.plugin(tauri_plugin_push::init())")
+  !tauriEntryPoint.includes("builder.plugin(tauri_plugin_push::init())") ||
+  !tauriEntryPoint.includes("builder.plugin(tauri_plugin_native_sign_in::init())")
 ) {
   throw new Error("Android Client and Agent must initialize only their native plugin");
 }

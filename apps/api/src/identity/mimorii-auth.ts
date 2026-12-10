@@ -50,6 +50,7 @@ export function createMimoriiAuth(options: {
   hooks?: AuthHooks;
 }): Auth {
   const origin = publicBaseUrl();
+  const { protocol, hostname } = new URL(origin);
   return createAuth({
     appName: TITLE,
     slug: SLUG,
@@ -58,7 +59,7 @@ export function createMimoriiAuth(options: {
     secret: serverSecret(),
     kind: "consumer",
     methods: {
-      passkey: origin.startsWith("https:"),
+      passkey: protocol === "https:" || hostname === "localhost",
       email: options.mailer !== null,
       password: true,
     },
