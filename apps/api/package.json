@@ -46,7 +46,7 @@
     "@pureportal/auth": "link:../../../kit/packages/auth",
     "@pureportal/billing": "0.3.14",
     "@pureportal/billing-catalog": "0.3.14",
-    "@pureportal/oauth": "0.4.5",
+    "@pureportal/oauth": "link:../../../kit/packages/oauth",
     "@pureportal/server": "0.4.5",
     "@pureportal/webhooks": "0.4.5",
     "compression": "^1.8.2",
