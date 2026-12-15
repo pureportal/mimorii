@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
   injectWorkspacePackages: true
 
+overrides:
+  '@pureportal/oauth': link:../kit/packages/oauth
+
 importers:
 
   .:
@@ -1570,9 +1573,6 @@ packages:
       pg:
         optional: true
 
-  '@pureportal/catalog@0.3.14':
-    resolution: {integrity: sha512-TDWEYoF5/7XGMxvn1AIkDDzrDoHKOPVu7QWolgHW2REft+h8eLOJ5TuNI9+X+XOYIZwaVvc3fzW3G47Wv+0ANA==, tarball: https://npm.pkg.github.com/download/@pureportal/catalog/0.3.14/912c2cfec77a74a6cd6221e93f733f9b94143819}
-
   '@pureportal/catalog@0.4.5':
     resolution: {integrity: sha512-xM+txn+3KZoS2Xnky99eZsdmYLf/3eJQfMI6nfEhKh/BujruTEqnrxaiCdWq19ffDDldP4tWmB/+fQjQ2PALfA==, tarball: https://npm.pkg.github.com/download/@pureportal/catalog/0.4.5/0780b848ff116577ac2b5feeac50fefa23ab1b3f}
 
@@ -1594,16 +1594,6 @@ packages:
 
   '@pureportal/net@0.4.5':
     resolution: {integrity: sha512-QjMkSspGpwwxP7fYKTS/oQqZMrSdtOGkth4DA/gGcNztWuRxdNaCIdVavPhfx6cFC3TnigTswqSWMmmTdv0EGQ==, tarball: https://npm.pkg.github.com/download/@pureportal/net/0.4.5/3eab13beb56ccf30aec407bcf7d95f09f604fb14}
-
-  '@pureportal/oauth@0.3.14':
-    resolution: {integrity: sha512-U2qmVOvD0XEcsk6NUDNM2R+De1VvVTtewrMtPORzsweUFdynUqhxxI2ohSuYyQ7mtRA8fKVKjKPo5ukuJ51jzA==, tarball: https://npm.pkg.github.com/download/@pureportal/oauth/0.3.14/3f437028f611ca839f93abd290ef18f0e86dbb95}
-    peerDependencies:
-      pg: ^8.23.1
-
-  '@pureportal/oauth@0.4.5':
-    resolution: {integrity: sha512-S3QvdxyTv/BObzMkEfYnh1EycXWfXovhmG2hvTf3yb0nnmk62J+JEuMwKoARFLlvQ+rJlYUBnSG32SuwWGWkZA==, tarball: https://npm.pkg.github.com/download/@pureportal/oauth/0.4.5/48c1c644c5ec79b6bc8b4b747daa58452237c090}
-    peerDependencies:
-      pg: ^8.23.1
 
   '@pureportal/parity@0.4.5':
     resolution: {integrity: sha512-rhhrV2BLvliAzJpot5FeZ036hvZ1t2FwOhpIiSoPKHACcJNsPCEHw0L4NO+9cd7PUNKAe+IcJJ/ODK6aUWXOFg==, tarball: https://npm.pkg.github.com/download/@pureportal/parity/0.4.5/60fcca18972e4a91d990aaed31d354dc23fc08d7}
@@ -6743,7 +6733,7 @@ snapshots:
       '@orpc/openapi': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/zod': 1.17.3(@opentelemetry/api@1.9.1)(@orpc/contract@1.17.3(@opentelemetry/api@1.9.1))(@orpc/server@1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3))(ws@8.21.3)(zod@4.6.7)
-      '@pureportal/oauth': 0.3.14(pg@8.23.1)
+      '@pureportal/oauth': link:../kit/packages/oauth
       pg: 8.23.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -6758,7 +6748,7 @@ snapshots:
       '@orpc/openapi': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/zod': 1.17.3(@opentelemetry/api@1.9.1)(@orpc/contract@1.17.3(@opentelemetry/api@1.9.1))(@orpc/server@1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3))(ws@8.21.3)(zod@4.6.7)
-      '@pureportal/oauth': 0.4.5(pg@8.23.1)
+      '@pureportal/oauth': link:../kit/packages/oauth
       pg: 8.23.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -6785,8 +6775,6 @@ snapshots:
       - crossws
       - fastify
       - ws
-
-  '@pureportal/catalog@0.3.14': {}
 
   '@pureportal/catalog@0.4.5': {}
 
@@ -6816,20 +6804,6 @@ snapshots:
       ipaddr.js: 2.5.0
       undici: 8.14.1
 
-  '@pureportal/oauth@0.3.14(pg@8.23.1)':
-    dependencies:
-      '@pureportal/catalog': 0.3.14
-      '@pureportal/net': 0.3.14
-      pg: 8.23.1
-      zod: 4.6.7
-
-  '@pureportal/oauth@0.4.5(pg@8.23.1)':
-    dependencies:
-      '@pureportal/catalog': 0.4.5
-      '@pureportal/net': 0.4.5
-      pg: 8.23.1
-      zod: 4.6.7
-
   '@pureportal/parity@0.4.5(@playwright/test@1.65.2)':
     dependencies:
       '@playwright/test': 1.65.2
@@ -6841,7 +6815,7 @@ snapshots:
       '@modelcontextprotocol/server': 2.4.0
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@pureportal/api': 0.4.5(@opentelemetry/api@1.9.1)(pg@8.23.1)(ws@8.21.3)
-      '@pureportal/oauth': 0.4.5(pg@8.23.1)
+      '@pureportal/oauth': link:../kit/packages/oauth
       pg: 8.23.1
       quickjs-emscripten: 0.32.0
       zod: 4.6.7

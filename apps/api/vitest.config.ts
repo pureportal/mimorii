@@ -8,5 +8,6 @@ export default defineConfig({
     fileParallelism: false,
     hookTimeout: 20_000,
     testTimeout: 20_000,
+    server: { deps: { external: [/\/kit\/packages\/oauth\//] } },
   },
 });
