@@ -6,7 +6,7 @@ settings:
   injectWorkspacePackages: true
 
 overrides:
-  '@pureportal/oauth': link:../kit/packages/oauth
+  '@pureportal/oauth': 0.6.0
 
 importers:
 
@@ -70,8 +70,8 @@ importers:
         specifier: 0.4.5
         version: 0.4.5(@opentelemetry/api@1.9.1)(pg@8.23.1)(ws@8.21.3)
       '@pureportal/auth':
-        specifier: link:../../../kit/packages/auth
-        version: link:../../../kit/packages/auth
+        specifier: 0.6.0
+        version: 0.6.0(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)(cors@2.8.6)(express@5.2.1)(hono@4.13.24)(pg@8.23.1)
       '@pureportal/billing':
         specifier: 0.3.14
         version: 0.3.14(@opentelemetry/api@1.9.1)(pg@8.23.1)(ws@8.21.3)
@@ -79,8 +79,8 @@ importers:
         specifier: 0.3.14
         version: 0.3.14
       '@pureportal/oauth':
-        specifier: link:../../../kit/packages/oauth
-        version: link:../../../kit/packages/oauth
+        specifier: 0.6.0
+        version: 0.6.0(pg@8.23.1)
       '@pureportal/server':
         specifier: 0.4.5
         version: 0.4.5(@modelcontextprotocol/client@2.4.0)(@modelcontextprotocol/core@2.4.0)(@opentelemetry/api@1.9.1)(pg@8.23.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(ws@8.21.3)
@@ -146,8 +146,8 @@ importers:
         specifier: 0.4.5
         version: 0.4.5(typescript@5.9.3)
       '@pureportal/auth-conformance':
-        specifier: link:../../../kit/packages/conformance
-        version: link:../../../kit/packages/conformance
+        specifier: npm:@pureportal/conformance@0.6.0
+        version: '@pureportal/conformance@0.6.0(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(zod@4.6.7)'
       '@pureportal/catalog':
         specifier: 0.4.5
         version: 0.4.5
@@ -206,8 +206,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/contracts
       '@pureportal/auth-react':
-        specifier: link:../../../react/packages/auth-react
-        version: link:../../../react/packages/auth-react
+        specifier: 0.6.0
+        version: 0.6.0(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)(cors@2.8.6)(express@5.2.1)(hono@4.13.24)(react@19.2.3)
       '@pureportal/billing-react':
         specifier: 0.3.14
         version: 0.3.14(react@19.2.3)
@@ -755,6 +755,9 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
+  '@hexagon/base64@1.1.28':
+    resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
+
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
     engines: {node: '>=20'}
@@ -984,6 +987,9 @@ packages:
     engines: {node: '>= 10.16.0'}
     peerDependencies:
       jsep: ^0.4.0||^1.0.0
+
+  '@levischuck/tiny-cbor@0.2.13':
+    resolution: {integrity: sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q==}
 
   '@lukeed/csprng@1.1.0':
     resolution: {integrity: sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA==}
@@ -1507,6 +1513,65 @@ packages:
   '@paralleldrive/cuid2@2.3.1':
     resolution: {integrity: sha512-XO7cAxhnTZl0Yggq6jOgjiOHhbgcO4NqFqwSmQpjK3b6TEE6Uj/jfSk6wzYyemh3+I0sHirKSetjQwn5cZktFw==}
 
+  '@peculiar/asn1-android@2.11.1':
+    resolution: {integrity: sha512-AuUBRDNdWrgtnuJGXARa0Xdtq6OAD8GqezDQz6Qka7kyynMo9fzkcrtpBEHuX984uEB570BrhMZfJfkUDfpQfw==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-asym-key@2.11.1':
+    resolution: {integrity: sha512-YtXR0FbDtjHuNGvWXD4HFE7th5xYwG67O+ApDH/FZsjj5MOrWHzDvqwZ1vm6uFUJtMAkUDcF6VMPGOJ5gnLyUA==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-cms@2.11.1':
+    resolution: {integrity: sha512-Bk+oatE62dW0Tzzpfk6vdQxfGGEfvuGdWgmijnKjcv7HqZCJISs85z4zw2uDArrk+R1Oel1wts/BBl7HHrtAcA==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-csr@2.11.1':
+    resolution: {integrity: sha512-KVfbXaKng8886/tOPG55t5K1XkTkGbR4amjIJzytXWobFU5nZgw/sKnSpa1hxP17nUSsrOF/7Mt9WUYeyLsi6Q==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-ecc@2.11.1':
+    resolution: {integrity: sha512-7MSNji77fQa/oN3WAfwagMy8EoJFg50sW4hZ1dtr0zU1BSugit0I2DGpIdPhvkNplopQhz5bogxpn1077eaamA==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-pfx@2.11.1':
+    resolution: {integrity: sha512-2SN2z8qkc2hk/GgTYA8RN54wtsCDZShg9gI2Mq1vLhdj1adcv5fhTbiEmExZUaAMqlizxiEpULQDfHM5iYtn1g==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-pkcs8@2.11.1':
+    resolution: {integrity: sha512-HqsSrnpQghRp9SM9QSmR6fa4z/BNktnKq7928+oq4qF0VAnuHZ4cyePKvcxh9fP4taBCP/WHNItlVNsYaQm2qw==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-pkcs9@2.11.1':
+    resolution: {integrity: sha512-OHFkTg8D2zYafILqFE4KPbqX8srpvd3diGDc2h2cduumawc765mOHGcuFMGvLWlL2bbCMWMmMSCtlXptsOuiPA==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-rsa@2.11.1':
+    resolution: {integrity: sha512-6KwKGjulF489CpidZqkogNgLj6oGzgC4BL2FClM8PuJQ4t5NqT4q4a6A4vrSxBIBhMnL8hGYkLOpbVw0Vq38Tw==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-schema@2.11.1':
+    resolution: {integrity: sha512-jaU9OaCcbZUdyXx9hMETZB9xoNmxTGjOGFqd3cOwKFkpKnyKd9WxF3uqj4PvX4cyOMP9bSdHg5YyML2qtx/d/g==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-x509-attr@2.11.1':
+    resolution: {integrity: sha512-n7RKFrbTzt8pGBlZ90kmKEn1qsLTTyw7lrvHMK0xsA42kQugPk/GXYpNbEcl7DkkdVsU/one5UX7KQPfxLj8vQ==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-x509-post-quantum@2.11.1':
+    resolution: {integrity: sha512-yD/pxCQ97nzwF7MGAW4kRd1WVLiMPhD39HxOnAr38DfGFwbpVhPnMbq+r6WX0XUrxn4w8ulsTdUafwVl46igLA==}
+    engines: {node: '>=14'}
+
+  '@peculiar/asn1-x509@2.11.1':
+    resolution: {integrity: sha512-SXU4/X6B3FquqQAN6ARI0bFDUV7+L1WlvPEPMKzEMkstd2D7UyM0r93fv241+OjdhqAKYGx5MvV3gzZMAp0APA==}
+    engines: {node: '>=14'}
+
+  '@peculiar/utils@2.0.3':
+    resolution: {integrity: sha512-+oL3HPFRIZ1St2K50lWCXiioIgSoxzz7R1J3uF6neO2yl1sgmpgY6XXJH4BdpoDkMWznQTeYF6oWNDZLCdQ4eQ==}
+
+  '@peculiar/x509@2.2.0':
+    resolution: {integrity: sha512-adpW58ySPQMOUPv8pTKT3RIyCFqfUFt8X05ukPdtkQToXDVr8dMtxuenik1yx8tNFTbpApWsM/Hi5SzlIx48+Q==}
+    engines: {node: '>=20.0.0'}
+
   '@pkgjs/parseargs@0.11.0':
     resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
     engines: {node: '>=14'}
@@ -1557,6 +1622,17 @@ packages:
     peerDependencies:
       pg: ^8.23.1
 
+  '@pureportal/auth-react@0.6.0':
+    resolution: {integrity: sha512-xNzfpFC2MhTiBeA/BBtiW28a4DGRdIFaBwpL7E+1ed0mdXxK90A+UT+KPN2X+Yhn8dPiIChhpXPt8UTr11odHw==, tarball: https://npm.pkg.github.com/download/@pureportal/auth-react/0.6.0/cbc49b137444610af19ebf8410fd993f1a5f60ff}
+    peerDependencies:
+      react: ^19.0.0
+
+  '@pureportal/auth@0.6.0':
+    resolution: {integrity: sha512-y11cnC5FuL0tI4aYbxgadYGNtXnp/noVrjWuCMi9saHhtC6GO1r5sznIT6vQmVgcXBuGkP+D0SIjDPAq5EoRsA==, tarball: https://npm.pkg.github.com/download/@pureportal/auth/0.6.0/7c58f229294d3e85fcb1cf4c7f3177573972b4ff}
+    engines: {node: '>=24.7.0'}
+    peerDependencies:
+      pg: ^8.23.1
+
   '@pureportal/billing-catalog@0.3.14':
     resolution: {integrity: sha512-SDTJ1lBSC/3dqu8PAQqfQzcDE0vEYkwcZmH019nzdLdCKRSgi+6Nawei2wMuy07MCIcsxSSH2FQ5xUs6CpAhVA==, tarball: https://npm.pkg.github.com/download/@pureportal/billing-catalog/0.3.14/66c1555586a67c1399035d4be4f3e840f3b11aa3}
 
@@ -1576,6 +1652,9 @@ packages:
   '@pureportal/catalog@0.4.5':
     resolution: {integrity: sha512-xM+txn+3KZoS2Xnky99eZsdmYLf/3eJQfMI6nfEhKh/BujruTEqnrxaiCdWq19ffDDldP4tWmB/+fQjQ2PALfA==, tarball: https://npm.pkg.github.com/download/@pureportal/catalog/0.4.5/0780b848ff116577ac2b5feeac50fefa23ab1b3f}
 
+  '@pureportal/catalog@0.6.0':
+    resolution: {integrity: sha512-cEdiD7iLksuI3FwT7XDQe+cjYMSnOOWsOwX+JFI1VzRwZhd6c50wbsTfgNQniFUdmxD1wg9JUiooYD00rPhozw==, tarball: https://npm.pkg.github.com/download/@pureportal/catalog/0.6.0/1d3241fa118678262679965696690f59dca0cc5c}
+
   '@pureportal/conformance@0.4.5':
     resolution: {integrity: sha512-ZlilXw5VRUM/u/domi5LOFcOBUPraFnZgOahfIf+FfXHU88oyHkbKDDRWEtkuPxcTQUq2iyB3GWnWUpgL1lhJQ==, tarball: https://npm.pkg.github.com/download/@pureportal/conformance/0.4.5/ad7d28bdd8adc9129dfbf6b36b9a45e2b88b554c}
     hasBin: true
@@ -1584,6 +1663,12 @@ packages:
     peerDependenciesMeta:
       vitest:
         optional: true
+
+  '@pureportal/conformance@0.6.0':
+    resolution: {integrity: sha512-KeY99bAKNY8GQ8uONud+52HxIQY73TsmDR76DWq6fsblAJc+caImy35vdX4zBRvTx0ymn601WLfREp8IzAWNUA==, tarball: https://npm.pkg.github.com/download/@pureportal/conformance/0.6.0/cf6591aafc8845af32269ab174194733075577e9}
+    hasBin: true
+    peerDependencies:
+      vitest: ^5.1.2
 
   '@pureportal/evals@0.4.5':
     resolution: {integrity: sha512-OHKQ3VG1NmdJQ5eUgtXV6NRLHBimTU6REja+CmBtLpOPiSsI3qVMkCeTi/szqxYmytH87ju6RLKaouDig/MYTw==, tarball: https://npm.pkg.github.com/download/@pureportal/evals/0.4.5/2dc21c108cfdadf686ea582c5fdbe961cb5ed90e}
@@ -1594,6 +1679,14 @@ packages:
 
   '@pureportal/net@0.4.5':
     resolution: {integrity: sha512-QjMkSspGpwwxP7fYKTS/oQqZMrSdtOGkth4DA/gGcNztWuRxdNaCIdVavPhfx6cFC3TnigTswqSWMmmTdv0EGQ==, tarball: https://npm.pkg.github.com/download/@pureportal/net/0.4.5/3eab13beb56ccf30aec407bcf7d95f09f604fb14}
+
+  '@pureportal/net@0.6.0':
+    resolution: {integrity: sha512-OqT1WRHxd9xKjvzyUnEVCmc6eaxWA0bpktc+71vREGiXAf5snGS5mfymz5exErjjghNUTkjUtqLT3ZUm9qY6bw==, tarball: https://npm.pkg.github.com/download/@pureportal/net/0.6.0/9047d7d8cb66d14756ef3931da1e95ad9a132f51}
+
+  '@pureportal/oauth@0.6.0':
+    resolution: {integrity: sha512-ZrPL5irVKo8X5YNWwmZuSWTMRPLluS1RHFDKcNBvfCD7wNijAKzEt7a/aKw7VJYtPjy6cmdKzXhVFjvJYPqtHQ==, tarball: https://npm.pkg.github.com/download/@pureportal/oauth/0.6.0/8d6268902946da89d34676ab07fc66c0d48e875a}
+    peerDependencies:
+      pg: ^8.23.1
 
   '@pureportal/parity@0.4.5':
     resolution: {integrity: sha512-rhhrV2BLvliAzJpot5FeZ036hvZ1t2FwOhpIiSoPKHACcJNsPCEHw0L4NO+9cd7PUNKAe+IcJJ/ODK6aUWXOFg==, tarball: https://npm.pkg.github.com/download/@pureportal/parity/0.4.5/60fcca18972e4a91d990aaed31d354dc23fc08d7}
@@ -2166,6 +2259,13 @@ packages:
   '@scarf/scarf@1.4.0':
     resolution: {integrity: sha512-xxeapPiUXdZAE3che6f3xogoJPeZgig6omHEy1rIY5WVsB3H2BHNnZH+gHG6x91SCWyQCzWGsuL2Hh3ClO5/qQ==}
 
+  '@simplewebauthn/browser@14.0.0':
+    resolution: {integrity: sha512-1odWVqeEBTl7lJ9zMKLEsmTlnyrDO5iRcTvfMKKk1WThUnp/i8JJdffdj2icP+tty159s4PgwE3BiMoEW9NFow==}
+
+  '@simplewebauthn/server@14.1.0':
+    resolution: {integrity: sha512-HPRRBR4Vzr45+RVvbmf6JuCfGdYYcSs4Pnnnp9YSY2IABa4JKnG+wxybczoB7rmdLCOMS/mbBa2ZL/Bcz58UlA==}
+    engines: {node: '>=22.0.0'}
+
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -2720,6 +2820,54 @@ packages:
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
+  altcha-lib@2.10.0:
+    resolution: {integrity: sha512-g0XjY95BVYGbXlgbX32jH7uraoKr/ZA5ePf5mWdX8KJXX+8p5mZiEmvzaSUSE3DBv1AZxNqhE9hCz8xEAyc/oQ==}
+    hasBin: true
+    peerDependencies:
+      '@fastify/cookie': ^11.0.0
+      '@fastify/cors': ^11.0.0
+      '@fastify/formbody': ^8.0.0 || ^9.0.0
+      '@nestjs/common': ^10.0.0 || ^11.0.0 || ^12.0.0
+      '@nestjs/core': ^10.0.0 || ^11.0.0 || ^12.0.0
+      '@nestjs/platform-express': ^10.0.0 || ^11.0.0 || ^12.0.0
+      '@nestjs/platform-fastify': ^10.0.0 || ^11.0.0 || ^12.0.0
+      '@sveltejs/kit': ^2.0.0 || ^3.0.0
+      cookie-parser: ^1.0.0
+      cors: ^2.0.0
+      express: ^4.0.0 || ^5.0.0
+      fastify: ^5.0.0
+      h3: ^1.15.0 || ^2.0.0
+      hono: ^4.0.0
+    peerDependenciesMeta:
+      '@fastify/cookie':
+        optional: true
+      '@fastify/cors':
+        optional: true
+      '@fastify/formbody':
+        optional: true
+      '@nestjs/common':
+        optional: true
+      '@nestjs/core':
+        optional: true
+      '@nestjs/platform-express':
+        optional: true
+      '@nestjs/platform-fastify':
+        optional: true
+      '@sveltejs/kit':
+        optional: true
+      cookie-parser:
+        optional: true
+      cors:
+        optional: true
+      express:
+        optional: true
+      fastify:
+        optional: true
+      h3:
+        optional: true
+      hono:
+        optional: true
+
   ansi-colors@4.1.3:
     resolution: {integrity: sha512-/6w/C21Pm1A7aZitlI5Ni/2J6FFQN8i1Cvz3kHABAAbw93v/NlvKdVOqz7CCWz/3iv/JplRSEEZ83XION15ovw==}
     engines: {node: '>=6'}
@@ -2791,6 +2939,10 @@ packages:
 
   asn1.js@5.4.1:
     resolution: {integrity: sha512-+I//4cYPccV8LdmBLiX8CYvf9Sp3vQsrqu2QNXRcrbiWvcx/UdlFiqUJJzxRQxgsZmvhXhn4cSKeSmoFjVdupA==}
+
+  asn1js@3.1.0:
+    resolution: {integrity: sha512-HWYi1THkOqguCiO+vwj09ZkQFD2kKEsejYHAYCtX0D80WVdoDnvRc9IukXX/jeb0T9NRWJnRtqwdbHltnFjwXA==}
+    engines: {node: '>=12.0.0'}
 
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
@@ -3872,6 +4024,9 @@ packages:
   jose@6.2.8:
     resolution: {integrity: sha512-Bsdjwm3Qsd/P0jR+BHDe3LytDfY7WBq2HmCCLIwuVRHMuEC9ae7/R474GIUdF1NgCyZjzVo/A9DOiOBtXq8ZoQ==}
 
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+
   jpeg-js@0.4.4:
     resolution: {integrity: sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg==}
 
@@ -4378,6 +4533,10 @@ packages:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
+  nodemailer@10.6.7:
+    resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
+    engines: {node: '>=20.0.0'}
+
   object-assign@4.1.1:
     resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
     engines: {node: '>=0.10.0'}
@@ -4678,6 +4837,13 @@ packages:
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
+
+  pvtsutils@1.3.6:
+    resolution: {integrity: sha512-PLgQXQ6H2FWCaeRak8vvk1GW462lMxB5s3Jm673N82zI4vqtVUPuZdffdZbPDFRoU8kAhItWFtPCWiPpp4/EDg==}
+
+  pvutils@1.2.0:
+    resolution: {integrity: sha512-BbubeCEyTuQjVMakvJQ/Sxbc93F2pwmbsxONT/ZRrwU7Ua38d8unYTwXpTVLAKJ4BDuH9IGztCjQcd/N/39Dvg==}
+    engines: {node: '>=16.0.0'}
 
   qrcode.react@4.2.0:
     resolution: {integrity: sha512-QpgqWi8rD9DsS9EP3z7BT+5lY5SFhsqGjpgW5DY/i3mK4M9DTBNz3ErMi8BWYEfI3L0d8GIbGmcdFAS1uIRGjA==}
@@ -5282,6 +5448,10 @@ packages:
     resolution: {integrity: sha512-FDf4L4sYzKtzWYhU/Xm0AQFdTjdIxNo9ElTf2mxXM6k8YMHXzYUe4yODVaXP4V9uMFbVg8c0qyBccK2OOxb45Q==}
     engines: {node: '>=18.0.0'}
     hasBin: true
+
+  tsyringe@4.10.0:
+    resolution: {integrity: sha512-axr3IdNuVIxnaK5XGEUFTu3YmAQ6lllgrvqfEoR16g/HGnYY/6We4oWENtAnzK6/LpJ2ur9PAb80RBt7/U4ugw==}
+    engines: {node: '>= 6.0.0'}
 
   type-fest@4.41.0:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
@@ -5969,6 +6139,8 @@ snapshots:
       yargs: 17.7.2
     optional: true
 
+  '@hexagon/base64@1.1.28': {}
+
   '@hono/node-server@2.1.11(hono@4.13.24)':
     dependencies:
       hono: 4.13.24
@@ -6151,6 +6323,8 @@ snapshots:
   '@jsep-plugin/ternary@1.2.0(jsep@1.6.0)':
     dependencies:
       jsep: 1.6.0
+
+  '@levischuck/tiny-cbor@0.2.13': {}
 
   '@lukeed/csprng@1.1.0': {}
 
@@ -6680,6 +6854,122 @@ snapshots:
     dependencies:
       '@noble/hashes': 1.8.0
 
+  '@peculiar/asn1-android@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-asym-key@2.11.1':
+    dependencies:
+      '@peculiar/asn1-pkcs8': 2.11.1
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-cms@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      '@peculiar/asn1-x509-attr': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-csr@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-ecc@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-pfx@2.11.1':
+    dependencies:
+      '@peculiar/asn1-cms': 2.11.1
+      '@peculiar/asn1-pkcs8': 2.11.1
+      '@peculiar/asn1-rsa': 2.11.1
+      '@peculiar/asn1-schema': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-pkcs8@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-pkcs9@2.11.1':
+    dependencies:
+      '@peculiar/asn1-cms': 2.11.1
+      '@peculiar/asn1-pfx': 2.11.1
+      '@peculiar/asn1-pkcs8': 2.11.1
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      '@peculiar/asn1-x509-attr': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-rsa@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-schema@2.11.1':
+    dependencies:
+      '@peculiar/utils': 2.0.3
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-x509-attr@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-x509-post-quantum@2.11.1':
+    dependencies:
+      '@peculiar/asn1-asym-key': 2.11.1
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/asn1-x509@2.11.1':
+    dependencies:
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/utils': 2.0.3
+      asn1js: 3.1.0
+      tslib: 2.8.1
+
+  '@peculiar/utils@2.0.3':
+    dependencies:
+      tslib: 2.8.1
+
+  '@peculiar/x509@2.2.0':
+    dependencies:
+      '@peculiar/asn1-cms': 2.11.1
+      '@peculiar/asn1-csr': 2.11.1
+      '@peculiar/asn1-ecc': 2.11.1
+      '@peculiar/asn1-pkcs9': 2.11.1
+      '@peculiar/asn1-rsa': 2.11.1
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      '@peculiar/asn1-x509-post-quantum': 2.11.1
+      pvtsutils: 1.3.6
+      tslib: 2.8.1
+      tsyringe: 4.10.0
+
   '@pkgjs/parseargs@0.11.0':
     optional: true
 
@@ -6733,7 +7023,7 @@ snapshots:
       '@orpc/openapi': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/zod': 1.17.3(@opentelemetry/api@1.9.1)(@orpc/contract@1.17.3(@opentelemetry/api@1.9.1))(@orpc/server@1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3))(ws@8.21.3)(zod@4.6.7)
-      '@pureportal/oauth': link:../kit/packages/oauth
+      '@pureportal/oauth': 0.6.0(pg@8.23.1)
       pg: 8.23.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -6748,7 +7038,7 @@ snapshots:
       '@orpc/openapi': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@orpc/zod': 1.17.3(@opentelemetry/api@1.9.1)(@orpc/contract@1.17.3(@opentelemetry/api@1.9.1))(@orpc/server@1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3))(ws@8.21.3)(zod@4.6.7)
-      '@pureportal/oauth': link:../kit/packages/oauth
+      '@pureportal/oauth': 0.6.0(pg@8.23.1)
       pg: 8.23.1
       zod: 4.6.7
     transitivePeerDependencies:
@@ -6756,6 +7046,54 @@ snapshots:
       - crossws
       - fastify
       - ws
+
+  '@pureportal/auth-react@0.6.0(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)(cors@2.8.6)(express@5.2.1)(hono@4.13.24)(react@19.2.3)':
+    dependencies:
+      '@simplewebauthn/browser': 14.0.0
+      altcha-lib: 2.10.0(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)(cors@2.8.6)(express@5.2.1)(hono@4.13.24)
+      qrcode.react: 4.2.0(react@19.2.3)
+      react: 19.2.3
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@fastify/cookie'
+      - '@fastify/cors'
+      - '@fastify/formbody'
+      - '@nestjs/common'
+      - '@nestjs/core'
+      - '@nestjs/platform-express'
+      - '@nestjs/platform-fastify'
+      - '@sveltejs/kit'
+      - cookie-parser
+      - cors
+      - express
+      - fastify
+      - h3
+      - hono
+
+  '@pureportal/auth@0.6.0(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)(cors@2.8.6)(express@5.2.1)(hono@4.13.24)(pg@8.23.1)':
+    dependencies:
+      '@pureportal/net': 0.6.0
+      '@simplewebauthn/server': 14.1.0
+      altcha-lib: 2.10.0(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)(cors@2.8.6)(express@5.2.1)(hono@4.13.24)
+      jose: 6.3.1
+      nodemailer: 10.6.7
+      pg: 8.23.1
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@fastify/cookie'
+      - '@fastify/cors'
+      - '@fastify/formbody'
+      - '@nestjs/common'
+      - '@nestjs/core'
+      - '@nestjs/platform-express'
+      - '@nestjs/platform-fastify'
+      - '@sveltejs/kit'
+      - cookie-parser
+      - cors
+      - express
+      - fastify
+      - h3
+      - hono
 
   '@pureportal/billing-catalog@0.3.14': {}
 
@@ -6778,12 +7116,25 @@ snapshots:
 
   '@pureportal/catalog@0.4.5': {}
 
+  '@pureportal/catalog@0.6.0': {}
+
   '@pureportal/conformance@0.4.5(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(zod@4.6.7)':
     dependencies:
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       '@pureportal/catalog': 0.4.5
     optionalDependencies:
+      vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
+    transitivePeerDependencies:
+      - '@cfworker/json-schema'
+      - supports-color
+      - zod
+
+  '@pureportal/conformance@0.6.0(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)))(zod@4.6.7)':
+    dependencies:
+      '@modelcontextprotocol/client': 2.4.0
+      '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
+      '@pureportal/catalog': 0.6.0
       vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -6804,6 +7155,18 @@ snapshots:
       ipaddr.js: 2.5.0
       undici: 8.14.1
 
+  '@pureportal/net@0.6.0':
+    dependencies:
+      ipaddr.js: 2.5.0
+      undici: 8.14.1
+
+  '@pureportal/oauth@0.6.0(pg@8.23.1)':
+    dependencies:
+      '@pureportal/catalog': 0.6.0
+      '@pureportal/net': 0.6.0
+      pg: 8.23.1
+      zod: 4.6.7
+
   '@pureportal/parity@0.4.5(@playwright/test@1.65.2)':
     dependencies:
       '@playwright/test': 1.65.2
@@ -6815,7 +7178,7 @@ snapshots:
       '@modelcontextprotocol/server': 2.4.0
       '@orpc/server': 1.17.3(@opentelemetry/api@1.9.1)(ws@8.21.3)
       '@pureportal/api': 0.4.5(@opentelemetry/api@1.9.1)(pg@8.23.1)(ws@8.21.3)
-      '@pureportal/oauth': link:../kit/packages/oauth
+      '@pureportal/oauth': 0.6.0(pg@8.23.1)
       pg: 8.23.1
       quickjs-emscripten: 0.32.0
       zod: 4.6.7
@@ -7356,6 +7719,21 @@ snapshots:
       - '@types/node'
 
   '@scarf/scarf@1.4.0': {}
+
+  '@simplewebauthn/browser@14.0.0': {}
+
+  '@simplewebauthn/server@14.1.0':
+    dependencies:
+      '@hexagon/base64': 1.1.28
+      '@levischuck/tiny-cbor': 0.2.13
+      '@peculiar/asn1-android': 2.11.1
+      '@peculiar/asn1-ecc': 2.11.1
+      '@peculiar/asn1-rsa': 2.11.1
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      '@peculiar/asn1-x509-post-quantum': 2.11.1
+      '@peculiar/x509': 2.2.0
+      reflect-metadata: 0.2.2
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -7972,6 +8350,15 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
+  altcha-lib@2.10.0(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)(@nestjs/platform-express@11.1.29)(cors@2.8.6)(express@5.2.1)(hono@4.13.24):
+    optionalDependencies:
+      '@nestjs/common': 11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core': 11.1.29(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.1.29)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/platform-express': 11.1.29(@nestjs/common@11.1.29(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.29)
+      cors: 2.8.6
+      express: 5.2.1
+      hono: 4.13.24
+
   ansi-colors@4.1.3: {}
 
   ansi-regex@5.0.1: {}
@@ -8039,6 +8426,12 @@ snapshots:
       inherits: 2.0.4
       minimalistic-assert: 1.0.1
       safer-buffer: 2.1.2
+
+  asn1js@3.1.0:
+    dependencies:
+      pvtsutils: 1.3.6
+      pvutils: 1.2.0
+      tslib: 2.8.1
 
   assertion-error@2.0.1: {}
 
@@ -9328,6 +9721,8 @@ snapshots:
 
   jose@6.2.8: {}
 
+  jose@6.3.1: {}
+
   jpeg-js@0.4.4: {}
 
   js-levenshtein@1.1.6: {}
@@ -9771,6 +10166,8 @@ snapshots:
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
+  nodemailer@10.6.7: {}
+
   object-assign@4.1.1: {}
 
   object-hash@3.0.0:
@@ -10075,6 +10472,12 @@ snapshots:
       event-stream: 3.3.4
 
   punycode@2.3.1: {}
+
+  pvtsutils@1.3.6:
+    dependencies:
+      tslib: 2.8.1
+
+  pvutils@1.2.0: {}
 
   qrcode.react@4.2.0(react@19.2.3):
     dependencies:
@@ -10809,6 +11212,10 @@ snapshots:
       esbuild: 0.28.2
     optionalDependencies:
       fsevents: 2.3.3
+
+  tsyringe@4.10.0:
+    dependencies:
+      tslib: 1.14.1
 
   type-fest@4.41.0: {}
 

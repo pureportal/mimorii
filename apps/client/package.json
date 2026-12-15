@@ -21,7 +21,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@floating-ui/react-dom": "^2.1.9",
     "@mimorii/contracts": "workspace:*",
-    "@pureportal/auth-react": "link:../../../react/packages/auth-react",
+    "@pureportal/auth-react": "0.6.0",
     "@pureportal/billing-react": "0.3.14",
     "@pureportal/catalog": "0.4.5",
     "@radix-ui/react-dialog": "^1.1.15",

@@ -63,7 +63,7 @@
   "packageManager": "pnpm@10.33.2",
   "pnpm": {
     "overrides": {
-      "@pureportal/oauth": "link:../kit/packages/oauth"
+      "@pureportal/oauth": "0.6.0"
     },
     "onlyBuiltDependencies": [
       "@parcel/watcher",
