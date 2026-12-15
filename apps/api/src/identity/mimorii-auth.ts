@@ -5,6 +5,7 @@ import {
   type Auth,
   type AuthHooks,
   type AuthUser,
+  type ConnectedAppsSource,
   type Theme,
 } from "@pureportal/auth";
 import type { Pool } from "pg";
@@ -26,6 +27,7 @@ const THEME: Theme = {
 
 export function createMimoriiAuth(options: {
   pool: Pool;
+  connectedApps?: ConnectedAppsSource;
   hooks?: AuthHooks;
   isInstanceAdmin?: (user: AuthUser) => Promise<boolean>;
 }): Auth {
@@ -47,6 +49,7 @@ export function createMimoriiAuth(options: {
     legalVersions: { terms: termsVersion, privacy: termsVersion },
     theme: THEME,
     actionPagePath: ACTION_PAGE_PATH,
+    ...(options.connectedApps ? { connectedApps: options.connectedApps } : {}),
     federation: {
       privateNetwork: process.env.MIMORII_SIGN_IN_PRIVATE_NETWORK === "true",
       pureportal: {},

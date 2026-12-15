@@ -2598,6 +2598,17 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
         )
       );
     await request(app.getHttpServer())
+      .get("/auth/connected-apps")
+      .set({ ...authorization, host: new URL(authorization.origin).host })
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body.apps).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: writeToken.id, kind: "personal_access_token" }),
+          ])
+        )
+      );
+    await request(app.getHttpServer())
       .delete(`/api/v1/connected-apps/${readToken.id}`)
       .set(authorization)
       .expect(204);

@@ -42,6 +42,7 @@ export class IdentityService implements OnApplicationBootstrap {
   ) {
     this.auth = createMimoriiAuth({
       pool: kit.pool,
+      connectedApps: kit.authorizationServer,
       isInstanceAdmin: (user) => this.isGlobalAdmin(user.id),
       hooks: {
         userCreated: (user) => this.provision(user),
