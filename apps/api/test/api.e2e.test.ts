@@ -3228,8 +3228,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
       expect(challenges.rowCount).toBe(0);
     } finally {
-      await auth.context.pool.query("DELETE FROM auth_settings");
-      auth.context.settingsCache.invalidate();
+      await auth.updateSettings({ registration: "open", smtp: null });
     }
   });
 });
