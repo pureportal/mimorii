@@ -1,5 +1,5 @@
 import { Migration } from "@mikro-orm/migrations";
-import { authMigrations, organizationMigrations } from "@pureportal/auth";
+import { authMigrations } from "@pureportal/auth";
 
 export class Migration20261210000000 extends Migration {
   override async up(): Promise<void> {
@@ -34,7 +34,7 @@ export class Migration20261210000000 extends Migration {
         applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
     `);
-    for (const migration of [...authMigrations, ...organizationMigrations]) {
+    for (const migration of authMigrations) {
       this.addSql(migration.sql);
       this.addSql(`INSERT INTO pureportal_migrations (id) VALUES ('${migration.id}');`);
     }

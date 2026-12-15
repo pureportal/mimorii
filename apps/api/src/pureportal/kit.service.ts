@@ -1,6 +1,6 @@
 import { Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { idempotencyMigrations } from "@pureportal/api/pg";
-import { authMigrations, organizationMigrations } from "@pureportal/auth";
+import { authMigrations } from "@pureportal/auth";
 import { createAuthorizationServer, guardedClientDocumentFetcher } from "@pureportal/oauth";
 import { createPgOAuthStore, oauthMigrations, runMigrations } from "@pureportal/oauth/pg";
 import { createPgAuditStore, serverMigrations } from "@pureportal/server/pg";
@@ -34,7 +34,6 @@ export class KitService implements OnModuleInit, OnApplicationShutdown {
     await this.databaseInit.waitUntilReady();
     await runMigrations(this.pool, [
       ...authMigrations,
-      ...organizationMigrations,
       ...oauthMigrations,
       ...idempotencyMigrations,
       ...serverMigrations,
