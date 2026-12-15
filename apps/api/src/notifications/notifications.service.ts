@@ -23,7 +23,7 @@ import {
 import { notificationOccurrenceKey } from "./notification-occurrence.js";
 import { PushDeliveryService } from "./push-delivery.service.js";
 import { PushEndpointsService } from "./push-endpoints.service.js";
-import { MailService } from "../common/mail.service.js";
+import { MailService } from "../mail/mail.service.js";
 import { pinnedRequest } from "../common/pinned-request.js";
 import { webhookRequest, type WebhookNotification } from "./webhook-payload.js";
 import { SLUG } from "../contract/shared.js";

@@ -48,12 +48,6 @@ export const platformTeam = z.object({
   createdAt: timestamp,
 });
 
-export const platformSettings = z.object({
-  registrationEnabled: z.boolean(),
-  revision: z.number().int(),
-  updatedAt: timestamp,
-});
-
 export const signInProviderTemplates = [
   "entra",
   "google_workspace",
@@ -78,7 +72,6 @@ export const platformTeamLogFilters = ["all", "enabled", "disabled"] as const;
 export type PlatformStatistics = z.infer<typeof platformStatistics>;
 export type PlatformUser = z.infer<typeof platformUser>;
 export type PlatformTeam = z.infer<typeof platformTeam>;
-export type PlatformSettings = z.infer<typeof platformSettings>;
 export type SignInProvider = z.infer<typeof signInProvider>;
 export type PlatformUserStatus = (typeof platformUserStatuses)[number];
 export type PlatformTeamLogFilter = (typeof platformTeamLogFilters)[number];
@@ -182,36 +175,6 @@ export const adminContract = {
   })
     .input(z.object({ ...teamPath, logsEnabled: z.boolean() }))
     .output(platformTeam),
-  settings: operation({
-    method: "GET",
-    path: "/platform-settings",
-    operationId: "get_platform_settings",
-    summary: "Get platform settings",
-    description: "Returns whether new accounts can register.",
-    tag: TAG,
-    area: AREA,
-    ...access,
-  })
-    .input(z.object({}))
-    .output(platformSettings),
-  updateSettings: operation({
-    method: "PATCH",
-    path: "/platform-settings",
-    operationId: "update_platform_settings",
-    summary: "Change platform settings",
-    description: "Opens or closes registration. Fails when someone changed the settings first.",
-    tag: TAG,
-    area: AREA,
-    confirm: true,
-    ...access,
-  })
-    .input(
-      z.object({
-        registrationEnabled: z.boolean(),
-        expectedRevision: z.number().int().min(1),
-      })
-    )
-    .output(platformSettings),
   auditEvents: operation({
     method: "GET",
     path: "/platform-audit-events",
@@ -229,7 +192,7 @@ export const adminContract = {
           .string()
           .max(120)
           .optional()
-          .describe("Only events with this action, e.g. platform.settings_updated."),
+          .describe("Only events with this action, e.g. global_admin.user_access_updated."),
       })
     )
     .output(page(auditEvent)),

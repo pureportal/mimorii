@@ -44,14 +44,17 @@ export async function registerAccount(
     [input.email.toLowerCase(), input.name]
   );
   const created = rows[0]!;
-  await auth.context.hooks.userCreated?.({
-    id: created.id,
-    email: created.email,
-    emailVerifiedAt: created.email_verified_at,
-    displayName: created.display_name,
-    locale: created.locale,
-    status: created.status,
-  });
+  await auth.context.hooks.userCreated?.(
+    {
+      id: created.id,
+      email: created.email,
+      emailVerifiedAt: created.email_verified_at,
+      displayName: created.display_name,
+      locale: created.locale,
+      status: created.status,
+    },
+    "registration"
+  );
   return signIn(app, input.email);
 }
 

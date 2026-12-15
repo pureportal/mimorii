@@ -183,30 +183,6 @@ export interface paths {
         patch: operations["update_platform_team"];
         trace?: never;
     };
-    "/platform-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get platform settings
-         * @description Returns whether new accounts can register.
-         */
-        get: operations["get_platform_settings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Change platform settings
-         * @description Opens or closes registration. Fails when someone changed the settings first.
-         */
-        patch: operations["update_platform_settings"];
-        trace?: never;
-    };
     "/platform-audit-events": {
         parameters: {
             query?: never;
@@ -3504,83 +3480,6 @@ export interface operations {
                         lastLogAt: string | null;
                         /** Format: date-time */
                         createdAt: string;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    get_platform_settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        registrationEnabled: boolean;
-                        revision: number;
-                        /** Format: date-time */
-                        updatedAt: string;
-                    };
-                };
-            };
-            /** @description Problem details */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    update_platform_settings: {
-        parameters: {
-            query?: never;
-            header?: {
-                "If-Match"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    registrationEnabled: boolean;
-                    expectedRevision: number;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        registrationEnabled: boolean;
-                        revision: number;
-                        /** Format: date-time */
-                        updatedAt: string;
                     };
                 };
             };

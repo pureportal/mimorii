@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TeamsModule } from "../teams/teams.module.js";
+import { MailModule } from "../mail/mail.module.js";
 import { NotificationPoliciesService } from "./notification-policies.service.js";
 import { FirebasePushProvider } from "./firebase-push.provider.js";
 import { NotificationsRouter } from "./notifications.router.js";
@@ -10,7 +11,7 @@ import { PushEndpointsService } from "./push-endpoints.service.js";
 import { WebPushProvider } from "./web-push.provider.js";
 
 @Module({
-  imports: [TeamsModule],
+  imports: [MailModule, TeamsModule],
   providers: [
     NotificationsService,
     NotificationPoliciesService,

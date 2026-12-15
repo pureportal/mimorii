@@ -8,7 +8,7 @@ import {
   type WebhookPublisher,
 } from "@pureportal/webhooks";
 import { entityLinks } from "../common/entity-links.js";
-import { MailService } from "../common/mail.service.js";
+import { MailService } from "../mail/mail.service.js";
 import { SLUG } from "../contract/shared.js";
 import { DatabaseService } from "../database/database.service.js";
 import { KitService } from "../pureportal/kit.service.js";
@@ -85,7 +85,7 @@ export class WebhookEventsService {
       "SELECT email FROM users WHERE id = ?",
       subscription.userId
     );
-    if (!owner || !this.mail.available()) {
+    if (!owner || !(await this.mail.available())) {
       this.logger.warn(`Disabled the webhook ${subscription.url} after 3 days of failures`);
       return;
     }

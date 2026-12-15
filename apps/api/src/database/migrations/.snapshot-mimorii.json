@@ -2931,6 +2931,300 @@
     },
     {
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "true",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "registration": {
+          "name": "registration",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": ["open", "closed"],
+          "mappedType": "enum"
+        },
+        "registration_domains": {
+          "name": "registration_domains",
+          "type": "text[]",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'{}'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "array"
+        },
+        "passkey": {
+          "name": "passkey",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "password": {
+          "name": "password",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "email_code": {
+          "name": "email_code",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "email_link": {
+          "name": "email_link",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "pureportal": {
+          "name": "pureportal",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "smtp_url_encrypted": {
+          "name": "smtp_url_encrypted",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "smtp_key_version": {
+          "name": "smtp_key_version",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "mail_from": {
+          "name": "mail_from",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "instance_key_encrypted": {
+          "name": "instance_key_encrypted",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "instance_key_version": {
+          "name": "instance_key_version",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        }
+      },
+      "name": "auth_settings",
+      "schema": "public",
+      "indexes": [
+        {
+          "columnNames": ["id"],
+          "composite": false,
+          "constraint": false,
+          "keyName": "auth_settings_pkey",
+          "unique": true,
+          "primary": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "auth_settings_check",
+          "columnName": "smtp_url_encrypted",
+          "definition": "CHECK (((smtp_url_encrypted IS NULL) = (mail_from IS NULL)))",
+          "expression": "(smtp_url_encrypted IS NULL) = (mail_from IS NULL)"
+        },
+        {
+          "name": "auth_settings_check1",
+          "columnName": "smtp_key_version",
+          "definition": "CHECK (((smtp_url_encrypted IS NULL) = (smtp_key_version IS NULL)))",
+          "expression": "(smtp_url_encrypted IS NULL) = (smtp_key_version IS NULL)"
+        },
+        {
+          "name": "auth_settings_check2",
+          "columnName": "instance_key_version",
+          "definition": "CHECK (((instance_key_encrypted IS NULL) = (instance_key_version IS NULL)))",
+          "expression": "(instance_key_encrypted IS NULL) = (instance_key_version IS NULL)"
+        },
+        {
+          "name": "auth_settings_id_check",
+          "columnName": "id",
+          "definition": "CHECK (id)"
+        }
+      ],
+      "foreignKeys": {
+        "auth_settings_updated_by_fkey": {
+          "columnNames": ["updated_by"],
+          "constraintName": "auth_settings_updated_by_fkey",
+          "localTableName": "public.auth_settings",
+          "referencedTableName": "public.users",
+          "referencedColumnNames": ["id"],
+          "updateRule": "no action",
+          "deleteRule": "set null"
+        }
+      },
+      "nativeEnums": {},
+      "comment": null
+    },
+    {
+      "columns": {
         "token_hash": {
           "name": "token_hash",
           "type": "text",
@@ -3284,7 +3578,7 @@
       "checks": [
         {
           "name": "auth_sso_connections_check",
-          "columnName": "template",
+          "columnName": "organization_id",
           "definition": "CHECK (((template <> ALL (ARRAY['google'::text, 'microsoft'::text, 'apple'::text])) OR (organization_id IS NULL)))",
           "expression": "(template <> ALL (ARRAY['google'::text, 'microsoft'::text, 'apple'::text])) OR (organization_id IS NULL)"
         }
@@ -9918,129 +10212,6 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "int2",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 16,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "smallint"
-        },
-        "registration_enabled": {
-          "name": "registration_enabled",
-          "type": "bool",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "boolean"
-        },
-        "revision": {
-          "name": "revision",
-          "type": "int4",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 32,
-          "scale": 0,
-          "default": "1",
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        }
-      },
-      "name": "platform_settings",
-      "schema": "public",
-      "indexes": [
-        {
-          "columnNames": ["id"],
-          "composite": false,
-          "constraint": false,
-          "keyName": "platform_settings_pkey",
-          "unique": true,
-          "primary": true
-        }
-      ],
-      "checks": [
-        {
-          "name": "platform_settings_id_check",
-          "columnName": "id",
-          "definition": "CHECK ((id = 1))",
-          "expression": "id = 1"
-        },
-        {
-          "name": "platform_settings_revision_check",
-          "columnName": "revision",
-          "definition": "CHECK ((revision > 0))",
-          "expression": "revision > 0"
-        }
-      ],
-      "foreignKeys": {
-        "platform_settings_updated_by_fkey": {
-          "columnNames": ["updated_by"],
-          "constraintName": "platform_settings_updated_by_fkey",
-          "localTableName": "public.platform_settings",
-          "referencedTableName": "public.users",
-          "referencedColumnNames": ["id"],
-          "updateRule": "no action",
-          "deleteRule": "set null"
-        }
-      },
-      "nativeEnums": {},
-      "comment": null
-    },
-    {
-      "columns": {
-        "id": {
-          "name": "id",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,
@@ -10971,7 +11142,7 @@
       "checks": [
         {
           "name": "service_level_objectives_check",
-          "columnName": "resource_id",
+          "columnName": "check_id",
           "definition": "CHECK (((resource_id IS NOT NULL) OR (check_id IS NOT NULL)))",
           "expression": "(resource_id IS NOT NULL) OR (check_id IS NOT NULL)"
         },

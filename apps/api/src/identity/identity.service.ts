@@ -3,12 +3,10 @@ import type { Auth, AuthUser } from "@pureportal/auth";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
-import { MailService } from "../common/mail.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
 import { DatabaseInitService } from "../database/database-init.service.js";
 import { DatabaseService } from "../database/database.service.js";
 import { createDefaultNotificationPolicy } from "../notifications/default-notification-policy.js";
-import { PlatformSettingsService } from "../platform-settings/platform-settings.service.js";
 import { KitService } from "../pureportal/kit.service.js";
 import { createMimoriiAuth } from "./mimorii-auth.js";
 
@@ -40,16 +38,11 @@ export class IdentityService implements OnApplicationBootstrap {
     private readonly database: DatabaseService,
     private readonly databaseInit: DatabaseInitService,
     private readonly audit: AuditService,
-    private readonly billing: BillingService,
-    private readonly settings: PlatformSettingsService,
-    mail: MailService
+    private readonly billing: BillingService
   ) {
     this.auth = createMimoriiAuth({
       pool: kit.pool,
-      mailer: mail.available()
-        ? { send: (message) => mail.send(message.to, message.subject, message.text, message.html) }
-        : null,
-      registrationOpen: false,
+      isInstanceAdmin: (user) => this.isGlobalAdmin(user.id),
       hooks: {
         userCreated: (user) => this.provision(user),
         ownerCreated: (user) => this.makeGlobalAdmin(user.id),
@@ -68,17 +61,18 @@ export class IdentityService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     await this.databaseInit.waitUntilReady();
-    this.setRegistration(await this.settings.registrationEnabled());
     const token = await this.auth.issueSetupToken();
     if (token) {
-      this.logger.log(
-        `No account exists yet. Open ${publicBaseUrl()}/setup and enter the setup token ${token}`
-      );
+      this.logger.log(`No account exists yet. Open ${publicBaseUrl()}/setup#token=${token}`);
     }
   }
 
-  setRegistration(enabled: boolean): void {
-    this.auth.context.registration = enabled ? "open" : "closed";
+  private async isGlobalAdmin(userId: string): Promise<boolean> {
+    const user = await this.database.get<{ is_global_admin: boolean }>(
+      "SELECT is_global_admin FROM users WHERE id = ? AND status = 'active'",
+      userId
+    );
+    return user?.is_global_admin === true;
   }
 
   async revokeSessions(

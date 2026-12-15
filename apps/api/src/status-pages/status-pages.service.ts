@@ -16,7 +16,7 @@ import { DatabaseService } from "../database/database.service.js";
 import { IncidentsService } from "../incidents/incidents.service.js";
 import { MaintenanceService } from "../maintenance/maintenance.service.js";
 import { TeamAccessService } from "../teams/team-access.service.js";
-import { MailService } from "../common/mail.service.js";
+import { MailService } from "../mail/mail.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
 
 const confirmationResendIntervalMs = 5 * 60_000;
@@ -269,7 +269,7 @@ export class StatusPagesService {
           ? `${publicBaseUrl()}/api/public/status-pages/${row.id}/${encodeURIComponent(row.slug)}/logo`
           : null,
       showUptime: Boolean(row.show_uptime),
-      subscriptionsEnabled: this.mail.available(),
+      subscriptionsEnabled: await this.mail.available(),
       components: publicComponents,
       incidents: incidents.map((incident) => ({
         id: incident.id,
@@ -313,7 +313,7 @@ export class StatusPagesService {
   }
 
   async subscribe(id: string, input: { email: string }): Promise<{ accepted: true }> {
-    if (!this.mail.available()) {
+    if (!(await this.mail.available())) {
       throw new BadRequestException("Email subscriptions are unavailable");
     }
     const page = await this.publishedRow(id);

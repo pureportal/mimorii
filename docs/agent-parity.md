@@ -6,8 +6,8 @@
 | Operations listed as tools               | 18    |
 | Operations reachable through the catalog | 113   |
 | View operations                          | 0     |
-| Excluded operations                      | 39    |
-| Operations in total                      | 170   |
+| Excluded operations                      | 37    |
+| Operations in total                      | 168   |
 
 ## Task tools
 
@@ -27,8 +27,6 @@
 | `revoke_platform_user_sessions`   | Platform-wide administration stays in the signed-in Mimorii app        |
 | `list_platform_teams`             | Platform-wide administration stays in the signed-in Mimorii app        |
 | `update_platform_team`            | Platform-wide administration stays in the signed-in Mimorii app        |
-| `get_platform_settings`           | Platform-wide administration stays in the signed-in Mimorii app        |
-| `update_platform_settings`        | Platform-wide administration stays in the signed-in Mimorii app        |
 | `list_platform_audit_events`      | Platform-wide administration stays in the signed-in Mimorii app        |
 | `get_sign_in_provider`            | Platform-wide administration stays in the signed-in Mimorii app        |
 | `save_sign_in_provider`           | Platform-wide administration stays in the signed-in Mimorii app        |

@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,8 +12,10 @@ const { authRoutes } = vi.hoisted(() => ({
       {
         appName: "Mimorii",
         methods: { passkey: false, email: true, password: true },
+        emailLink: false,
         registration: "closed",
         rpId: "localhost",
+        setup: null,
       },
     ],
     ["GET /auth/session", { user: null, secondFactorPending: false }],
@@ -40,23 +43,41 @@ vi.mock("../lib/auth", () => ({
   useAuth: () => ({ session: null, profileReady: true, refreshIdentity: vi.fn() }),
 }));
 
-describe("SignInPage", () => {
-  afterEach(cleanup);
-
-  it("renders the PurePortal sign-in screen", async () => {
-    render(
+function renderSignIn() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider>
         <MemoryRouter initialEntries={["/sign-in?returnTo=%2Fapp%2Fchecks"]}>
           <Routes>
             <Route element={<Outlet context={{ theme: "dark" }} />}>
               <Route path="/sign-in" element={<SignInPage />} />
+              <Route path="/setup" element={<h1>Setup</h1>} />
             </Route>
           </Routes>
         </MemoryRouter>
       </LocaleProvider>
-    );
+    </QueryClientProvider>
+  );
+}
+
+describe("SignInPage", () => {
+  afterEach(cleanup);
+
+  it("renders the PurePortal sign-in screen", async () => {
+    renderSignIn();
 
     expect(await screen.findByRole("textbox", { name: /email/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  });
+
+  it("opens setup while the installation has no owner", async () => {
+    const config = authRoutes.get("GET /auth/config") as Record<string, unknown>;
+    authRoutes.set("GET /auth/config", { ...config, setup: "owner" });
+    try {
+      renderSignIn();
+      expect(await screen.findByRole("heading", { name: "Setup" })).toBeVisible();
+    } finally {
+      authRoutes.set("GET /auth/config", config);
+    }
   });
 });

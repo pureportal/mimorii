@@ -36,7 +36,7 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
           "dashboard_items",
           "status_pages",
           "service_level_objectives",
-          "platform_settings",
+          "auth_settings",
           "auth_sessions",
           "auth_legal_acceptances",
           "auth_sso_connections",
@@ -215,8 +215,7 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
         `SELECT table_name, column_name FROM information_schema.columns
          WHERE table_schema = 'public'
          AND ((table_name = 'team_invites' AND column_name = 'accepted_at')
-          OR (table_name = 'status_subscribers' AND column_name = 'unsubscribed_at')
-          OR (table_name = 'platform_settings' AND column_name LIKE 'sponsorship%'))`
+          OR (table_name = 'status_subscribers' AND column_name = 'unsubscribed_at'))`
       );
       expect(removedColumns).toEqual([]);
 
@@ -237,7 +236,7 @@ describe.skipIf(!databaseConfigured)("PostgreSQL migrations", () => {
       const migration = await database.get<{ name: string }>(
         "SELECT name FROM mikro_orm_migrations ORDER BY id DESC LIMIT 1"
       );
-      expect(migration?.name).toBe("Migration20261210000000");
+      expect(migration?.name).toBe("Migration20261215000000");
 
       const releaseColumns = await database.all<{ table_name: string; column_name: string }>(
         `SELECT table_name, column_name FROM information_schema.columns

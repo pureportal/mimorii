@@ -1036,7 +1036,9 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Settings and audit",
-        items: ["Open or close self-registration and review installation-wide audit events."],
+        items: [
+          "Choose who can create accounts and how people sign in, and review installation-wide audit events.",
+        ],
       },
     ],
     distinctions: [

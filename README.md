@@ -74,10 +74,10 @@ Then start Mimorii:
 docker compose up --build -d
 ```
 
-Find the setup token in the log, then open [http://localhost:4310/setup](http://localhost:4310/setup) and create the owner account:
+Open the setup link from the log, create the owner account and choose how people sign in:
 
 ```bash
-docker compose logs mimorii | grep "setup token"
+docker compose logs mimorii | grep "/setup#token="
 ```
 
 If you lose access to an account, print a one-time sign-in link for it:
@@ -231,7 +231,7 @@ Mimorii also provides start and failure URLs for long-running jobs. A missed sch
 
 ## Run Mimorii safely
 
-- Put Mimorii behind HTTPS before exposing it to the internet or enrolling remote agents. Passkeys need HTTPS (or `localhost`), and email sign-in and account recovery by email need SMTP.
+- Put Mimorii behind HTTPS before exposing it to the internet or enrolling remote agents. Passkeys and PurePortal sign-in need HTTPS (passkeys also work on `localhost`). Email sign-in, account recovery by email and email alerts need an SMTP server, set under Platform → Settings.
 - Behind a reverse proxy, set `MIMORII_TRUST_PROXY` to the proxy address or subnet (for example `172.16.0.0/12`) or to the number of proxy hops, so sign-in rate limits apply per visitor instead of to everyone at once. Leave it empty when Mimorii is reached directly.
 - Direct checks and webhooks cannot reach private or reserved addresses unless `MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS=true`. Enable it only when everyone who can manage a team is trusted on your network.
 - Keep `.env`, database backups, agent keys, API tokens, and notification credentials private.
@@ -239,7 +239,7 @@ Mimorii also provides start and failure URLs for long-running jobs. A missed sch
 - Keep the default single Mimorii application instance unless you provide external scheduler coordination.
 - Review the privacy, email, analytics, and retention settings before opening a public deployment.
 
-For optional email, analytics, retention, and advanced monitoring settings, use the values documented in [`.env.example`](.env.example). Browser and Android delivery setup is documented in [Notifications](docs/notifications.md).
+For optional analytics, retention, and advanced monitoring settings, use the values documented in [`.env.example`](.env.example). Browser and Android delivery setup is documented in [Notifications](docs/notifications.md).
 
 ## Help
 

@@ -6,6 +6,7 @@ import { authChecks } from "@pureportal/auth-conformance";
 import { conformanceSuite as authConformanceSuite } from "@pureportal/auth-conformance/vitest";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, vi } from "vitest";
+import { IdentityService } from "../src/identity/identity.service.js";
 import { registerAccount, type SessionHeaders, type TestAccount } from "./fixtures/accounts.js";
 import { startConformanceServer, type ConformanceServer } from "./fixtures/conformance-server.js";
 
@@ -63,11 +64,12 @@ async function api<T>(
 }
 
 async function startTarget() {
-  process.env.MIMORII_SMTP_HOST = "127.0.0.1";
-  process.env.MIMORII_SMTP_PORT = "9";
-  process.env.MIMORII_EMAIL_FROM = "conformance@example.com";
   server = await startConformanceServer();
   const { app, origin } = server;
+  await app.get(IdentityService).auth.updateSettings({
+    registration: "open",
+    smtp: { url: "smtp://127.0.0.1:9", from: "conformance@example.com" },
+  });
   const register = (name: string) =>
     registerAccount(app, {
       name,
@@ -134,6 +136,7 @@ describe.skipIf(!databaseConfigured)("conformance", () => {
   authConformanceSuite("Mimorii sign-in", sharedTarget, authChecks);
 
   afterAll(async () => {
+    await server?.app.get(IdentityService).auth.context.pool.query("DELETE FROM auth_settings");
     await server?.close();
   });
 });

@@ -12,9 +12,7 @@ import * as z from "zod";
 import { AuditEventsService } from "../audit/audit-events.service.js";
 import { adminContract } from "../contract/admin.js";
 import { DatabaseService } from "../database/database.service.js";
-import { IdentityService } from "../identity/identity.service.js";
 import { SignInProviderService } from "../identity/sign-in-provider.service.js";
-import { PlatformSettingsService } from "../platform-settings/platform-settings.service.js";
 import { globalAdminOnly } from "../pureportal/global-admin.js";
 import { httpErrors } from "../pureportal/http-errors.js";
 import { AdminTeamsService } from "./admin-teams.service.js";
@@ -43,9 +41,7 @@ export class AdminRouter {
     private readonly admin: AdminService,
     private readonly users: AdminUsersService,
     private readonly teams: AdminTeamsService,
-    private readonly identity: IdentityService,
     private readonly signInProviders: SignInProviderService,
-    private readonly settings: PlatformSettingsService,
     private readonly auditEvents: AuditEventsService,
     private readonly database: DatabaseService
   ) {}
@@ -90,12 +86,6 @@ export class AdminRouter {
         updateTeam: api.updateTeam.handler(({ input, context }) =>
           this.teams.setLogs(actorOf(context).userId, input.teamId, input.logsEnabled)
         ),
-        settings: api.settings.handler(() => this.settings.get()),
-        updateSettings: api.updateSettings.handler(async ({ input, context }) => {
-          const settings = await this.settings.update(actorOf(context).userId, input);
-          this.identity.setRegistration(settings.registrationEnabled);
-          return settings;
-        }),
         signInProvider: api.signInProvider.handler(async () => ({
           provider: await this.signInProviders.get(),
         })),

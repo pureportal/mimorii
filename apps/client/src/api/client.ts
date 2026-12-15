@@ -117,8 +117,6 @@ export type PlatformUser = PlatformUsersPage["items"][number];
 export type PlatformTeamsPage =
   operations["list_platform_teams"]["responses"][200]["content"]["application/json"];
 export type PlatformTeam = PlatformTeamsPage["items"][number];
-export type PlatformSettings =
-  operations["get_platform_settings"]["responses"][200]["content"]["application/json"];
 export type PlatformAuditEventsPage =
   operations["list_platform_audit_events"]["responses"][200]["content"]["application/json"];
 export type WebsiteDiscovery =

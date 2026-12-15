@@ -1,3 +1,4 @@
+import { solveProofOfWork } from "@pureportal/auth/testing";
 import { generateSecret, verifyWebhook } from "@pureportal/webhooks";
 import type { INestApplication } from "@nestjs/common";
 import { notificationEvents, snakeCase } from "@mimorii/contracts";
@@ -14,6 +15,7 @@ import { HeartbeatsService } from "../src/heartbeats/heartbeats.service.js";
 import { IdentityService } from "../src/identity/identity.service.js";
 import { NotificationsService } from "../src/notifications/notifications.service.js";
 import {
+  clientAddress,
   registerAccount,
   signIn,
   type SessionHeaders,
@@ -3155,49 +3157,79 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       })
       .expect(403);
 
-    const originalSettings = await request(app.getHttpServer())
-      .get("/api/v1/platform-settings")
+    await request(app.getHttpServer())
+      .get("/api/v1/platform-audit-events")
       .set(adminAuthorization)
-      .expect(200);
-    const changedSettings = await request(app.getHttpServer())
-      .patch("/api/v1/platform-settings")
-      .set(adminAuthorization)
-      .send({
-        registrationEnabled: false,
-        expectedRevision: originalSettings.body.revision,
-      })
-      .expect(200);
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body.items).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ action: "global_admin.user_access_updated" }),
+          ])
+        )
+      );
+  });
+
+  it("lets Global Administrators finish setup and close registration", async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const member = await register(`settings-member-${suffix}@example.com`, "Member");
+    const administratorEmail = `settings-admin-${suffix}@example.com`;
+    const administrator = await register(administratorEmail, "Administrator");
+    await seedGlobalAdministrator(app.get(DatabaseService), administrator.user.id, {
+      NODE_ENV: "development",
+    });
+    const admin = (await signIn(app, administratorEmail)).session;
+    const kit = (session: SessionHeaders) => ({ ...session, host: new URL(session.origin).host });
+    const auth = app.get(IdentityService).auth;
+    const config = async () =>
+      (await request(app.getHttpServer()).get("/auth/config").set(kit(admin)).expect(200)).body;
+    await auth.context.pool.query("DELETE FROM auth_settings");
+    auth.context.settingsCache.invalidate();
     try {
+      expect(await config()).toMatchObject({ setup: "settings", registration: "open" });
+      await request(app.getHttpServer()).get("/auth/settings").set(kit(member.session)).expect(403);
       await request(app.getHttpServer())
-        .patch("/api/v1/platform-settings")
-        .set(adminAuthorization)
-        .send({
-          registrationEnabled: true,
-          expectedRevision: originalSettings.body.revision,
-        })
-        .expect(409);
-      expect(app.get(IdentityService).auth.context.registration).toBe("closed");
+        .put("/auth/settings")
+        .set(kit(member.session))
+        .send({ registration: "closed" })
+        .expect(403);
+
       await request(app.getHttpServer())
-        .get("/api/v1/platform-audit-events")
-        .set(adminAuthorization)
+        .put("/auth/settings")
+        .set(kit(admin))
+        .send({ registration: "closed" })
         .expect(200)
         .expect(({ body }) =>
-          expect(body.items).toEqual(
-            expect.arrayContaining([
-              expect.objectContaining({ action: "platform.settings_updated" }),
-              expect.objectContaining({ action: "global_admin.user_access_updated" }),
-            ])
-          )
+          expect(body).toMatchObject({ registration: "closed", configured: true })
         );
-    } finally {
-      await request(app.getHttpServer())
-        .patch("/api/v1/platform-settings")
-        .set(adminAuthorization)
-        .send({
-          registrationEnabled: originalSettings.body.registrationEnabled,
-          expectedRevision: changedSettings.body.revision,
-        })
+      expect(await config()).toMatchObject({ setup: null, registration: "closed" });
+
+      await auth.updateSettings({
+        smtp: { url: "smtp://127.0.0.1:9", from: "mimorii@example.com" },
+      });
+      const visitor = {
+        host: new URL(admin.origin).host,
+        origin: admin.origin,
+        "x-forwarded-for": clientAddress(),
+      };
+      const challenge = await request(app.getHttpServer())
+        .get("/auth/proof-of-work")
+        .set(visitor)
         .expect(200);
+      const newcomer = `newcomer-${suffix}@example.com`;
+      await request(app.getHttpServer())
+        .post("/auth/email/start")
+        .set(visitor)
+        .send({ email: newcomer, proofOfWork: await solveProofOfWork(challenge.body) })
+        .expect(202);
+      const challenges = await auth.context.pool.query(
+        "SELECT 1 FROM auth_email_challenges WHERE email = $1",
+        [newcomer]
+      );
+      expect(challenges.rowCount).toBe(0);
+    } finally {
+      await auth.context.pool.query("DELETE FROM auth_settings");
+      auth.context.settingsCache.invalidate();
     }
   });
 });

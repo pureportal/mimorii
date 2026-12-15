@@ -48,6 +48,8 @@ import {
 } from "../lib/app-navigation";
 import { cn } from "../lib/cn";
 import { formatInitials } from "../lib/format";
+import { applicationRuntime } from "../lib/runtime";
+import { useSetupStep } from "../lib/setup-step";
 import { Brand } from "./brand";
 import { CommandPalette } from "./command-palette";
 import { CreateMenu } from "./create-menu";
@@ -88,6 +90,9 @@ export function ProtectedLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   const navigationRef = useRef<HTMLElement>(null);
   const overview = useTeamOverview(activeTeam?.id, { refetchInterval: 60_000 });
+  const setupStep = useSetupStep(
+    applicationRuntime !== "android-client" && session?.user.isGlobalAdmin === true
+  );
   useEffect(() => {
     const openSearch = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
@@ -111,6 +116,7 @@ export function ProtectedLayout() {
       />
     );
   }
+  if (setupStep === "settings") return <Navigate to="/setup" replace />;
   if (!activeTeam) {
     const platformAdministration =
       location.pathname.startsWith(appRoutes.platform) && session.user.isGlobalAdmin;
