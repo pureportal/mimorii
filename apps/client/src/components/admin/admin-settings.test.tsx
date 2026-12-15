@@ -13,6 +13,7 @@ const { saved, settings } = vi.hoisted(() => ({
     pureportal: false,
     configured: true,
     capabilities: { passkey: true, password: true, email: true },
+    required: [],
     mail: null,
     pureportalMode: "instance",
     pureportalAvailable: false,
