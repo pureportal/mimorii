@@ -309,6 +309,21 @@ jobs:
           git config --global url."ssh://git@github.com/pureportal/pureportal-kit".insteadOf "https://github.com/pureportal/pureportal-kit"
           echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
 
+      - name: Check out PurePortal kit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: pureportal/pureportal-kit
+          ssh-key: ${{ secrets.PUREPORTAL_KIT_DEPLOY_KEY }}
+          path: .pureportal-kit
+          persist-credentials: false
+
+      - name: Publish the Play Billing library to Maven local
+        shell: bash
+        run: |
+          bash "$GITHUB_WORKSPACE/.pureportal-kit/android/pureportal-play-billing/gradlew" -p "$GITHUB_WORKSPACE/.pureportal-kit/android/pureportal-play-billing" --no-daemon :core:publishToMavenLocal
+          mkdir -p ~/.gradle/init.d
+          echo 'allprojects { repositories { mavenLocal { content { includeGroup "io.pureportal" } } } }' > ~/.gradle/init.d/pureportal-kit.gradle
+
       - name: Initialize Android project
         run: pnpm tauri:android:init
 
