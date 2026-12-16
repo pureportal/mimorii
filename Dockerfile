@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.10
 ARG PNPM_VERSION=10.33.2
 FROM node:24-bookworm-slim AS build
 
