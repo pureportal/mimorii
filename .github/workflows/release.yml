@@ -92,7 +92,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: pureportal/pureportal-kit
-          token: ${{ secrets.PUREPORTAL_KIT_TOKEN }}
+          ssh-key: ${{ secrets.PUREPORTAL_KIT_DEPLOY_KEY }}
           path: pureportal-kit
 
       - name: Set up pnpm
