@@ -8,6 +8,8 @@ const root = fileURLToPath(new URL("./src/", import.meta.url));
 const outDir = fileURLToPath(new URL("./dist/", import.meta.url));
 const views = ["status-overview", "incident-card", "log-explorer"];
 
+process.env.NODE_ENV = "production";
+
 await rm(outDir, { recursive: true, force: true });
 for (const view of views) {
   await build({
