@@ -114,6 +114,9 @@ jobs:
       - name: Check source
         run: pnpm check
 
+      - name: Build MCP views
+        run: pnpm --filter @mimorii/mcp-views run build
+
       - name: Run tests
         run: pnpm test
 
