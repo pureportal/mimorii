@@ -11,6 +11,7 @@ import { AuthProvider } from "./lib/auth";
 import { LocaleProvider } from "./lib/locale";
 import { PrivacyProvider } from "./lib/privacy";
 import { applicationRuntime } from "./lib/runtime";
+import "sonner/dist/styles.css";
 import "./styles.css";
 
 const queryClient = new QueryClient({
