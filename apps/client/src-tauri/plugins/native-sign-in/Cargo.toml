@@ -1,6 +1,6 @@
 [package]
 name = "tauri-plugin-native-sign-in"
-version = "17.0.0"
+version = "17.0.1"
 description = "Mimorii Android sign-in through the system browser"
 edition = "2024"
 links = "tauri-plugin-native-sign-in"
