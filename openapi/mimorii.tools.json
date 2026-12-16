@@ -6658,15 +6658,15 @@
   "views": [
     {
       "uri": "ui://mimorii/status-overview",
-      "sha256": "99acd2b0847700a7d36e4a5a26e651c4cf27b422d1561cabd21e9d14959ad4da"
+      "sha256": "218aac46e4e852e84fc769711b980f11e2a81730ed56aed87fd00f9e3ba55d41"
     },
     {
       "uri": "ui://mimorii/incident-card",
-      "sha256": "3b60d7e2fe71ea25f9e930189780595f5a613fcf5366e1f6cdcab229ff37977e"
+      "sha256": "a8859d40e5e23f8d1e9ddfcee0ab18c0ceee1cbb645687cdd6c364a64d3d9e46"
     },
     {
       "uri": "ui://mimorii/log-explorer",
-      "sha256": "729085a103c714740f67079cdac17a93c543fcc895a0062ee9face99b455d25b"
+      "sha256": "bb744f14323b1dfc0103ae055bfa452f6353a943600b77fe8fadbd0d3d6894a2"
     }
   ],
   "events": [
