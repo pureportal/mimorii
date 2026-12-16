@@ -1,6 +1,11 @@
 const database = URL.parse(process.env.MIMORII_E2E_DATABASE_URL ?? "");
-if (!database || !["postgres:", "postgresql:"].includes(database.protocol) ||
-    !/^\/[\w-]+_e2e$/.test(database.pathname) || database.search || database.hash) {
+if (
+  !database ||
+  !["postgres:", "postgresql:"].includes(database.protocol) ||
+  !/^\/[\w-]+_e2e$/.test(database.pathname) ||
+  database.search ||
+  database.hash
+) {
   throw new Error("Set MIMORII_E2E_DATABASE_URL to a disposable database ending in _e2e.");
 }
 

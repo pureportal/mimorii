@@ -14,7 +14,7 @@ it("shares one refresh per server without sharing credentials between servers", 
   const second = "https://second.example/api";
   vi.mocked(invoke).mockResolvedValue({ token: "fixture-refresh" });
   const transport = vi.fn<typeof fetch>(async (input, init) => {
-    const url = new URL(String(input));
+    const url = new URL(input instanceof Request ? input.url : input);
     if (url.pathname === "/oauth/token") {
       return Response.json({ access_token: url.hostname });
     }
