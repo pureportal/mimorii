@@ -119,6 +119,19 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Grant PurePortal kit access
+        shell: bash
+        env:
+          PUREPORTAL_KIT_DEPLOY_KEY: ${{ secrets.PUREPORTAL_KIT_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$PUREPORTAL_KIT_DEPLOY_KEY" > ~/.ssh/pureportal-kit
+          chmod 600 ~/.ssh/pureportal-kit
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          git config --global core.sshCommand "ssh -i ~/.ssh/pureportal-kit -o IdentitiesOnly=yes"
+          git config --global url."ssh://git@github.com/pureportal/pureportal-kit".insteadOf "https://github.com/pureportal/pureportal-kit"
+          echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
+
       - name: Generate third-party notices
         working-directory: app
         run: pnpm run licenses:notices
@@ -282,6 +295,19 @@ jobs:
             echo "::error::The Android project must be generated from the clean checkout."
             exit 1
           fi
+
+      - name: Grant PurePortal kit access
+        shell: bash
+        env:
+          PUREPORTAL_KIT_DEPLOY_KEY: ${{ secrets.PUREPORTAL_KIT_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$PUREPORTAL_KIT_DEPLOY_KEY" > ~/.ssh/pureportal-kit
+          chmod 600 ~/.ssh/pureportal-kit
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          git config --global core.sshCommand "ssh -i ~/.ssh/pureportal-kit -o IdentitiesOnly=yes"
+          git config --global url."ssh://git@github.com/pureportal/pureportal-kit".insteadOf "https://github.com/pureportal/pureportal-kit"
+          echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
 
       - name: Initialize Android project
         run: pnpm tauri:android:init
