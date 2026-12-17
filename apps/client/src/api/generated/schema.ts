@@ -3150,7 +3150,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string;
+                    "application/json": Blob;
                 };
             };
             /** @description Problem details */
@@ -4699,13 +4699,283 @@ export interface operations {
                                         pointer: string;
                                         /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
                                         operator: string;
-                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                        expectedValue?: string | number | boolean | null;
                                     } | {
                                         /** @constant */
                                         kind: "group";
                                         /** @enum {string} */
                                         operator: "and" | "or";
-                                        conditions: (unknown | null)[];
+                                        conditions: ({
+                                            /** @constant */
+                                            kind: "assertion";
+                                            name: string;
+                                            /** @description JSON Pointer into the response body, such as /status. */
+                                            pointer: string;
+                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                            operator: string;
+                                            expectedValue?: string | number | boolean | null;
+                                        } | {
+                                            /** @constant */
+                                            kind: "group";
+                                            /** @enum {string} */
+                                            operator: "and" | "or";
+                                            conditions: ({
+                                                /** @constant */
+                                                kind: "assertion";
+                                                name: string;
+                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                pointer: string;
+                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                operator: string;
+                                                expectedValue?: string | number | boolean | null;
+                                            } | {
+                                                /** @constant */
+                                                kind: "group";
+                                                /** @enum {string} */
+                                                operator: "and" | "or";
+                                                conditions: ({
+                                                    /** @constant */
+                                                    kind: "assertion";
+                                                    name: string;
+                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                    pointer: string;
+                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                    operator: string;
+                                                    expectedValue?: string | number | boolean | null;
+                                                } | {
+                                                    /** @constant */
+                                                    kind: "group";
+                                                    /** @enum {string} */
+                                                    operator: "and" | "or";
+                                                    conditions: ({
+                                                        /** @constant */
+                                                        kind: "assertion";
+                                                        name: string;
+                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                        pointer: string;
+                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                        operator: string;
+                                                        expectedValue?: string | number | boolean | null;
+                                                    } | {
+                                                        /** @constant */
+                                                        kind: "group";
+                                                        /** @enum {string} */
+                                                        operator: "and" | "or";
+                                                        conditions: ({
+                                                            /** @constant */
+                                                            kind: "assertion";
+                                                            name: string;
+                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                            pointer: string;
+                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                            operator: string;
+                                                            expectedValue?: string | number | boolean | null;
+                                                        } | {
+                                                            /** @constant */
+                                                            kind: "group";
+                                                            /** @enum {string} */
+                                                            operator: "and" | "or";
+                                                            conditions: ({
+                                                                /** @constant */
+                                                                kind: "assertion";
+                                                                name: string;
+                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                pointer: string;
+                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                operator: string;
+                                                                expectedValue?: string | number | boolean | null;
+                                                            } | {
+                                                                /** @constant */
+                                                                kind: "group";
+                                                                /** @enum {string} */
+                                                                operator: "and" | "or";
+                                                                conditions: ({
+                                                                    /** @constant */
+                                                                    kind: "assertion";
+                                                                    name: string;
+                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                    pointer: string;
+                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                    operator: string;
+                                                                    expectedValue?: string | number | boolean | null;
+                                                                } | {
+                                                                    /** @constant */
+                                                                    kind: "group";
+                                                                    /** @enum {string} */
+                                                                    operator: "and" | "or";
+                                                                    conditions: ({
+                                                                        /** @constant */
+                                                                        kind: "assertion";
+                                                                        name: string;
+                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                        pointer: string;
+                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                        operator: string;
+                                                                        expectedValue?: string | number | boolean | null;
+                                                                    } | {
+                                                                        /** @constant */
+                                                                        kind: "group";
+                                                                        /** @enum {string} */
+                                                                        operator: "and" | "or";
+                                                                        conditions: ({
+                                                                            /** @constant */
+                                                                            kind: "assertion";
+                                                                            name: string;
+                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                            pointer: string;
+                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                            operator: string;
+                                                                            expectedValue?: string | number | boolean | null;
+                                                                        } | {
+                                                                            /** @constant */
+                                                                            kind: "group";
+                                                                            /** @enum {string} */
+                                                                            operator: "and" | "or";
+                                                                            conditions: ({
+                                                                                /** @constant */
+                                                                                kind: "assertion";
+                                                                                name: string;
+                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                pointer: string;
+                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                operator: string;
+                                                                                expectedValue?: string | number | boolean | null;
+                                                                            } | {
+                                                                                /** @constant */
+                                                                                kind: "group";
+                                                                                /** @enum {string} */
+                                                                                operator: "and" | "or";
+                                                                                conditions: ({
+                                                                                    /** @constant */
+                                                                                    kind: "assertion";
+                                                                                    name: string;
+                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                    pointer: string;
+                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                    operator: string;
+                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                } | {
+                                                                                    /** @constant */
+                                                                                    kind: "group";
+                                                                                    /** @enum {string} */
+                                                                                    operator: "and" | "or";
+                                                                                    conditions: ({
+                                                                                        /** @constant */
+                                                                                        kind: "assertion";
+                                                                                        name: string;
+                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                        pointer: string;
+                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                        operator: string;
+                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                    } | {
+                                                                                        /** @constant */
+                                                                                        kind: "group";
+                                                                                        /** @enum {string} */
+                                                                                        operator: "and" | "or";
+                                                                                        conditions: ({
+                                                                                            /** @constant */
+                                                                                            kind: "assertion";
+                                                                                            name: string;
+                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                            pointer: string;
+                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                            operator: string;
+                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                        } | {
+                                                                                            /** @constant */
+                                                                                            kind: "group";
+                                                                                            /** @enum {string} */
+                                                                                            operator: "and" | "or";
+                                                                                            conditions: ({
+                                                                                                /** @constant */
+                                                                                                kind: "assertion";
+                                                                                                name: string;
+                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                pointer: string;
+                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                operator: string;
+                                                                                                expectedValue?: string | number | boolean | null;
+                                                                                            } | {
+                                                                                                /** @constant */
+                                                                                                kind: "group";
+                                                                                                /** @enum {string} */
+                                                                                                operator: "and" | "or";
+                                                                                                conditions: ({
+                                                                                                    /** @constant */
+                                                                                                    kind: "assertion";
+                                                                                                    name: string;
+                                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                    pointer: string;
+                                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                    operator: string;
+                                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                                } | {
+                                                                                                    /** @constant */
+                                                                                                    kind: "group";
+                                                                                                    /** @enum {string} */
+                                                                                                    operator: "and" | "or";
+                                                                                                    conditions: ({
+                                                                                                        /** @constant */
+                                                                                                        kind: "assertion";
+                                                                                                        name: string;
+                                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                        pointer: string;
+                                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                        operator: string;
+                                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                                    } | {
+                                                                                                        /** @constant */
+                                                                                                        kind: "group";
+                                                                                                        /** @enum {string} */
+                                                                                                        operator: "and" | "or";
+                                                                                                        conditions: ({
+                                                                                                            /** @constant */
+                                                                                                            kind: "assertion";
+                                                                                                            name: string;
+                                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                            pointer: string;
+                                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                            operator: string;
+                                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                                        } | {
+                                                                                                            /** @constant */
+                                                                                                            kind: "group";
+                                                                                                            /** @enum {string} */
+                                                                                                            operator: "and" | "or";
+                                                                                                            conditions: ({
+                                                                                                                /** @constant */
+                                                                                                                kind: "assertion";
+                                                                                                                name: string;
+                                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                                pointer: string;
+                                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                                operator: string;
+                                                                                                                expectedValue?: unknown | unknown | unknown | unknown;
+                                                                                                            } | {
+                                                                                                                /** @constant */
+                                                                                                                kind: "group";
+                                                                                                                /** @enum {string} */
+                                                                                                                operator: "and" | "or";
+                                                                                                                conditions: (unknown | null)[];
+                                                                                                            })[];
+                                                                                                        })[];
+                                                                                                    })[];
+                                                                                                })[];
+                                                                                            })[];
+                                                                                        })[];
+                                                                                    })[];
+                                                                                })[];
+                                                                            })[];
+                                                                        })[];
+                                                                    })[];
+                                                                })[];
+                                                            })[];
+                                                        })[];
+                                                    })[];
+                                                })[];
+                                            })[];
+                                        })[];
                                     })[];
                                 };
                                 latencyWarningMs?: number;
@@ -4943,13 +5213,283 @@ export interface operations {
                                     pointer: string;
                                     /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
                                     operator: string;
-                                    expectedValue?: unknown | unknown | unknown | unknown;
+                                    expectedValue?: string | number | boolean | null;
                                 } | {
                                     /** @constant */
                                     kind: "group";
                                     /** @enum {string} */
                                     operator: "and" | "or";
-                                    conditions: unknown[];
+                                    conditions: ({
+                                        /** @constant */
+                                        kind: "assertion";
+                                        name: string;
+                                        /** @description JSON Pointer into the response body, such as /status. */
+                                        pointer: string;
+                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                        operator: string;
+                                        expectedValue?: string | number | boolean | null;
+                                    } | {
+                                        /** @constant */
+                                        kind: "group";
+                                        /** @enum {string} */
+                                        operator: "and" | "or";
+                                        conditions: ({
+                                            /** @constant */
+                                            kind: "assertion";
+                                            name: string;
+                                            /** @description JSON Pointer into the response body, such as /status. */
+                                            pointer: string;
+                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                            operator: string;
+                                            expectedValue?: string | number | boolean | null;
+                                        } | {
+                                            /** @constant */
+                                            kind: "group";
+                                            /** @enum {string} */
+                                            operator: "and" | "or";
+                                            conditions: ({
+                                                /** @constant */
+                                                kind: "assertion";
+                                                name: string;
+                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                pointer: string;
+                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                operator: string;
+                                                expectedValue?: string | number | boolean | null;
+                                            } | {
+                                                /** @constant */
+                                                kind: "group";
+                                                /** @enum {string} */
+                                                operator: "and" | "or";
+                                                conditions: ({
+                                                    /** @constant */
+                                                    kind: "assertion";
+                                                    name: string;
+                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                    pointer: string;
+                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                    operator: string;
+                                                    expectedValue?: string | number | boolean | null;
+                                                } | {
+                                                    /** @constant */
+                                                    kind: "group";
+                                                    /** @enum {string} */
+                                                    operator: "and" | "or";
+                                                    conditions: ({
+                                                        /** @constant */
+                                                        kind: "assertion";
+                                                        name: string;
+                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                        pointer: string;
+                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                        operator: string;
+                                                        expectedValue?: string | number | boolean | null;
+                                                    } | {
+                                                        /** @constant */
+                                                        kind: "group";
+                                                        /** @enum {string} */
+                                                        operator: "and" | "or";
+                                                        conditions: ({
+                                                            /** @constant */
+                                                            kind: "assertion";
+                                                            name: string;
+                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                            pointer: string;
+                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                            operator: string;
+                                                            expectedValue?: string | number | boolean | null;
+                                                        } | {
+                                                            /** @constant */
+                                                            kind: "group";
+                                                            /** @enum {string} */
+                                                            operator: "and" | "or";
+                                                            conditions: ({
+                                                                /** @constant */
+                                                                kind: "assertion";
+                                                                name: string;
+                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                pointer: string;
+                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                operator: string;
+                                                                expectedValue?: string | number | boolean | null;
+                                                            } | {
+                                                                /** @constant */
+                                                                kind: "group";
+                                                                /** @enum {string} */
+                                                                operator: "and" | "or";
+                                                                conditions: ({
+                                                                    /** @constant */
+                                                                    kind: "assertion";
+                                                                    name: string;
+                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                    pointer: string;
+                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                    operator: string;
+                                                                    expectedValue?: string | number | boolean | null;
+                                                                } | {
+                                                                    /** @constant */
+                                                                    kind: "group";
+                                                                    /** @enum {string} */
+                                                                    operator: "and" | "or";
+                                                                    conditions: ({
+                                                                        /** @constant */
+                                                                        kind: "assertion";
+                                                                        name: string;
+                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                        pointer: string;
+                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                        operator: string;
+                                                                        expectedValue?: string | number | boolean | null;
+                                                                    } | {
+                                                                        /** @constant */
+                                                                        kind: "group";
+                                                                        /** @enum {string} */
+                                                                        operator: "and" | "or";
+                                                                        conditions: ({
+                                                                            /** @constant */
+                                                                            kind: "assertion";
+                                                                            name: string;
+                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                            pointer: string;
+                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                            operator: string;
+                                                                            expectedValue?: string | number | boolean | null;
+                                                                        } | {
+                                                                            /** @constant */
+                                                                            kind: "group";
+                                                                            /** @enum {string} */
+                                                                            operator: "and" | "or";
+                                                                            conditions: ({
+                                                                                /** @constant */
+                                                                                kind: "assertion";
+                                                                                name: string;
+                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                pointer: string;
+                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                operator: string;
+                                                                                expectedValue?: string | number | boolean | null;
+                                                                            } | {
+                                                                                /** @constant */
+                                                                                kind: "group";
+                                                                                /** @enum {string} */
+                                                                                operator: "and" | "or";
+                                                                                conditions: ({
+                                                                                    /** @constant */
+                                                                                    kind: "assertion";
+                                                                                    name: string;
+                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                    pointer: string;
+                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                    operator: string;
+                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                } | {
+                                                                                    /** @constant */
+                                                                                    kind: "group";
+                                                                                    /** @enum {string} */
+                                                                                    operator: "and" | "or";
+                                                                                    conditions: ({
+                                                                                        /** @constant */
+                                                                                        kind: "assertion";
+                                                                                        name: string;
+                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                        pointer: string;
+                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                        operator: string;
+                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                    } | {
+                                                                                        /** @constant */
+                                                                                        kind: "group";
+                                                                                        /** @enum {string} */
+                                                                                        operator: "and" | "or";
+                                                                                        conditions: ({
+                                                                                            /** @constant */
+                                                                                            kind: "assertion";
+                                                                                            name: string;
+                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                            pointer: string;
+                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                            operator: string;
+                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                        } | {
+                                                                                            /** @constant */
+                                                                                            kind: "group";
+                                                                                            /** @enum {string} */
+                                                                                            operator: "and" | "or";
+                                                                                            conditions: ({
+                                                                                                /** @constant */
+                                                                                                kind: "assertion";
+                                                                                                name: string;
+                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                pointer: string;
+                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                operator: string;
+                                                                                                expectedValue?: string | number | boolean | null;
+                                                                                            } | {
+                                                                                                /** @constant */
+                                                                                                kind: "group";
+                                                                                                /** @enum {string} */
+                                                                                                operator: "and" | "or";
+                                                                                                conditions: ({
+                                                                                                    /** @constant */
+                                                                                                    kind: "assertion";
+                                                                                                    name: string;
+                                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                    pointer: string;
+                                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                    operator: string;
+                                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                                } | {
+                                                                                                    /** @constant */
+                                                                                                    kind: "group";
+                                                                                                    /** @enum {string} */
+                                                                                                    operator: "and" | "or";
+                                                                                                    conditions: ({
+                                                                                                        /** @constant */
+                                                                                                        kind: "assertion";
+                                                                                                        name: string;
+                                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                        pointer: string;
+                                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                        operator: string;
+                                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                                    } | {
+                                                                                                        /** @constant */
+                                                                                                        kind: "group";
+                                                                                                        /** @enum {string} */
+                                                                                                        operator: "and" | "or";
+                                                                                                        conditions: ({
+                                                                                                            /** @constant */
+                                                                                                            kind: "assertion";
+                                                                                                            name: string;
+                                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                            pointer: string;
+                                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                            operator: string;
+                                                                                                            expectedValue?: unknown | unknown | unknown | unknown;
+                                                                                                        } | {
+                                                                                                            /** @constant */
+                                                                                                            kind: "group";
+                                                                                                            /** @enum {string} */
+                                                                                                            operator: "and" | "or";
+                                                                                                            conditions: unknown[];
+                                                                                                        })[];
+                                                                                                    })[];
+                                                                                                })[];
+                                                                                            })[];
+                                                                                        })[];
+                                                                                    })[];
+                                                                                })[];
+                                                                            })[];
+                                                                        })[];
+                                                                    })[];
+                                                                })[];
+                                                            })[];
+                                                        })[];
+                                                    })[];
+                                                })[];
+                                            })[];
+                                        })[];
+                                    })[];
                                 })[];
                             })[];
                         };
@@ -5167,13 +5707,283 @@ export interface operations {
                                         pointer: string;
                                         /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
                                         operator: string;
-                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                        expectedValue?: string | number | boolean | null;
                                     } | {
                                         /** @constant */
                                         kind: "group";
                                         /** @enum {string} */
                                         operator: "and" | "or";
-                                        conditions: (unknown | null)[];
+                                        conditions: ({
+                                            /** @constant */
+                                            kind: "assertion";
+                                            name: string;
+                                            /** @description JSON Pointer into the response body, such as /status. */
+                                            pointer: string;
+                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                            operator: string;
+                                            expectedValue?: string | number | boolean | null;
+                                        } | {
+                                            /** @constant */
+                                            kind: "group";
+                                            /** @enum {string} */
+                                            operator: "and" | "or";
+                                            conditions: ({
+                                                /** @constant */
+                                                kind: "assertion";
+                                                name: string;
+                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                pointer: string;
+                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                operator: string;
+                                                expectedValue?: string | number | boolean | null;
+                                            } | {
+                                                /** @constant */
+                                                kind: "group";
+                                                /** @enum {string} */
+                                                operator: "and" | "or";
+                                                conditions: ({
+                                                    /** @constant */
+                                                    kind: "assertion";
+                                                    name: string;
+                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                    pointer: string;
+                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                    operator: string;
+                                                    expectedValue?: string | number | boolean | null;
+                                                } | {
+                                                    /** @constant */
+                                                    kind: "group";
+                                                    /** @enum {string} */
+                                                    operator: "and" | "or";
+                                                    conditions: ({
+                                                        /** @constant */
+                                                        kind: "assertion";
+                                                        name: string;
+                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                        pointer: string;
+                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                        operator: string;
+                                                        expectedValue?: string | number | boolean | null;
+                                                    } | {
+                                                        /** @constant */
+                                                        kind: "group";
+                                                        /** @enum {string} */
+                                                        operator: "and" | "or";
+                                                        conditions: ({
+                                                            /** @constant */
+                                                            kind: "assertion";
+                                                            name: string;
+                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                            pointer: string;
+                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                            operator: string;
+                                                            expectedValue?: string | number | boolean | null;
+                                                        } | {
+                                                            /** @constant */
+                                                            kind: "group";
+                                                            /** @enum {string} */
+                                                            operator: "and" | "or";
+                                                            conditions: ({
+                                                                /** @constant */
+                                                                kind: "assertion";
+                                                                name: string;
+                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                pointer: string;
+                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                operator: string;
+                                                                expectedValue?: string | number | boolean | null;
+                                                            } | {
+                                                                /** @constant */
+                                                                kind: "group";
+                                                                /** @enum {string} */
+                                                                operator: "and" | "or";
+                                                                conditions: ({
+                                                                    /** @constant */
+                                                                    kind: "assertion";
+                                                                    name: string;
+                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                    pointer: string;
+                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                    operator: string;
+                                                                    expectedValue?: string | number | boolean | null;
+                                                                } | {
+                                                                    /** @constant */
+                                                                    kind: "group";
+                                                                    /** @enum {string} */
+                                                                    operator: "and" | "or";
+                                                                    conditions: ({
+                                                                        /** @constant */
+                                                                        kind: "assertion";
+                                                                        name: string;
+                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                        pointer: string;
+                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                        operator: string;
+                                                                        expectedValue?: string | number | boolean | null;
+                                                                    } | {
+                                                                        /** @constant */
+                                                                        kind: "group";
+                                                                        /** @enum {string} */
+                                                                        operator: "and" | "or";
+                                                                        conditions: ({
+                                                                            /** @constant */
+                                                                            kind: "assertion";
+                                                                            name: string;
+                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                            pointer: string;
+                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                            operator: string;
+                                                                            expectedValue?: string | number | boolean | null;
+                                                                        } | {
+                                                                            /** @constant */
+                                                                            kind: "group";
+                                                                            /** @enum {string} */
+                                                                            operator: "and" | "or";
+                                                                            conditions: ({
+                                                                                /** @constant */
+                                                                                kind: "assertion";
+                                                                                name: string;
+                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                pointer: string;
+                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                operator: string;
+                                                                                expectedValue?: string | number | boolean | null;
+                                                                            } | {
+                                                                                /** @constant */
+                                                                                kind: "group";
+                                                                                /** @enum {string} */
+                                                                                operator: "and" | "or";
+                                                                                conditions: ({
+                                                                                    /** @constant */
+                                                                                    kind: "assertion";
+                                                                                    name: string;
+                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                    pointer: string;
+                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                    operator: string;
+                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                } | {
+                                                                                    /** @constant */
+                                                                                    kind: "group";
+                                                                                    /** @enum {string} */
+                                                                                    operator: "and" | "or";
+                                                                                    conditions: ({
+                                                                                        /** @constant */
+                                                                                        kind: "assertion";
+                                                                                        name: string;
+                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                        pointer: string;
+                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                        operator: string;
+                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                    } | {
+                                                                                        /** @constant */
+                                                                                        kind: "group";
+                                                                                        /** @enum {string} */
+                                                                                        operator: "and" | "or";
+                                                                                        conditions: ({
+                                                                                            /** @constant */
+                                                                                            kind: "assertion";
+                                                                                            name: string;
+                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                            pointer: string;
+                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                            operator: string;
+                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                        } | {
+                                                                                            /** @constant */
+                                                                                            kind: "group";
+                                                                                            /** @enum {string} */
+                                                                                            operator: "and" | "or";
+                                                                                            conditions: ({
+                                                                                                /** @constant */
+                                                                                                kind: "assertion";
+                                                                                                name: string;
+                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                pointer: string;
+                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                operator: string;
+                                                                                                expectedValue?: string | number | boolean | null;
+                                                                                            } | {
+                                                                                                /** @constant */
+                                                                                                kind: "group";
+                                                                                                /** @enum {string} */
+                                                                                                operator: "and" | "or";
+                                                                                                conditions: ({
+                                                                                                    /** @constant */
+                                                                                                    kind: "assertion";
+                                                                                                    name: string;
+                                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                    pointer: string;
+                                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                    operator: string;
+                                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                                } | {
+                                                                                                    /** @constant */
+                                                                                                    kind: "group";
+                                                                                                    /** @enum {string} */
+                                                                                                    operator: "and" | "or";
+                                                                                                    conditions: ({
+                                                                                                        /** @constant */
+                                                                                                        kind: "assertion";
+                                                                                                        name: string;
+                                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                        pointer: string;
+                                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                        operator: string;
+                                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                                    } | {
+                                                                                                        /** @constant */
+                                                                                                        kind: "group";
+                                                                                                        /** @enum {string} */
+                                                                                                        operator: "and" | "or";
+                                                                                                        conditions: ({
+                                                                                                            /** @constant */
+                                                                                                            kind: "assertion";
+                                                                                                            name: string;
+                                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                            pointer: string;
+                                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                            operator: string;
+                                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                                        } | {
+                                                                                                            /** @constant */
+                                                                                                            kind: "group";
+                                                                                                            /** @enum {string} */
+                                                                                                            operator: "and" | "or";
+                                                                                                            conditions: ({
+                                                                                                                /** @constant */
+                                                                                                                kind: "assertion";
+                                                                                                                name: string;
+                                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                                pointer: string;
+                                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                                operator: string;
+                                                                                                                expectedValue?: unknown | unknown | unknown | unknown;
+                                                                                                            } | {
+                                                                                                                /** @constant */
+                                                                                                                kind: "group";
+                                                                                                                /** @enum {string} */
+                                                                                                                operator: "and" | "or";
+                                                                                                                conditions: (unknown | null)[];
+                                                                                                            })[];
+                                                                                                        })[];
+                                                                                                    })[];
+                                                                                                })[];
+                                                                                            })[];
+                                                                                        })[];
+                                                                                    })[];
+                                                                                })[];
+                                                                            })[];
+                                                                        })[];
+                                                                    })[];
+                                                                })[];
+                                                            })[];
+                                                        })[];
+                                                    })[];
+                                                })[];
+                                            })[];
+                                        })[];
                                     })[];
                                 })[];
                             };
@@ -5413,13 +6223,283 @@ export interface operations {
                                         pointer: string;
                                         /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
                                         operator: string;
-                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                        expectedValue?: string | number | boolean | null;
                                     } | {
                                         /** @constant */
                                         kind: "group";
                                         /** @enum {string} */
                                         operator: "and" | "or";
-                                        conditions: (unknown | null)[];
+                                        conditions: ({
+                                            /** @constant */
+                                            kind: "assertion";
+                                            name: string;
+                                            /** @description JSON Pointer into the response body, such as /status. */
+                                            pointer: string;
+                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                            operator: string;
+                                            expectedValue?: string | number | boolean | null;
+                                        } | {
+                                            /** @constant */
+                                            kind: "group";
+                                            /** @enum {string} */
+                                            operator: "and" | "or";
+                                            conditions: ({
+                                                /** @constant */
+                                                kind: "assertion";
+                                                name: string;
+                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                pointer: string;
+                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                operator: string;
+                                                expectedValue?: string | number | boolean | null;
+                                            } | {
+                                                /** @constant */
+                                                kind: "group";
+                                                /** @enum {string} */
+                                                operator: "and" | "or";
+                                                conditions: ({
+                                                    /** @constant */
+                                                    kind: "assertion";
+                                                    name: string;
+                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                    pointer: string;
+                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                    operator: string;
+                                                    expectedValue?: string | number | boolean | null;
+                                                } | {
+                                                    /** @constant */
+                                                    kind: "group";
+                                                    /** @enum {string} */
+                                                    operator: "and" | "or";
+                                                    conditions: ({
+                                                        /** @constant */
+                                                        kind: "assertion";
+                                                        name: string;
+                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                        pointer: string;
+                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                        operator: string;
+                                                        expectedValue?: string | number | boolean | null;
+                                                    } | {
+                                                        /** @constant */
+                                                        kind: "group";
+                                                        /** @enum {string} */
+                                                        operator: "and" | "or";
+                                                        conditions: ({
+                                                            /** @constant */
+                                                            kind: "assertion";
+                                                            name: string;
+                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                            pointer: string;
+                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                            operator: string;
+                                                            expectedValue?: string | number | boolean | null;
+                                                        } | {
+                                                            /** @constant */
+                                                            kind: "group";
+                                                            /** @enum {string} */
+                                                            operator: "and" | "or";
+                                                            conditions: ({
+                                                                /** @constant */
+                                                                kind: "assertion";
+                                                                name: string;
+                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                pointer: string;
+                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                operator: string;
+                                                                expectedValue?: string | number | boolean | null;
+                                                            } | {
+                                                                /** @constant */
+                                                                kind: "group";
+                                                                /** @enum {string} */
+                                                                operator: "and" | "or";
+                                                                conditions: ({
+                                                                    /** @constant */
+                                                                    kind: "assertion";
+                                                                    name: string;
+                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                    pointer: string;
+                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                    operator: string;
+                                                                    expectedValue?: string | number | boolean | null;
+                                                                } | {
+                                                                    /** @constant */
+                                                                    kind: "group";
+                                                                    /** @enum {string} */
+                                                                    operator: "and" | "or";
+                                                                    conditions: ({
+                                                                        /** @constant */
+                                                                        kind: "assertion";
+                                                                        name: string;
+                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                        pointer: string;
+                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                        operator: string;
+                                                                        expectedValue?: string | number | boolean | null;
+                                                                    } | {
+                                                                        /** @constant */
+                                                                        kind: "group";
+                                                                        /** @enum {string} */
+                                                                        operator: "and" | "or";
+                                                                        conditions: ({
+                                                                            /** @constant */
+                                                                            kind: "assertion";
+                                                                            name: string;
+                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                            pointer: string;
+                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                            operator: string;
+                                                                            expectedValue?: string | number | boolean | null;
+                                                                        } | {
+                                                                            /** @constant */
+                                                                            kind: "group";
+                                                                            /** @enum {string} */
+                                                                            operator: "and" | "or";
+                                                                            conditions: ({
+                                                                                /** @constant */
+                                                                                kind: "assertion";
+                                                                                name: string;
+                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                pointer: string;
+                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                operator: string;
+                                                                                expectedValue?: string | number | boolean | null;
+                                                                            } | {
+                                                                                /** @constant */
+                                                                                kind: "group";
+                                                                                /** @enum {string} */
+                                                                                operator: "and" | "or";
+                                                                                conditions: ({
+                                                                                    /** @constant */
+                                                                                    kind: "assertion";
+                                                                                    name: string;
+                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                    pointer: string;
+                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                    operator: string;
+                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                } | {
+                                                                                    /** @constant */
+                                                                                    kind: "group";
+                                                                                    /** @enum {string} */
+                                                                                    operator: "and" | "or";
+                                                                                    conditions: ({
+                                                                                        /** @constant */
+                                                                                        kind: "assertion";
+                                                                                        name: string;
+                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                        pointer: string;
+                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                        operator: string;
+                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                    } | {
+                                                                                        /** @constant */
+                                                                                        kind: "group";
+                                                                                        /** @enum {string} */
+                                                                                        operator: "and" | "or";
+                                                                                        conditions: ({
+                                                                                            /** @constant */
+                                                                                            kind: "assertion";
+                                                                                            name: string;
+                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                            pointer: string;
+                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                            operator: string;
+                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                        } | {
+                                                                                            /** @constant */
+                                                                                            kind: "group";
+                                                                                            /** @enum {string} */
+                                                                                            operator: "and" | "or";
+                                                                                            conditions: ({
+                                                                                                /** @constant */
+                                                                                                kind: "assertion";
+                                                                                                name: string;
+                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                pointer: string;
+                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                operator: string;
+                                                                                                expectedValue?: string | number | boolean | null;
+                                                                                            } | {
+                                                                                                /** @constant */
+                                                                                                kind: "group";
+                                                                                                /** @enum {string} */
+                                                                                                operator: "and" | "or";
+                                                                                                conditions: ({
+                                                                                                    /** @constant */
+                                                                                                    kind: "assertion";
+                                                                                                    name: string;
+                                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                    pointer: string;
+                                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                    operator: string;
+                                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                                } | {
+                                                                                                    /** @constant */
+                                                                                                    kind: "group";
+                                                                                                    /** @enum {string} */
+                                                                                                    operator: "and" | "or";
+                                                                                                    conditions: ({
+                                                                                                        /** @constant */
+                                                                                                        kind: "assertion";
+                                                                                                        name: string;
+                                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                        pointer: string;
+                                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                        operator: string;
+                                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                                    } | {
+                                                                                                        /** @constant */
+                                                                                                        kind: "group";
+                                                                                                        /** @enum {string} */
+                                                                                                        operator: "and" | "or";
+                                                                                                        conditions: ({
+                                                                                                            /** @constant */
+                                                                                                            kind: "assertion";
+                                                                                                            name: string;
+                                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                            pointer: string;
+                                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                            operator: string;
+                                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                                        } | {
+                                                                                                            /** @constant */
+                                                                                                            kind: "group";
+                                                                                                            /** @enum {string} */
+                                                                                                            operator: "and" | "or";
+                                                                                                            conditions: ({
+                                                                                                                /** @constant */
+                                                                                                                kind: "assertion";
+                                                                                                                name: string;
+                                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                                pointer: string;
+                                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                                operator: string;
+                                                                                                                expectedValue?: unknown | unknown | unknown | unknown;
+                                                                                                            } | {
+                                                                                                                /** @constant */
+                                                                                                                kind: "group";
+                                                                                                                /** @enum {string} */
+                                                                                                                operator: "and" | "or";
+                                                                                                                conditions: (unknown | null)[];
+                                                                                                            })[];
+                                                                                                        })[];
+                                                                                                    })[];
+                                                                                                })[];
+                                                                                            })[];
+                                                                                        })[];
+                                                                                    })[];
+                                                                                })[];
+                                                                            })[];
+                                                                        })[];
+                                                                    })[];
+                                                                })[];
+                                                            })[];
+                                                        })[];
+                                                    })[];
+                                                })[];
+                                            })[];
+                                        })[];
                                     })[];
                                 })[];
                             };
@@ -5669,13 +6749,283 @@ export interface operations {
                                     pointer: string;
                                     /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
                                     operator: string;
-                                    expectedValue?: unknown | unknown | unknown | unknown;
+                                    expectedValue?: string | number | boolean | null;
                                 } | {
                                     /** @constant */
                                     kind: "group";
                                     /** @enum {string} */
                                     operator: "and" | "or";
-                                    conditions: unknown[];
+                                    conditions: ({
+                                        /** @constant */
+                                        kind: "assertion";
+                                        name: string;
+                                        /** @description JSON Pointer into the response body, such as /status. */
+                                        pointer: string;
+                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                        operator: string;
+                                        expectedValue?: string | number | boolean | null;
+                                    } | {
+                                        /** @constant */
+                                        kind: "group";
+                                        /** @enum {string} */
+                                        operator: "and" | "or";
+                                        conditions: ({
+                                            /** @constant */
+                                            kind: "assertion";
+                                            name: string;
+                                            /** @description JSON Pointer into the response body, such as /status. */
+                                            pointer: string;
+                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                            operator: string;
+                                            expectedValue?: string | number | boolean | null;
+                                        } | {
+                                            /** @constant */
+                                            kind: "group";
+                                            /** @enum {string} */
+                                            operator: "and" | "or";
+                                            conditions: ({
+                                                /** @constant */
+                                                kind: "assertion";
+                                                name: string;
+                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                pointer: string;
+                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                operator: string;
+                                                expectedValue?: string | number | boolean | null;
+                                            } | {
+                                                /** @constant */
+                                                kind: "group";
+                                                /** @enum {string} */
+                                                operator: "and" | "or";
+                                                conditions: ({
+                                                    /** @constant */
+                                                    kind: "assertion";
+                                                    name: string;
+                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                    pointer: string;
+                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                    operator: string;
+                                                    expectedValue?: string | number | boolean | null;
+                                                } | {
+                                                    /** @constant */
+                                                    kind: "group";
+                                                    /** @enum {string} */
+                                                    operator: "and" | "or";
+                                                    conditions: ({
+                                                        /** @constant */
+                                                        kind: "assertion";
+                                                        name: string;
+                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                        pointer: string;
+                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                        operator: string;
+                                                        expectedValue?: string | number | boolean | null;
+                                                    } | {
+                                                        /** @constant */
+                                                        kind: "group";
+                                                        /** @enum {string} */
+                                                        operator: "and" | "or";
+                                                        conditions: ({
+                                                            /** @constant */
+                                                            kind: "assertion";
+                                                            name: string;
+                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                            pointer: string;
+                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                            operator: string;
+                                                            expectedValue?: string | number | boolean | null;
+                                                        } | {
+                                                            /** @constant */
+                                                            kind: "group";
+                                                            /** @enum {string} */
+                                                            operator: "and" | "or";
+                                                            conditions: ({
+                                                                /** @constant */
+                                                                kind: "assertion";
+                                                                name: string;
+                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                pointer: string;
+                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                operator: string;
+                                                                expectedValue?: string | number | boolean | null;
+                                                            } | {
+                                                                /** @constant */
+                                                                kind: "group";
+                                                                /** @enum {string} */
+                                                                operator: "and" | "or";
+                                                                conditions: ({
+                                                                    /** @constant */
+                                                                    kind: "assertion";
+                                                                    name: string;
+                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                    pointer: string;
+                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                    operator: string;
+                                                                    expectedValue?: string | number | boolean | null;
+                                                                } | {
+                                                                    /** @constant */
+                                                                    kind: "group";
+                                                                    /** @enum {string} */
+                                                                    operator: "and" | "or";
+                                                                    conditions: ({
+                                                                        /** @constant */
+                                                                        kind: "assertion";
+                                                                        name: string;
+                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                        pointer: string;
+                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                        operator: string;
+                                                                        expectedValue?: string | number | boolean | null;
+                                                                    } | {
+                                                                        /** @constant */
+                                                                        kind: "group";
+                                                                        /** @enum {string} */
+                                                                        operator: "and" | "or";
+                                                                        conditions: ({
+                                                                            /** @constant */
+                                                                            kind: "assertion";
+                                                                            name: string;
+                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                            pointer: string;
+                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                            operator: string;
+                                                                            expectedValue?: string | number | boolean | null;
+                                                                        } | {
+                                                                            /** @constant */
+                                                                            kind: "group";
+                                                                            /** @enum {string} */
+                                                                            operator: "and" | "or";
+                                                                            conditions: ({
+                                                                                /** @constant */
+                                                                                kind: "assertion";
+                                                                                name: string;
+                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                pointer: string;
+                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                operator: string;
+                                                                                expectedValue?: string | number | boolean | null;
+                                                                            } | {
+                                                                                /** @constant */
+                                                                                kind: "group";
+                                                                                /** @enum {string} */
+                                                                                operator: "and" | "or";
+                                                                                conditions: ({
+                                                                                    /** @constant */
+                                                                                    kind: "assertion";
+                                                                                    name: string;
+                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                    pointer: string;
+                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                    operator: string;
+                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                } | {
+                                                                                    /** @constant */
+                                                                                    kind: "group";
+                                                                                    /** @enum {string} */
+                                                                                    operator: "and" | "or";
+                                                                                    conditions: ({
+                                                                                        /** @constant */
+                                                                                        kind: "assertion";
+                                                                                        name: string;
+                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                        pointer: string;
+                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                        operator: string;
+                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                    } | {
+                                                                                        /** @constant */
+                                                                                        kind: "group";
+                                                                                        /** @enum {string} */
+                                                                                        operator: "and" | "or";
+                                                                                        conditions: ({
+                                                                                            /** @constant */
+                                                                                            kind: "assertion";
+                                                                                            name: string;
+                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                            pointer: string;
+                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                            operator: string;
+                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                        } | {
+                                                                                            /** @constant */
+                                                                                            kind: "group";
+                                                                                            /** @enum {string} */
+                                                                                            operator: "and" | "or";
+                                                                                            conditions: ({
+                                                                                                /** @constant */
+                                                                                                kind: "assertion";
+                                                                                                name: string;
+                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                pointer: string;
+                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                operator: string;
+                                                                                                expectedValue?: string | number | boolean | null;
+                                                                                            } | {
+                                                                                                /** @constant */
+                                                                                                kind: "group";
+                                                                                                /** @enum {string} */
+                                                                                                operator: "and" | "or";
+                                                                                                conditions: ({
+                                                                                                    /** @constant */
+                                                                                                    kind: "assertion";
+                                                                                                    name: string;
+                                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                    pointer: string;
+                                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                    operator: string;
+                                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                                } | {
+                                                                                                    /** @constant */
+                                                                                                    kind: "group";
+                                                                                                    /** @enum {string} */
+                                                                                                    operator: "and" | "or";
+                                                                                                    conditions: ({
+                                                                                                        /** @constant */
+                                                                                                        kind: "assertion";
+                                                                                                        name: string;
+                                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                        pointer: string;
+                                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                        operator: string;
+                                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                                    } | {
+                                                                                                        /** @constant */
+                                                                                                        kind: "group";
+                                                                                                        /** @enum {string} */
+                                                                                                        operator: "and" | "or";
+                                                                                                        conditions: ({
+                                                                                                            /** @constant */
+                                                                                                            kind: "assertion";
+                                                                                                            name: string;
+                                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                            pointer: string;
+                                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                            operator: string;
+                                                                                                            expectedValue?: unknown | unknown | unknown | unknown;
+                                                                                                        } | {
+                                                                                                            /** @constant */
+                                                                                                            kind: "group";
+                                                                                                            /** @enum {string} */
+                                                                                                            operator: "and" | "or";
+                                                                                                            conditions: unknown[];
+                                                                                                        })[];
+                                                                                                    })[];
+                                                                                                })[];
+                                                                                            })[];
+                                                                                        })[];
+                                                                                    })[];
+                                                                                })[];
+                                                                            })[];
+                                                                        })[];
+                                                                    })[];
+                                                                })[];
+                                                            })[];
+                                                        })[];
+                                                    })[];
+                                                })[];
+                                            })[];
+                                        })[];
+                                    })[];
                                 })[];
                             })[];
                         };
@@ -5892,13 +7242,283 @@ export interface operations {
                                         pointer: string;
                                         /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
                                         operator: string;
-                                        expectedValue?: unknown | unknown | unknown | unknown;
+                                        expectedValue?: string | number | boolean | null;
                                     } | {
                                         /** @constant */
                                         kind: "group";
                                         /** @enum {string} */
                                         operator: "and" | "or";
-                                        conditions: (unknown | null)[];
+                                        conditions: ({
+                                            /** @constant */
+                                            kind: "assertion";
+                                            name: string;
+                                            /** @description JSON Pointer into the response body, such as /status. */
+                                            pointer: string;
+                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                            operator: string;
+                                            expectedValue?: string | number | boolean | null;
+                                        } | {
+                                            /** @constant */
+                                            kind: "group";
+                                            /** @enum {string} */
+                                            operator: "and" | "or";
+                                            conditions: ({
+                                                /** @constant */
+                                                kind: "assertion";
+                                                name: string;
+                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                pointer: string;
+                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                operator: string;
+                                                expectedValue?: string | number | boolean | null;
+                                            } | {
+                                                /** @constant */
+                                                kind: "group";
+                                                /** @enum {string} */
+                                                operator: "and" | "or";
+                                                conditions: ({
+                                                    /** @constant */
+                                                    kind: "assertion";
+                                                    name: string;
+                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                    pointer: string;
+                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                    operator: string;
+                                                    expectedValue?: string | number | boolean | null;
+                                                } | {
+                                                    /** @constant */
+                                                    kind: "group";
+                                                    /** @enum {string} */
+                                                    operator: "and" | "or";
+                                                    conditions: ({
+                                                        /** @constant */
+                                                        kind: "assertion";
+                                                        name: string;
+                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                        pointer: string;
+                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                        operator: string;
+                                                        expectedValue?: string | number | boolean | null;
+                                                    } | {
+                                                        /** @constant */
+                                                        kind: "group";
+                                                        /** @enum {string} */
+                                                        operator: "and" | "or";
+                                                        conditions: ({
+                                                            /** @constant */
+                                                            kind: "assertion";
+                                                            name: string;
+                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                            pointer: string;
+                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                            operator: string;
+                                                            expectedValue?: string | number | boolean | null;
+                                                        } | {
+                                                            /** @constant */
+                                                            kind: "group";
+                                                            /** @enum {string} */
+                                                            operator: "and" | "or";
+                                                            conditions: ({
+                                                                /** @constant */
+                                                                kind: "assertion";
+                                                                name: string;
+                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                pointer: string;
+                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                operator: string;
+                                                                expectedValue?: string | number | boolean | null;
+                                                            } | {
+                                                                /** @constant */
+                                                                kind: "group";
+                                                                /** @enum {string} */
+                                                                operator: "and" | "or";
+                                                                conditions: ({
+                                                                    /** @constant */
+                                                                    kind: "assertion";
+                                                                    name: string;
+                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                    pointer: string;
+                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                    operator: string;
+                                                                    expectedValue?: string | number | boolean | null;
+                                                                } | {
+                                                                    /** @constant */
+                                                                    kind: "group";
+                                                                    /** @enum {string} */
+                                                                    operator: "and" | "or";
+                                                                    conditions: ({
+                                                                        /** @constant */
+                                                                        kind: "assertion";
+                                                                        name: string;
+                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                        pointer: string;
+                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                        operator: string;
+                                                                        expectedValue?: string | number | boolean | null;
+                                                                    } | {
+                                                                        /** @constant */
+                                                                        kind: "group";
+                                                                        /** @enum {string} */
+                                                                        operator: "and" | "or";
+                                                                        conditions: ({
+                                                                            /** @constant */
+                                                                            kind: "assertion";
+                                                                            name: string;
+                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                            pointer: string;
+                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                            operator: string;
+                                                                            expectedValue?: string | number | boolean | null;
+                                                                        } | {
+                                                                            /** @constant */
+                                                                            kind: "group";
+                                                                            /** @enum {string} */
+                                                                            operator: "and" | "or";
+                                                                            conditions: ({
+                                                                                /** @constant */
+                                                                                kind: "assertion";
+                                                                                name: string;
+                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                pointer: string;
+                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                operator: string;
+                                                                                expectedValue?: string | number | boolean | null;
+                                                                            } | {
+                                                                                /** @constant */
+                                                                                kind: "group";
+                                                                                /** @enum {string} */
+                                                                                operator: "and" | "or";
+                                                                                conditions: ({
+                                                                                    /** @constant */
+                                                                                    kind: "assertion";
+                                                                                    name: string;
+                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                    pointer: string;
+                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                    operator: string;
+                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                } | {
+                                                                                    /** @constant */
+                                                                                    kind: "group";
+                                                                                    /** @enum {string} */
+                                                                                    operator: "and" | "or";
+                                                                                    conditions: ({
+                                                                                        /** @constant */
+                                                                                        kind: "assertion";
+                                                                                        name: string;
+                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                        pointer: string;
+                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                        operator: string;
+                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                    } | {
+                                                                                        /** @constant */
+                                                                                        kind: "group";
+                                                                                        /** @enum {string} */
+                                                                                        operator: "and" | "or";
+                                                                                        conditions: ({
+                                                                                            /** @constant */
+                                                                                            kind: "assertion";
+                                                                                            name: string;
+                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                            pointer: string;
+                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                            operator: string;
+                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                        } | {
+                                                                                            /** @constant */
+                                                                                            kind: "group";
+                                                                                            /** @enum {string} */
+                                                                                            operator: "and" | "or";
+                                                                                            conditions: ({
+                                                                                                /** @constant */
+                                                                                                kind: "assertion";
+                                                                                                name: string;
+                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                pointer: string;
+                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                operator: string;
+                                                                                                expectedValue?: string | number | boolean | null;
+                                                                                            } | {
+                                                                                                /** @constant */
+                                                                                                kind: "group";
+                                                                                                /** @enum {string} */
+                                                                                                operator: "and" | "or";
+                                                                                                conditions: ({
+                                                                                                    /** @constant */
+                                                                                                    kind: "assertion";
+                                                                                                    name: string;
+                                                                                                    /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                    pointer: string;
+                                                                                                    /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                    operator: string;
+                                                                                                    expectedValue?: string | number | boolean | null;
+                                                                                                } | {
+                                                                                                    /** @constant */
+                                                                                                    kind: "group";
+                                                                                                    /** @enum {string} */
+                                                                                                    operator: "and" | "or";
+                                                                                                    conditions: ({
+                                                                                                        /** @constant */
+                                                                                                        kind: "assertion";
+                                                                                                        name: string;
+                                                                                                        /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                        pointer: string;
+                                                                                                        /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                        operator: string;
+                                                                                                        expectedValue?: string | number | boolean | null;
+                                                                                                    } | {
+                                                                                                        /** @constant */
+                                                                                                        kind: "group";
+                                                                                                        /** @enum {string} */
+                                                                                                        operator: "and" | "or";
+                                                                                                        conditions: ({
+                                                                                                            /** @constant */
+                                                                                                            kind: "assertion";
+                                                                                                            name: string;
+                                                                                                            /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                            pointer: string;
+                                                                                                            /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                            operator: string;
+                                                                                                            expectedValue?: string | number | boolean | null;
+                                                                                                        } | {
+                                                                                                            /** @constant */
+                                                                                                            kind: "group";
+                                                                                                            /** @enum {string} */
+                                                                                                            operator: "and" | "or";
+                                                                                                            conditions: ({
+                                                                                                                /** @constant */
+                                                                                                                kind: "assertion";
+                                                                                                                name: string;
+                                                                                                                /** @description JSON Pointer into the response body, such as /status. */
+                                                                                                                pointer: string;
+                                                                                                                /** @description equals, notEquals, contains, exists, greaterThan, greaterThanOrEqual, lessThan or lessThanOrEqual. */
+                                                                                                                operator: string;
+                                                                                                                expectedValue?: unknown | unknown | unknown | unknown;
+                                                                                                            } | {
+                                                                                                                /** @constant */
+                                                                                                                kind: "group";
+                                                                                                                /** @enum {string} */
+                                                                                                                operator: "and" | "or";
+                                                                                                                conditions: (unknown | null)[];
+                                                                                                            })[];
+                                                                                                        })[];
+                                                                                                    })[];
+                                                                                                })[];
+                                                                                            })[];
+                                                                                        })[];
+                                                                                    })[];
+                                                                                })[];
+                                                                            })[];
+                                                                        })[];
+                                                                    })[];
+                                                                })[];
+                                                            })[];
+                                                        })[];
+                                                    })[];
+                                                })[];
+                                            })[];
+                                        })[];
                                     })[];
                                 })[];
                             };
@@ -10170,7 +11790,7 @@ export interface operations {
                                         field: string;
                                         /** @enum {string} */
                                         operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
-                                        value?: unknown | unknown | unknown | unknown | unknown;
+                                        value?: string | number | boolean | null | (string | number)[];
                                     } | unknown) | null)[];
                                 })[];
                             };
@@ -10236,7 +11856,7 @@ export interface operations {
                                 field: string;
                                 /** @enum {string} */
                                 operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
-                                value?: string | number | boolean | null | (unknown | unknown)[];
+                                value?: string | number | boolean | null | (string | number)[];
                             } | unknown)[];
                         })[];
                     };
@@ -10294,7 +11914,7 @@ export interface operations {
                                     field: string;
                                     /** @enum {string} */
                                     operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
-                                    value?: string | number | boolean | null | ((unknown | unknown) | null)[];
+                                    value?: string | number | boolean | null | (string | number)[];
                                 } | unknown) | null)[];
                             })[];
                         };
@@ -10391,7 +12011,7 @@ export interface operations {
                                 field: string;
                                 /** @enum {string} */
                                 operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
-                                value?: string | number | boolean | null | (unknown | unknown)[];
+                                value?: string | number | boolean | null | (string | number)[];
                             } | unknown)[];
                         })[];
                     };
@@ -10448,7 +12068,7 @@ export interface operations {
                                     field: string;
                                     /** @enum {string} */
                                     operator: "equals" | "not_equals" | "in" | "not_in" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "contains" | "exists";
-                                    value?: string | number | boolean | null | ((unknown | unknown) | null)[];
+                                    value?: string | number | boolean | null | (string | number)[];
                                 } | unknown) | null)[];
                             })[];
                         };
@@ -11196,9 +12816,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/csv": string;
-                    "application/json": string;
-                    "application/x-ndjson": string;
+                    "text/csv": Blob;
+                    "application/json": Blob;
+                    "application/x-ndjson": Blob;
                 };
             };
             /** @description Problem details */
@@ -12012,7 +13632,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "image/png": string;
+                    "image/png": Blob;
                 };
             };
             /** @description Problem details */
@@ -12040,10 +13660,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    image: string;
+                    image: Blob | Blob | Blob | Blob;
                 };
                 "multipart/form-data": {
-                    image: string;
+                    image: Blob | Blob | Blob | Blob;
                 };
             };
         };
@@ -12918,7 +14538,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "image/png": string;
+                    "image/png": Blob;
                 };
             };
             /** @description Problem details */
@@ -12946,10 +14566,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    logo: string;
+                    logo: Blob | Blob | Blob | Blob;
                 };
                 "multipart/form-data": {
-                    logo: string;
+                    logo: Blob | Blob | Blob | Blob;
                 };
             };
         };

@@ -1,9 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { ToolSnapshot } from "@pureportal/catalog";
-import { conformanceClientDocuments } from "@pureportal/conformance";
+import { authChecks, conformanceClientDocuments } from "@pureportal/conformance";
 import { conformanceSuite } from "@pureportal/conformance/vitest";
-import { authChecks } from "@pureportal/auth-conformance";
-import { conformanceSuite as authConformanceSuite } from "@pureportal/auth-conformance/vitest";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, vi } from "vitest";
 import { IdentityService } from "../src/identity/identity.service.js";
@@ -133,7 +131,7 @@ const sharedTarget = () => (target ??= startTarget());
 
 describe.skipIf(!databaseConfigured)("conformance", () => {
   conformanceSuite("Mimorii", sharedTarget);
-  authConformanceSuite("Mimorii sign-in", sharedTarget, authChecks);
+  conformanceSuite("Mimorii sign-in", sharedTarget, authChecks);
 
   afterAll(async () => {
     await server?.app.get(IdentityService).auth.context.pool.query("DELETE FROM auth_settings");
