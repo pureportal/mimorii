@@ -12,6 +12,7 @@ const { authRoutes } = vi.hoisted(() => ({
       {
         appName: "Mimorii",
         methods: { passkey: false, email: true, password: true },
+        usernames: false,
         emailLink: false,
         registration: "closed",
         rpId: "localhost",
