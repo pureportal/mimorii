@@ -1,6 +1,6 @@
 [package]
 name = "mimorii-agent-desktop-ui"
-version = "17.0.3"
+version = "17.0.4"
 description = "Mimorii Agent desktop controls"
 edition = "2024"
 license-file = "../../LICENSE.md"
