@@ -76,6 +76,7 @@ function Decision({
   requestId: string;
   request: Extract<AuthorizationRequest, { status: "ready" }>;
 }) {
+  const firstParty = request.purpose === "first_party";
   const [granted, setGranted] = useState<ReadonlySet<ConnectionScope>>(
     () => new Set(request.scopes)
   );
@@ -88,7 +89,10 @@ function Decision({
     try {
       const result = await api<AuthorizationDecision>(
         `/v1/authorization-requests/${encodeURIComponent(requestId)}/decide`,
-        { method: "POST", ...jsonBody({ decision, scopes: [...granted] }) }
+        {
+          method: "POST",
+          ...jsonBody(firstParty ? { decision } : { decision, scopes: [...granted] }),
+        }
       );
       window.location.replace(result.location);
     } catch (cause) {
@@ -118,34 +122,38 @@ function Decision({
         )}
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-black tracking-tight">
-            Connect {request.clientName}
+            {firstParty ? "Sign in to" : "Connect"} {request.clientName}
           </h1>
-          <p className="mt-1 break-all text-sm text-muted">{trustLine(request.trust)}</p>
+          <p className="mt-1 break-all text-sm text-muted">
+            {firstParty ? "App on this device" : trustLine(request.trust)}
+          </p>
         </div>
       </div>
-      <ul className="mt-6 grid gap-3 text-sm">
-        {request.scopes.map((scope) => (
-          <li key={scope}>
-            <label className="flex items-center justify-between gap-3 font-medium">
-              {scopeLabels[scope]}
-              <Switch
-                checked={scope === "mcp:read" || granted.has(scope)}
-                disabled={scope === "mcp:read" || busy}
-                onCheckedChange={(enabled) => toggle(scope, enabled)}
-              />
-            </label>
-          </li>
-        ))}
-      </ul>
+      {firstParty ? null : (
+        <ul className="mt-6 grid gap-3 text-sm">
+          {request.scopes.map((scope) => (
+            <li key={scope}>
+              <label className="flex items-center justify-between gap-3 font-medium">
+                {scopeLabels[scope]}
+                <Switch
+                  checked={scope === "mcp:read" || granted.has(scope)}
+                  disabled={scope === "mcp:read" || busy}
+                  onCheckedChange={(enabled) => toggle(scope, enabled)}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="mt-5">
         <FieldError>{error}</FieldError>
       </div>
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Button type="button" variant="outline" disabled={busy} onClick={() => decide("deny")}>
-          Deny
+          {firstParty ? "Cancel" : "Deny"}
         </Button>
         <Button type="button" variant="coral" disabled={busy} onClick={() => decide("allow")}>
-          Allow
+          {firstParty ? "Sign in" : "Allow"}
         </Button>
       </div>
     </>

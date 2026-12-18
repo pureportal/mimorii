@@ -31,6 +31,7 @@ export interface PersonalDataExport {
       ip: string | null;
       userAgent: string | null;
     }>;
+    appSignIns: Array<{ name: string; createdAt: string; lastUsedAt: string | null }>;
   };
   teams: Array<{ name: string; role: string; joinedAt: string }>;
   connectedApps: Array<{
@@ -97,6 +98,7 @@ export class AccountService {
       passkeys,
       identities,
       sessions,
+      appSignIns,
       teams,
       connectedApps,
       devices,
@@ -135,6 +137,7 @@ export class AccountService {
          ORDER BY created_at`,
         userId
       ),
+      this.kit.authorizationServer.appSignIns(userId),
       this.database.all<{ name: string; role: string; joined_at: string }>(
         `SELECT t.name, tm.role, tm.joined_at FROM team_members tm
          JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = ? ORDER BY tm.joined_at`,
@@ -183,6 +186,11 @@ export class AccountService {
           lastSeenAt: isoTimestamp(session.last_seen_at),
           ip: session.ip,
           userAgent: session.user_agent,
+        })),
+        appSignIns: appSignIns.map((signIn) => ({
+          name: signIn.name,
+          createdAt: signIn.createdAt.toISOString(),
+          lastUsedAt: signIn.lastUsedAt?.toISOString() ?? null,
         })),
       },
       teams: teams.map((team) => ({

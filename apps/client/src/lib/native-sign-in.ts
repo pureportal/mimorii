@@ -1,8 +1,5 @@
+import { androidClient } from "@mimorii/contracts";
 import { invoke } from "@tauri-apps/api/core";
-
-export const ANDROID_CLIENT_ID = "https://mimorii.app/oauth/android-client.json";
-const REDIRECT_URI = "app.mimorii.client:/oauth/callback";
-const SCOPE = "mcp:read mcp:write";
 
 interface TokenResponse {
   access_token: string;
@@ -39,8 +36,8 @@ async function requestTokens(serverUrl: string, parameters: Record<string, strin
     redirect: "error",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: ANDROID_CLIENT_ID,
-      resource: `${root}/mcp`,
+      client_id: androidClient.clientId,
+      resource: `${root}/api/v1`,
       ...parameters,
     }),
   });
@@ -66,13 +63,13 @@ export async function signInWithBrowser(serverUrl: string): Promise<void> {
   const authorize = new URL(`${root}/oauth/authorize`);
   authorize.search = new URLSearchParams({
     response_type: "code",
-    client_id: ANDROID_CLIENT_ID,
-    redirect_uri: REDIRECT_URI,
-    scope: SCOPE,
+    client_id: androidClient.clientId,
+    redirect_uri: androidClient.redirectUri,
+    scope: "app",
     state,
     code_challenge: await challengeFor(verifier),
     code_challenge_method: "S256",
-    resource: `${root}/mcp`,
+    resource: `${root}/api/v1`,
   }).toString();
   const { url } = await invoke<{ url: string }>("plugin:native-sign-in|authorize", {
     url: authorize.href,
@@ -84,7 +81,7 @@ export async function signInWithBrowser(serverUrl: string): Promise<void> {
   const tokens = await requestTokens(serverUrl, {
     grant_type: "authorization_code",
     code,
-    redirect_uri: REDIRECT_URI,
+    redirect_uri: androidClient.redirectUri,
     code_verifier: verifier,
   });
   if (!tokens) throw new Error("Sign-in failed");
@@ -155,6 +152,6 @@ export async function signOutNative(serverUrl: string): Promise<void> {
     method: "POST",
     redirect: "error",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ token, client_id: ANDROID_CLIENT_ID }),
+    body: new URLSearchParams({ token, client_id: androidClient.clientId }),
   });
 }

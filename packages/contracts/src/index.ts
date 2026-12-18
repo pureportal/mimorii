@@ -13,6 +13,12 @@ export type TeamRole = (typeof teamRoles)[number];
 
 export const termsVersion = "2026-08-13";
 
+export const androidClient = {
+  clientId: "mimorii-android",
+  name: "Mimorii for Android",
+  redirectUri: "app.mimorii.client:/oauth/callback",
+} as const;
+
 export const appRoutes = {
   overview: "/app",
   resources: "/app/monitoring/resources",

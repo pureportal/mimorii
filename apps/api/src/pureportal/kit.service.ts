@@ -1,3 +1,4 @@
+import { androidClient } from "@mimorii/contracts";
 import { Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { idempotencyMigrations } from "@pureportal/api/pg";
 import { authMigrations } from "@pureportal/auth";
@@ -11,7 +12,6 @@ import { serverSecret } from "../common/server-secret.js";
 import { TITLE } from "../contract/index.js";
 import { SLUG } from "../contract/shared.js";
 import { DatabaseInitService } from "../database/database-init.service.js";
-import { withAndroidClient } from "../identity/native-client.js";
 import { databaseUrl } from "../mikro-orm.config.js";
 
 @Injectable()
@@ -23,7 +23,14 @@ export class KitService implements OnModuleInit, OnApplicationShutdown {
     tokenPrefix: SLUG,
     secret: serverSecret(),
     store: createPgOAuthStore(this.pool),
-    fetchClientDocument: withAndroidClient(guardedClientDocumentFetcher()),
+    fetchClientDocument: guardedClientDocumentFetcher(),
+    firstPartyClients: [
+      {
+        clientId: androidClient.clientId,
+        name: androidClient.name,
+        redirectUris: [androidClient.redirectUri],
+      },
+    ],
   });
   readonly auditStore = createPgAuditStore(this.pool);
   readonly webhookStore = createPgWebhookStore(this.pool);

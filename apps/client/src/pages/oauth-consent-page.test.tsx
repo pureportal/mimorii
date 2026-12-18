@@ -54,6 +54,7 @@ describe("OAuthConsentPage", () => {
           clientName: "Machdoch",
           logoUri: null,
           trust: { kind: "desktop" },
+          purpose: "mcp",
           scopes: ["mcp:read", "mcp:write"],
         };
       }
@@ -78,6 +79,39 @@ describe("OAuthConsentPage", () => {
       decision: "allow",
       scopes: ["mcp:read"],
     });
+  });
+
+  it("asks once to sign in to a first-party app on the device", async () => {
+    apiMock.mockImplementation(async (path, options) => {
+      if (path === "/v1/authorization-requests/request-1") {
+        return {
+          status: "ready",
+          clientName: "Mimorii for Android",
+          logoUri: null,
+          trust: { kind: "desktop" },
+          purpose: "first_party",
+          scopes: [],
+        };
+      }
+      if (path === "/v1/authorization-requests/request-1/decide" && options?.method === "POST") {
+        return { location: "app.mimorii.client:/oauth/callback?code=abc&state=xyz" };
+      }
+      throw new Error(`Unexpected request ${path}`);
+    });
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Sign in to Mimorii for Android" })
+    ).toBeVisible();
+    expect(screen.getByText("App on this device")).toBeVisible();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("app.mimorii.client:/oauth/callback?code=abc&state=xyz")
+    );
+    const [, options] = apiMock.mock.calls.find(([, init]) => init?.method === "POST")!;
+    expect(JSON.parse(options!.body as string)).toEqual({ decision: "allow" });
   });
 
   it("follows a remembered consent without asking", async () => {

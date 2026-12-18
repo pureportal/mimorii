@@ -1,13 +1,14 @@
 import { solveProofOfWork } from "@pureportal/auth/testing";
 import { generateSecret, verifyWebhook } from "@pureportal/webhooks";
 import type { INestApplication } from "@nestjs/common";
-import { notificationEvents, snakeCase } from "@mimorii/contracts";
+import { androidClient, notificationEvents, snakeCase } from "@mimorii/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import sharp from "sharp";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { PersonalDataExport } from "../src/account/account.service.js";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
 import { DatabaseService } from "../src/database/database.service.js";
 import { seedGlobalAdministrator } from "../src/database/seed/global-admin.js";
@@ -2743,6 +2744,10 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
 
     const writeTokens = await authorize("mcp:read mcp:write", "write-state");
+    await request(app.getHttpServer())
+      .get("/api/v1/personal-data-exports")
+      .set("authorization", `Bearer ${writeTokens.body.access_token}`)
+      .expect(403);
     await callMcp(
       writeTokens.body.access_token,
       mcpRequest(
@@ -2789,6 +2794,87 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .expect(400)
       .expect(({ body }) => expect(body.error).toBe("invalid_grant"));
     await callMcp(rotated.body.access_token, mcpRequest("tools/list", {})).expect(401);
+  });
+
+  it("signs the Android app in as a first-party client limited to the app API", async () => {
+    const account = await register("android-app@example.com", "Android user");
+    const authorization = account.session;
+    const teamId = account.teams[0]!.id;
+    const resource = "http://localhost:4310/api/v1";
+    const verifier = "f".repeat(64);
+    const codeChallenge = createHash("sha256").update(verifier).digest("base64url");
+
+    const authorized = await request(app.getHttpServer())
+      .get("/oauth/authorize")
+      .query({
+        response_type: "code",
+        client_id: androidClient.clientId,
+        redirect_uri: androidClient.redirectUri,
+        scope: "app",
+        state: "android-state",
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256",
+        resource,
+      })
+      .expect(302);
+    const requestId = new URL(authorized.headers.location!).searchParams.get("request")!;
+    await request(app.getHttpServer())
+      .get(`/api/v1/authorization-requests/${requestId}`)
+      .set(authorization)
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          status: "ready",
+          clientName: androidClient.name,
+          purpose: "first_party",
+          scopes: [],
+        })
+      );
+    const decision = await request(app.getHttpServer())
+      .post(`/api/v1/authorization-requests/${requestId}/decide`)
+      .set(authorization)
+      .send({ decision: "allow" })
+      .expect(200);
+    const redirect = new URL(decision.body.location);
+    expect(redirect.searchParams.get("state")).toBe("android-state");
+    const tokens = await request(app.getHttpServer())
+      .post("/oauth/token")
+      .type("form")
+      .send({
+        grant_type: "authorization_code",
+        client_id: androidClient.clientId,
+        redirect_uri: androidClient.redirectUri,
+        code: redirect.searchParams.get("code"),
+        code_verifier: verifier,
+        resource,
+      })
+      .expect(200);
+    expect(tokens.body).toMatchObject({ scope: "app", token_type: "Bearer" });
+    const appAuthorization = { authorization: `Bearer ${tokens.body.access_token}` };
+
+    await request(app.getHttpServer())
+      .post("/api/v1/resources")
+      .set(appAuthorization)
+      .send({ teamId, title: "Added on Android", kind: "service" })
+      .expect(201);
+    const exported = await request(app.getHttpServer())
+      .get("/api/v1/personal-data-exports")
+      .set(appAuthorization)
+      .expect(200);
+    const data = JSON.parse(exported.text) as PersonalDataExport;
+    expect(data.signIn.appSignIns).toEqual([
+      expect.objectContaining({ name: androidClient.name, lastUsedAt: expect.any(String) }),
+    ]);
+    expect(data.connectedApps).toEqual([]);
+    await callMcp(tokens.body.access_token, mcpRequest("tools/list", {})).expect(401);
+
+    await request(app.getHttpServer())
+      .get("/auth/security")
+      .set({ ...authorization, host: new URL(authorization.origin).host })
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body.appSignIns).toEqual([expect.objectContaining({ name: androidClient.name })])
+      );
   });
 
   it("manages team invitations and team settings", async () => {

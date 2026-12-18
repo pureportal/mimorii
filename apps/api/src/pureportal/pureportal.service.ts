@@ -16,7 +16,6 @@ import { mimoriiDocument, TITLE } from "../contract/index.js";
 import { DatabaseService } from "../database/database.service.js";
 import { SLUG } from "../contract/shared.js";
 import { IdentityService } from "../identity/identity.service.js";
-import { ANDROID_CLIENT_ID } from "../identity/native-client.js";
 import { applicationVersion } from "../version.js";
 import { AccountRouter } from "../account/account.router.js";
 import { AdminRouter } from "../admin/admin.router.js";
@@ -45,7 +44,6 @@ import { mimoriiPrompts } from "./prompts.js";
 import { showIncident, showLogs, showStatusOverview } from "./view-tools.js";
 import { mimoriiViews } from "./views.js";
 
-const BEARER = /^Bearer\s+(\S+)$/i;
 const STEP_UP_ROUTES = new Set([
   "POST /api/v1/access-tokens",
   "PUT /api/v1/sign-in-settings",
@@ -112,7 +110,6 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
   private api: ApiHandler | null = null;
   private mcp: McpEndpoint | null = null;
   private readonly clients = new WeakMap<Request, ClientInfo>();
-  private readonly nativeUsers = new WeakMap<Request, string>();
 
   constructor(
     private readonly kit: KitService,
@@ -176,8 +173,6 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
       document,
       authorizationServer,
       sessionUser: async (request) => {
-        const nativeUser = this.nativeUsers.get(request);
-        if (nativeUser) return { userId: nativeUser, tenantId: null };
         const signedIn = await this.identity.auth.signedIn(
           request,
           this.clients.get(request) ?? { ip: null }
@@ -213,12 +208,11 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     const clientAddress = client.ip ?? "unknown";
     const stepUp = await this.stepUpResponse(request, client);
     if (stepUp) return stepUp;
-    const apiRequest = await this.withNativeSession(request);
-    this.clients.set(apiRequest, client);
+    this.clients.set(request, client);
     return (
-      (await this.mcp.fetch(apiRequest)) ??
-      (await this.kit.authorizationServer.handle(apiRequest, { clientAddress })) ??
-      (await this.api.fetch(apiRequest, { clientAddress }))
+      (await this.mcp.fetch(request)) ??
+      (await this.kit.authorizationServer.handle(request, { clientAddress })) ??
+      (await this.api.fetch(request, { clientAddress }))
     );
   }
 
@@ -227,27 +221,6 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
     const signedIn = await this.identity.auth.signedIn(request, client);
     if (!signedIn || signedIn.stepUpFresh) return null;
     return this.identity.auth.stepUpRequired(signedIn.user);
-  }
-
-  private async withNativeSession(request: Request): Promise<Request> {
-    if (!new URL(request.url).pathname.startsWith("/api/v1/")) return request;
-    const token = BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
-    if (!token) return request;
-    const principal = await this.kit.authorizationServer.verifyToken(token);
-    if (
-      principal?.clientId !== ANDROID_CLIENT_ID ||
-      !principal.scopes.includes("mcp:read") ||
-      !principal.scopes.includes("mcp:write")
-    ) {
-      return request;
-    }
-    const headers = new Headers(request.headers);
-    headers.delete("authorization");
-    headers.set("origin", publicBaseUrl());
-    const init: RequestInit & { duplex: "half" } = { headers, duplex: "half" };
-    const nativeRequest = new Request(request, init);
-    this.nativeUsers.set(nativeRequest, principal.userId);
-    return nativeRequest;
   }
 
   async onApplicationShutdown(): Promise<void> {
