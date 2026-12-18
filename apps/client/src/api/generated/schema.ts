@@ -15701,6 +15701,8 @@ export interface operations {
                             kind: "unverified";
                             redirectHost: string;
                         };
+                        /** @enum {string} */
+                        purpose: "mcp" | "first_party";
                         scopes: ("mcp:read" | "mcp:write" | "mcp:execute")[];
                     } | {
                         /** @constant */

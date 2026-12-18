@@ -23,7 +23,7 @@ export class KitService implements OnModuleInit, OnApplicationShutdown {
     tokenPrefix: SLUG,
     secret: serverSecret(),
     store: createPgOAuthStore(this.pool),
-    fetchClientDocument: withAndroidClient(guardedClientDocumentFetcher(false)),
+    fetchClientDocument: withAndroidClient(guardedClientDocumentFetcher()),
   });
   readonly auditStore = createPgAuditStore(this.pool);
   readonly webhookStore = createPgWebhookStore(this.pool);

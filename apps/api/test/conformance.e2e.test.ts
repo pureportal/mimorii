@@ -19,7 +19,7 @@ const { CLIENT_DOCUMENT, MISMATCHED_DOCUMENT } = vi.hoisted(() => ({
 vi.mock("@pureportal/oauth", async (importOriginal) => {
   const oauth = await importOriginal<typeof import("@pureportal/oauth")>();
   const documents = conformanceClientDocuments(CLIENT_DOCUMENT, MISMATCHED_DOCUMENT);
-  const guarded = oauth.guardedClientDocumentFetcher(false);
+  const guarded = oauth.guardedClientDocumentFetcher();
   return {
     ...oauth,
     createAuthorizationServer: (options: Parameters<typeof oauth.createAuthorizationServer>[0]) =>

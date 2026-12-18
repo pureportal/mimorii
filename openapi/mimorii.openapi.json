@@ -51067,6 +51067,13 @@
                             }
                           ]
                         },
+                        "purpose": {
+                          "enum": [
+                            "mcp",
+                            "first_party"
+                          ],
+                          "type": "string"
+                        },
                         "scopes": {
                           "type": "array",
                           "maxItems": 3,
@@ -51085,6 +51092,7 @@
                         "clientName",
                         "logoUri",
                         "trust",
+                        "purpose",
                         "scopes"
                       ]
                     },
