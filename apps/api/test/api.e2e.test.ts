@@ -2618,7 +2618,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       .set("authorization", `Bearer ${readToken.token}`)
       .expect(401);
 
-    await app.get(IdentityService).auth.revokeUserSessions(account.user.id, "password_changed");
+    await app.get(IdentityService).revokeSessions(account.user.id, "administrator");
     await request(app.getHttpServer())
       .get("/api/v1/teams")
       .set("authorization", `Bearer ${writeToken.token}`)

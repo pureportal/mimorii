@@ -11,12 +11,8 @@ import { KitService } from "../pureportal/kit.service.js";
 import { createMimoriiAuth } from "./mimorii-auth.js";
 
 const GRANT_REVOKING_REASONS: ReadonlySet<string> = new Set([
-  "password_changed",
-  "recovery",
-  "factors_reset",
   "mfa_enabled",
   "email_changed",
-  "email_change_undone",
   "account_disabled",
   "administrator",
 ]);
