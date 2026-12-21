@@ -5,7 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import { authPageHeaders } from "@pureportal/auth";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import compression from "compression";
 import helmet from "helmet";
 import {
@@ -33,6 +33,7 @@ const clientContentSecurityPolicy = [
 ].join("; ");
 
 const AUTH_PAGES = new Set(["/sign-in", "/sign-in/action", "/setup"]);
+const APP_ICONS = new Set(["icon.svg", "icon-512.png"]);
 const NONCE_PLACEHOLDER = "MIMORII_CSP_NONCE";
 
 const consentContentSecurityPolicy = clientContentSecurityPolicy.replace(
@@ -150,6 +151,9 @@ function configureClientApplication(app: INestApplication): void {
         }
         if (filePath.endsWith(".md")) {
           response.setHeader("Content-Type", "text/plain; charset=utf-8");
+        }
+        if (APP_ICONS.has(relative(clientRoot, filePath))) {
+          response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
         }
       },
     })
