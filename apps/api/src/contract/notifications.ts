@@ -137,6 +137,9 @@ export const notificationsContract = {
     tag: TAG,
     area: AREA,
     successStatus: 201,
+    scope: "mcp:execute",
+    confirm: true,
+    openWorld: true,
   })
     .input(
       z.object({
@@ -159,6 +162,9 @@ export const notificationsContract = {
     description: "Renames, pauses or changes the recipients of a channel. Its type cannot change.",
     tag: TAG,
     area: AREA,
+    scope: "mcp:execute",
+    confirm: true,
+    openWorld: true,
   })
     .input(
       z.object({

@@ -25,11 +25,11 @@ Settings → Connect an agent shows the URL and opens supported hosts with Mimor
 
 ## Scopes
 
-| Scope         | Allows                                                                                        |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `mcp:read`    | Reading monitors, incidents, reports and logs. Always granted.                                |
-| `mcp:write`   | Creating and changing data.                                                                   |
-| `mcp:execute` | Sending data outside Mimorii: creating webhook subscriptions (`create_webhook_subscription`). |
+| Scope         | Allows                                                                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:read`    | Reading monitors, incidents, reports and logs. Always granted.                                                                                                 |
+| `mcp:write`   | Creating and changing data.                                                                                                                                    |
+| `mcp:execute` | Reaching people outside your team: incidents and their public updates, status pages, dashboards, notification channels, invitations and webhook subscriptions. |
 
 Clients ask for `mcp:read` and `mcp:write`. The first call that needs `mcp:execute` asks you to approve it separately. Scopes never widen your team role; every call still checks your role in the team it touches.
 

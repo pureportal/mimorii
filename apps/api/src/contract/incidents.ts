@@ -137,6 +137,8 @@ export const incidentsContract = {
     area: AREA,
     mcp: "tool",
     successStatus: 201,
+    scope: "mcp:execute",
+    confirm: true,
     synonyms: ["report outage", "declare incident"],
   })
     .input(createIncidentInput)
@@ -164,6 +166,8 @@ export const incidentsContract = {
     area: AREA,
     mcp: "tool",
     successStatus: 201,
+    scope: "mcp:execute",
+    confirm: true,
     synonyms: ["resolve", "close incident", "status update"],
   })
     .input(incidentUpdateInput)

@@ -185,6 +185,7 @@ export const teamsContract = {
     tag: TAG,
     area: AREA,
     scope: "mcp:execute",
+    confirm: true,
     successStatus: 201,
     synonyms: ["add member", "add user"],
   })

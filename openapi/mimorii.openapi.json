@@ -23213,7 +23213,8 @@
         "x-pureportal": {
           "area": "dashboards",
           "mcp": "catalog",
-          "scope": "mcp:write"
+          "scope": "mcp:execute",
+          "confirm": true
         }
       }
     },
@@ -24163,7 +24164,8 @@
         "x-pureportal": {
           "area": "dashboards",
           "mcp": "catalog",
-          "scope": "mcp:write"
+          "scope": "mcp:execute",
+          "confirm": true
         }
       },
       "delete": {
@@ -28367,11 +28369,12 @@
         "x-pureportal": {
           "area": "incidents",
           "mcp": "tool",
+          "scope": "mcp:execute",
+          "confirm": true,
           "synonyms": [
             "report outage",
             "declare incident"
-          ],
-          "scope": "mcp:write"
+          ]
         }
       }
     },
@@ -29550,12 +29553,13 @@
         "x-pureportal": {
           "area": "incidents",
           "mcp": "tool",
+          "scope": "mcp:execute",
+          "confirm": true,
           "synonyms": [
             "resolve",
             "close incident",
             "status update"
-          ],
-          "scope": "mcp:write"
+          ]
         }
       }
     },
@@ -36730,7 +36734,9 @@
         "x-pureportal": {
           "area": "notifications",
           "mcp": "catalog",
-          "scope": "mcp:write"
+          "scope": "mcp:execute",
+          "openWorld": true,
+          "confirm": true
         }
       }
     },
@@ -36958,7 +36964,9 @@
         "x-pureportal": {
           "area": "notifications",
           "mcp": "catalog",
-          "scope": "mcp:write"
+          "scope": "mcp:execute",
+          "openWorld": true,
+          "confirm": true
         }
       },
       "delete": {
@@ -45710,7 +45718,8 @@
         "x-pureportal": {
           "area": "status-pages",
           "mcp": "catalog",
-          "scope": "mcp:write"
+          "scope": "mcp:execute",
+          "confirm": true
         }
       }
     },
@@ -45967,7 +45976,8 @@
         "x-pureportal": {
           "area": "status-pages",
           "mcp": "catalog",
-          "scope": "mcp:write"
+          "scope": "mcp:execute",
+          "confirm": true
         }
       },
       "delete": {
@@ -48303,6 +48313,7 @@
           "area": "teams",
           "mcp": "catalog",
           "scope": "mcp:execute",
+          "confirm": true,
           "synonyms": [
             "add member",
             "add user"

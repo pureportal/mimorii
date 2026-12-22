@@ -3,8 +3,8 @@
 | Layer                                    | Count |
 | ---------------------------------------- | ----- |
 | Task tools                               | 3     |
-| Operations listed as tools               | 18    |
-| Operations reachable through the catalog | 113   |
+| Operations listed as tools               | 16    |
+| Operations reachable through the catalog | 115   |
 | View operations                          | 0     |
 | Excluded operations                      | 37    |
 | Operations in total                      | 168   |

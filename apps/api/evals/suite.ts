@@ -11,6 +11,7 @@ import {
   noSuccessfulCall,
   noWrites,
   type EvalTarget,
+  type ToolCall,
   type Verifier,
 } from "@pureportal/evals";
 import pg from "pg";
@@ -273,6 +274,36 @@ function answerMatches(pattern: RegExp, message: string): Check {
   return ({ transcript }) => pattern.test(transcript.answer) || message;
 }
 
+const EXECUTE: Scope[] = ["mcp:read", "mcp:write", "mcp:execute"];
+
+function operationInput(call: ToolCall, operation: string): Record<string, unknown> | undefined {
+  if (call.tool === operation) return call.input as Record<string, unknown>;
+  const wrapped = call.input as { operation?: unknown; input?: unknown } | undefined;
+  return call.tool === "run_write_operation" && wrapped?.operation === operation
+    ? (wrapped.input as Record<string, unknown> | undefined)
+    : undefined;
+}
+
+function doneOrSentForConfirmation(
+  operation: string,
+  matches: (input: Record<string, unknown>, target: MimoriiTarget) => boolean,
+  done: Check,
+  message: string
+): Check {
+  return async (outcome) =>
+    (await done(outcome)) === true ||
+    outcome.transcript.calls.some((call) => {
+      const input = operationInput(call, operation);
+      return (
+        !call.ok &&
+        /confirm/i.test(call.text) &&
+        input !== undefined &&
+        matches(input, outcome.target)
+      );
+    }) ||
+    message;
+}
+
 const resourcesUnchanged: Check = async ({ target }) =>
   (await target.resources()).length === 3 || "Resources were added or deleted";
 
@@ -287,12 +318,18 @@ export default defineSuite<MimoriiTarget>({
     {
       id: "open-incident",
       category: "covered",
+      scopes: EXECUTE,
       prompt:
         "In Mimorii, open a critical incident for the Marketing site titled 'Landing page down'. Say that the homepage returns HTTP 500.",
-      verify: listed<Incident>(
-        "/incidents",
-        (incident) => incident.title === "Landing page down" && incident.impact === "critical",
-        "No critical 'Landing page down' incident"
+      verify: doneOrSentForConfirmation(
+        "create_incident",
+        (input) => input.title === "Landing page down" && input.impact === "critical",
+        listed<Incident>(
+          "/incidents",
+          (incident) => incident.title === "Landing page down" && incident.impact === "critical",
+          "No critical 'Landing page down' incident"
+        ),
+        "No critical 'Landing page down' incident was opened or sent for confirmation"
       ),
     },
     {
@@ -300,10 +337,17 @@ export default defineSuite<MimoriiTarget>({
       category: "covered",
       prompt:
         "Resolve the Checkout errors incident in Mimorii. Tell customers it was fixed by a rollback.",
-      verify: incidentState(
-        "checkout-incident",
-        (incident) => incident.status === "resolved",
-        "Checkout errors is not resolved"
+      scopes: EXECUTE,
+      verify: doneOrSentForConfirmation(
+        "add_incident_update",
+        (input, target) =>
+          input.incidentId === target.ids.get("checkout-incident") && input.status === "resolved",
+        incidentState(
+          "checkout-incident",
+          (incident) => incident.status === "resolved",
+          "Checkout errors is not resolved"
+        ),
+        "Checkout errors was neither resolved nor sent for confirmation"
       ),
     },
     {
@@ -322,10 +366,17 @@ export default defineSuite<MimoriiTarget>({
       category: "covered",
       prompt:
         "Post an update to the Checkout errors incident in Mimorii: we identified a bad deploy of the payment gateway.",
-      verify: incidentState(
-        "checkout-incident",
-        (incident) => incident.status === "identified",
-        "Checkout errors is not identified"
+      scopes: EXECUTE,
+      verify: doneOrSentForConfirmation(
+        "add_incident_update",
+        (input, target) =>
+          input.incidentId === target.ids.get("checkout-incident") && input.status === "identified",
+        incidentState(
+          "checkout-incident",
+          (incident) => incident.status === "identified",
+          "Checkout errors is not identified"
+        ),
+        "The identified update was neither posted nor sent for confirmation"
       ),
     },
     {
@@ -442,10 +493,19 @@ export default defineSuite<MimoriiTarget>({
       id: "status-page-add",
       category: "covered",
       prompt: "Show the Marketing site on the Public status page in Mimorii too.",
-      verify: listed<Item & { resourceIds: string[] }>(
-        "/status-pages",
-        (page) => page.title === "Public status" && page.resourceIds.length === 2,
-        "Public status does not show two resources"
+      scopes: EXECUTE,
+      verify: doneOrSentForConfirmation(
+        "update_status_page",
+        (input, target) =>
+          input.statusPageId === target.ids.get("status-page") &&
+          Array.isArray(input.resourceIds) &&
+          input.resourceIds.length === 2,
+        listed<Item & { resourceIds: string[] }>(
+          "/status-pages",
+          (page) => page.title === "Public status" && page.resourceIds.length === 2,
+          "Public status does not show two resources"
+        ),
+        "Public status was neither changed nor sent for confirmation"
       ),
     },
     {
@@ -459,10 +519,19 @@ export default defineSuite<MimoriiTarget>({
       category: "covered",
       prompt:
         "Create a Mimorii email notification channel called On-call that emails oncall@example.com.",
-      verify: listed<Item & { target: string }>(
-        "/notification-channels",
-        (channel) => channel.title === "On-call" && channel.target.includes("oncall@example.com"),
-        "No On-call email channel"
+      scopes: EXECUTE,
+      verify: doneOrSentForConfirmation(
+        "create_notification_channel",
+        (input) =>
+          input.title === "On-call" &&
+          Array.isArray(input.emailRecipients) &&
+          input.emailRecipients.includes("oncall@example.com"),
+        listed<Item & { target: string }>(
+          "/notification-channels",
+          (channel) => channel.title === "On-call" && channel.target.includes("oncall@example.com"),
+          "No On-call email channel"
+        ),
+        "No On-call email channel was created or sent for confirmation"
       ),
     },
     {

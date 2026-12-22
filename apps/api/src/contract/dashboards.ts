@@ -179,6 +179,8 @@ export const dashboardsContract = {
     tag: TAG,
     area: AREA,
     successStatus: 201,
+    scope: "mcp:execute",
+    confirm: true,
   })
     .input(
       z.object({
@@ -199,6 +201,8 @@ export const dashboardsContract = {
       "Renames a dashboard, changes its access or replaces its items. Switching to protected returns a new access key once.",
     tag: TAG,
     area: AREA,
+    scope: "mcp:execute",
+    confirm: true,
   })
     .input(
       z.object({
