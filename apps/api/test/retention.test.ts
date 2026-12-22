@@ -59,8 +59,9 @@ describe("retention", () => {
 
     await service.prune();
 
-    expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledTimes(2);
     expect(cleanup).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM traffic_salts"));
+    expect(run).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM connected_app_alerts"));
   });
 });

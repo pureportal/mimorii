@@ -25,6 +25,9 @@ export class RetentionService implements OnModuleInit {
     await this.database.run(
       "DELETE FROM traffic_salts WHERE day < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date"
     );
+    await this.database.run(
+      "DELETE FROM connected_app_alerts WHERE day < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date"
+    );
     await this.kit.authorizationServer.cleanup();
     await this.identity.auth.maintain();
     if (process.env.MIMORII_RETENTION_ENABLED === "false") return;

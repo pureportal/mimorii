@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plug, Unplug } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import type { ConnectedApp, ConnectedAppToolCallsPage } from "../api/client";
 import { api } from "../lib/api";
@@ -13,6 +13,7 @@ import {
   useConnectedApps,
 } from "../lib/connections";
 import { formatCount, formatRelative } from "../lib/format";
+import { cn } from "../lib/cn";
 import { ErrorState, LoadingState } from "./page-state";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader } from "./ui/card";
@@ -24,6 +25,8 @@ export function ConnectedAppsCard() {
   const [revoking, setRevoking] = useState<ConnectedApp | null>(null);
   const [inspecting, setInspecting] = useState<ConnectedApp | null>(null);
   const connections = useConnectedApps();
+  const [searchParams] = useSearchParams();
+  const linkedId = searchParams.get("app");
   const revoke = useMutation({
     mutationFn: revokeConnectedApp,
     onSuccess: async (_, app) => {
@@ -54,7 +57,11 @@ export function ConnectedAppsCard() {
           {connections.data?.length ? (
             <div className="divide-y divide-line rounded-xl border border-line">
               {connections.data.map((app) => (
-                <div key={app.id} className="flex items-center gap-3 p-4">
+                <div
+                  key={app.id}
+                  ref={app.id === linkedId ? scrollIntoView : undefined}
+                  className={cn("flex items-center gap-3 p-4", app.id === linkedId && "bg-mint/10")}
+                >
                   <button
                     type="button"
                     className="min-w-0 flex-1 text-left"
@@ -113,6 +120,10 @@ export function ConnectedAppsCard() {
       </Dialog>
     </>
   );
+}
+
+function scrollIntoView(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: "center" });
 }
 
 function ToolCalls({ app }: { app: ConnectedApp }) {

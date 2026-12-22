@@ -39,6 +39,7 @@ import { StatusPagesRouter } from "../status-pages/status-pages.router.js";
 import { TeamsRouter } from "../teams/teams.router.js";
 import { TrafficRouter } from "../traffic/traffic.router.js";
 import { mimoriiEvents } from "../webhooks/events.js";
+import { ConnectedAppAlertsService } from "./connected-app-alerts.service.js";
 import { KitService } from "./kit.service.js";
 import { mimoriiPrompts } from "./prompts.js";
 import { showIncident, showLogs, showStatusOverview } from "./view-tools.js";
@@ -113,6 +114,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
 
   constructor(
     private readonly kit: KitService,
+    private readonly alerts: ConnectedAppAlertsService,
     @Inject(DatabaseService) private readonly database: DatabaseService,
     private readonly identity: IdentityService,
     private readonly incidents: IncidentsRouter,
@@ -194,7 +196,7 @@ export class PurePortalService implements OnModuleInit, OnApplicationShutdown {
       authorizationServer,
       stateSecret: serverSecret(),
       handles: createPgHandleStore(pool),
-      audit: createAuditRecorder(auditStore, async () => {}),
+      audit: createAuditRecorder(auditStore, (alert, event) => this.alerts.notify(alert, event)),
       tools: [showStatusOverview, showIncident, showLogs],
       views: mimoriiViews,
       resources: RESOURCES,
