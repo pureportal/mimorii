@@ -6,8 +6,8 @@
 | Operations listed as tools               | 16    |
 | Operations reachable through the catalog | 115   |
 | View operations                          | 0     |
-| Excluded operations                      | 37    |
-| Operations in total                      | 168   |
+| Excluded operations                      | 39    |
+| Operations in total                      | 170   |
 
 ## Task tools
 
@@ -31,6 +31,8 @@
 | `get_sign_in_provider`            | Platform-wide administration stays in the signed-in Mimorii app        |
 | `save_sign_in_provider`           | Platform-wide administration stays in the signed-in Mimorii app        |
 | `remove_sign_in_provider`         | Platform-wide administration stays in the signed-in Mimorii app        |
+| `get_lan_discovery_settings`      | Platform-wide administration stays in the signed-in Mimorii app        |
+| `update_lan_discovery_settings`   | Platform-wide administration stays in the signed-in Mimorii app        |
 | `get_billing_plan`                | Plans and purchases are managed by people in the signed-in Mimorii app |
 | `create_checkout`                 | Plans and purchases are managed by people in the signed-in Mimorii app |
 | `get_checkout`                    | Plans and purchases are managed by people in the signed-in Mimorii app |

@@ -2662,6 +2662,129 @@
         }
       }
     },
+    "/lan-discovery-settings": {
+      "get": {
+        "operationId": "get_lan_discovery_settings",
+        "summary": "Get local network discovery",
+        "description": "Reads whether Mimorii announces its MCP server to agents on the local network.",
+        "tags": [
+          "Global administration"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "Whether agents on the local network can find this server's MCP endpoint over mDNS."
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "admin",
+          "mcp": "excluded",
+          "reason": "Platform-wide administration stays in the signed-in Mimorii app",
+          "scope": "mcp:read"
+        }
+      },
+      "put": {
+        "operationId": "update_lan_discovery_settings",
+        "summary": "Turn local network discovery on or off",
+        "description": "Announces Mimorii's MCP server to agents on the local network over mDNS, or stops announcing it.",
+        "tags": [
+          "Global administration"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Whether agents on the local network can find this server's MCP endpoint over mDNS."
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "Whether agents on the local network can find this server's MCP endpoint over mDNS."
+                    }
+                  },
+                  "required": [
+                    "enabled"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-pureportal": {
+          "area": "admin",
+          "mcp": "excluded",
+          "reason": "Platform-wide administration stays in the signed-in Mimorii app",
+          "scope": "mcp:write"
+        }
+      }
+    },
     "/agents": {
       "get": {
         "operationId": "list_agents",

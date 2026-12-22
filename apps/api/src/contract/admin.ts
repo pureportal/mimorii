@@ -66,6 +66,12 @@ export const signInProvider = z.object({
     .describe("Whether people without an account get one on first sign-in."),
 });
 
+export const lanDiscovery = z.object({
+  enabled: z
+    .boolean()
+    .describe("Whether agents on the local network can find this server's MCP endpoint over mDNS."),
+});
+
 export const platformUserStatuses = ["all", "enabled", "disabled", "administrators"] as const;
 export const platformTeamLogFilters = ["all", "enabled", "disabled"] as const;
 
@@ -73,6 +79,7 @@ export type PlatformStatistics = z.infer<typeof platformStatistics>;
 export type PlatformUser = z.infer<typeof platformUser>;
 export type PlatformTeam = z.infer<typeof platformTeam>;
 export type SignInProvider = z.infer<typeof signInProvider>;
+export type LanDiscovery = z.infer<typeof lanDiscovery>;
 export type PlatformUserStatus = (typeof platformUserStatuses)[number];
 export type PlatformTeamLogFilter = (typeof platformTeamLogFilters)[number];
 
@@ -238,4 +245,29 @@ export const adminContract = {
   })
     .input(z.object({}))
     .output(z.void()),
+  lanDiscovery: operation({
+    method: "GET",
+    path: "/lan-discovery-settings",
+    operationId: "get_lan_discovery_settings",
+    summary: "Get local network discovery",
+    description: "Reads whether Mimorii announces its MCP server to agents on the local network.",
+    tag: TAG,
+    area: AREA,
+    ...access,
+  })
+    .input(z.object({}))
+    .output(lanDiscovery),
+  updateLanDiscovery: operation({
+    method: "PUT",
+    path: "/lan-discovery-settings",
+    operationId: "update_lan_discovery_settings",
+    summary: "Turn local network discovery on or off",
+    description:
+      "Announces Mimorii's MCP server to agents on the local network over mDNS, or stops announcing it.",
+    tag: TAG,
+    area: AREA,
+    ...access,
+  })
+    .input(lanDiscovery)
+    .output(lanDiscovery),
 };

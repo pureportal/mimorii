@@ -23,6 +23,10 @@ claude mcp add --transport http mimorii https://mimorii.example/mcp
 
 Settings → Connect an agent shows the URL and opens supported hosts with Mimorii filled in. Settings → Connected apps lists every app and token with access, and revokes them.
 
+## Local network
+
+Global administrators can turn on Platform administration → Settings → Local network. Mimorii then announces its `/mcp` endpoint over mDNS as `_pureportal-mcp._tcp`, and agents on the same network, such as Machdoch, list it without setup. It is off by default. In Docker, the announcement only reaches the network with `network_mode: host`.
+
 ## Scopes
 
 | Scope         | Allows                                                                                                                                                         |

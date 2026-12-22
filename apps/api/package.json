@@ -47,6 +47,7 @@
     "@pureportal/auth": "0.12.0",
     "@pureportal/billing": "0.12.0",
     "@pureportal/billing-catalog": "0.12.0",
+    "@pureportal/discovery": "0.28.0",
     "@pureportal/oauth": "0.12.0",
     "@pureportal/server": "0.12.0",
     "@pureportal/webhooks": "0.12.0",

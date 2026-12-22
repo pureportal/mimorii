@@ -109,6 +109,8 @@ export type Identity = operations["get_me"]["responses"][200]["content"]["applic
 export type SignInProvider = NonNullable<
   operations["get_sign_in_provider"]["responses"][200]["content"]["application/json"]["provider"]
 >;
+export type LanDiscovery =
+  operations["get_lan_discovery_settings"]["responses"][200]["content"]["application/json"];
 export type PlatformStatistics =
   operations["get_platform_statistics"]["responses"][200]["content"]["application/json"];
 export type PlatformUsersPage =

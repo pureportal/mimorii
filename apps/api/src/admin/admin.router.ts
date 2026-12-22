@@ -18,6 +18,7 @@ import { httpErrors } from "../pureportal/http-errors.js";
 import { AdminTeamsService } from "./admin-teams.service.js";
 import { AdminUsersService } from "./admin-users.service.js";
 import { AdminService } from "./admin.service.js";
+import { LanDiscoveryService } from "./lan-discovery.service.js";
 
 const offsetCursor = z.object({ offset: z.number().int().min(0) });
 const auditCursor = z.object({ createdAt: z.string(), id: z.string() });
@@ -42,6 +43,7 @@ export class AdminRouter {
     private readonly users: AdminUsersService,
     private readonly teams: AdminTeamsService,
     private readonly signInProviders: SignInProviderService,
+    private readonly lanDiscovery: LanDiscoveryService,
     private readonly auditEvents: AuditEventsService,
     private readonly database: DatabaseService
   ) {}
@@ -94,6 +96,10 @@ export class AdminRouter {
         })),
         removeSignInProvider: api.removeSignInProvider.handler(({ context }) =>
           this.signInProviders.remove(actorOf(context).userId)
+        ),
+        lanDiscovery: api.lanDiscovery.handler(() => this.lanDiscovery.get()),
+        updateLanDiscovery: api.updateLanDiscovery.handler(({ input, context }) =>
+          this.lanDiscovery.save(actorOf(context).userId, input)
         ),
         auditEvents: api.auditEvents.handler(async ({ input }) => {
           const events = await this.auditEvents.platform({
