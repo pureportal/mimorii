@@ -6,7 +6,7 @@ import {
 } from "@mimorii/contracts";
 import { cursorQuery, entity, id, operation, page, timestamp, title } from "@pureportal/api";
 import * as z from "zod";
-import { snakeEnum, teamId, teamQuery } from "./shared.js";
+import { snakeEnum, teamId, teamQuery, untrustedText } from "./shared.js";
 
 const TAG = "Notifications";
 const AREA = "notifications";
@@ -78,7 +78,7 @@ export const notificationDelivery = z.object({
   event,
   status: deliveryStatus,
   attempts: z.number().int().min(0),
-  error: z.string().nullable(),
+  error: untrustedText(500).nullable(),
   deliveredAt: timestamp.nullable(),
   createdAt: timestamp,
 });
