@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 import { trafficRetention } from "@mimorii/contracts";
 import { Interval } from "@nestjs/schedule";
+import { AUDIT_RETENTION_MS } from "@pureportal/server";
 import { DatabaseInitService } from "../database/database-init.service.js";
 import { DatabaseService } from "../database/database.service.js";
 import { IdentityService } from "../identity/identity.service.js";
@@ -29,6 +30,7 @@ export class RetentionService implements OnModuleInit {
       "DELETE FROM connected_app_alerts WHERE day < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date"
     );
     await this.kit.authorizationServer.cleanup();
+    await this.kit.auditStore.deleteOlderThan(new Date(Date.now() - AUDIT_RETENTION_MS));
     await this.identity.auth.maintain();
     if (process.env.MIMORII_RETENTION_ENABLED === "false") return;
     const cutoffs = {

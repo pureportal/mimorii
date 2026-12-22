@@ -15,7 +15,11 @@ describe("retention", () => {
     waitUntilReady: vi.fn(() => Promise.resolve()),
   } as unknown as DatabaseInitService;
   const cleanup = vi.fn(() => Promise.resolve());
-  const kit = { authorizationServer: { cleanup } } as unknown as KitService;
+  const deleteOlderThan = vi.fn(() => Promise.resolve(0));
+  const kit = {
+    authorizationServer: { cleanup },
+    auditStore: { deleteOlderThan },
+  } as unknown as KitService;
   const maintain = vi.fn(() => Promise.resolve());
   const identity = { auth: { maintain } } as unknown as IdentityService;
 
@@ -37,6 +41,7 @@ describe("retention", () => {
 
     expect(cleanup).toHaveBeenCalledOnce();
     expect(maintain).toHaveBeenCalledOnce();
+    expect(deleteOlderThan).toHaveBeenCalledWith(new Date("2026-07-14T00:00:00.000Z"));
     expect(run).toHaveBeenCalledWith(
       `DELETE FROM notification_endpoints
          WHERE (status = 'invalid' AND invalidated_at < ?) OR last_seen_at < ?`,
@@ -53,7 +58,7 @@ describe("retention", () => {
     );
   });
 
-  it("only removes expired visitor salts when retention is disabled", async () => {
+  it("only removes expired visitor salts, alerts, registrations and tool calls when retention is disabled", async () => {
     process.env.MIMORII_RETENTION_ENABLED = "false";
     const service = new RetentionService(database, databaseInit, kit, identity);
 
@@ -61,6 +66,7 @@ describe("retention", () => {
 
     expect(run).toHaveBeenCalledTimes(2);
     expect(cleanup).toHaveBeenCalledOnce();
+    expect(deleteOlderThan).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM traffic_salts"));
     expect(run).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM connected_app_alerts"));
   });
