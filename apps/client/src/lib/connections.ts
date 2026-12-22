@@ -33,6 +33,12 @@ export function trustLine(trust: ConnectionTrust | null): string | null {
   return `Unverified app · ${trust.redirectHost}`;
 }
 
+export const scopeLabels: Record<ConnectionScope, string> = {
+  "mcp:read": "View monitoring data",
+  "mcp:write": "Change monitoring data",
+  "mcp:execute": "Send data outside Mimorii",
+};
+
 export function scopeLabel(scopes: readonly ConnectionScope[]): string {
-  return scopes.includes("mcp:write") ? "Read and write" : "Read only";
+  return scopes.map((scope) => scopeLabels[scope]).join(", ");
 }

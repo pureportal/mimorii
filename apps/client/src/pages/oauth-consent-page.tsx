@@ -11,13 +11,7 @@ import { FieldError } from "../components/ui/field";
 import { Switch } from "../components/ui/switch";
 import { api, jsonBody } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { trustLine } from "../lib/connections";
-
-const scopeLabels: Record<ConnectionScope, string> = {
-  "mcp:read": "View monitoring data",
-  "mcp:write": "Change monitoring data",
-  "mcp:execute": "Send data outside Mimorii",
-};
+import { scopeLabels, trustLine } from "../lib/connections";
 
 export function OAuthConsentPage() {
   const { session, profileReady } = useAuth();

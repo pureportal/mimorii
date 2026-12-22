@@ -16,7 +16,7 @@ const machdoch: ConnectedApp = {
   kind: "oauth",
   name: "Machdoch",
   trust: { kind: "desktop" },
-  scopes: ["mcp:read", "mcp:write"],
+  scopes: ["mcp:read", "mcp:write", "mcp:execute"],
   tenantId: null,
   createdAt: "2026-11-10T08:00:00.000Z",
   lastUsedAt: null,
@@ -66,8 +66,12 @@ describe("ConnectedAppsCard", () => {
     expect(await screen.findByText("Machdoch")).toBeVisible();
     expect(screen.getByText("Desktop app on this device")).toBeVisible();
     expect(screen.getByText("client.example")).toBeVisible();
-    expect(screen.getByText(/Read and write · Created .* · 3 tool calls/)).toBeVisible();
-    expect(screen.getByText(/Read only · Created .* · 1 tool call$/)).toBeVisible();
+    expect(
+      screen.getByText(
+        /^View monitoring data, Change monitoring data, Send data outside Mimorii · Created .* · 3 tool calls$/
+      )
+    ).toBeVisible();
+    expect(screen.getByText(/^View monitoring data · Created .* · 1 tool call$/)).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Revoke Machdoch" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Revoke Machdoch?" });
