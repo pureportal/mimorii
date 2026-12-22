@@ -114,6 +114,14 @@ jobs:
       - name: Check source
         run: pnpm check
 
+      - name: Check breaking API changes
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          pnpm --filter @mimorii/api api:breaking --base "$BASE_SHA"
+
       - name: Build MCP views
         run: pnpm --filter @mimorii/mcp-views run build
 

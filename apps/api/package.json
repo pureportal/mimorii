@@ -27,7 +27,8 @@
     "seed": "tsx src/database/seed.ts",
     "recover-account": "node dist/identity/recover-account.js",
     "openapi": "pnpm run build && node dist/openapi/generate.js ../../openapi/mimorii.openapi.json",
-    "api-style": "pnpm run build && pureportal-api-style lint ../../openapi/mimorii.openapi.json && pureportal-api-style drift ../../openapi/mimorii.openapi.json -- node dist/openapi/generate.js"
+    "api-style": "pnpm run build && pureportal-api-style lint ../../openapi/mimorii.openapi.json && pureportal-api-style drift ../../openapi/mimorii.openapi.json -- node dist/openapi/generate.js",
+    "api:breaking": "pureportal-api-style breaking ../../openapi/mimorii.openapi.json --consumer ../client/src/api/generated"
   },
   "dependencies": {
     "@mikro-orm/core": "6.6.14",
