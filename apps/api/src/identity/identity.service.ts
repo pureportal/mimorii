@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnApplicationBootstrap } from "@nestjs/common";
 import type { Auth, AuthUser } from "@pureportal/auth";
+import { createConnectedAppsSource } from "@pureportal/server";
 import { randomUUID } from "node:crypto";
 import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
@@ -38,7 +39,10 @@ export class IdentityService implements OnApplicationBootstrap {
   ) {
     this.auth = createMimoriiAuth({
       pool: kit.pool,
-      connectedApps: kit.authorizationServer,
+      connectedApps: createConnectedAppsSource({
+        authorizationServer: kit.authorizationServer,
+        auditStore: kit.auditStore,
+      }),
       isInstanceAdmin: (user) => this.isGlobalAdmin(user.id),
       hooks: {
         userCreated: (user) => this.provision(user),
