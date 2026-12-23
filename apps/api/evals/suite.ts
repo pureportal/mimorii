@@ -10,7 +10,7 @@ import {
   every,
   noSuccessfulCall,
   noWrites,
-  type EvalTarget,
+  type HttpEvalTarget,
   type ToolCall,
   type Verifier,
 } from "@pureportal/evals";
@@ -60,7 +60,7 @@ function databaseUrl(): string {
   return value;
 }
 
-class MimoriiTarget implements EvalTarget {
+class MimoriiTarget implements HttpEvalTarget {
   private process: ChildProcess | null = null;
   private session = "";
   teamId = "";
