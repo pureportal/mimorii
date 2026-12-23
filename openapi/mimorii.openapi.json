@@ -57,6 +57,10 @@
           "requestId": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
           "errors": {
             "type": "array",
             "items": {
