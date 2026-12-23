@@ -13,6 +13,9 @@ on:
         type: boolean
         required: false
         default: false
+    secrets:
+      PUREPORTAL_KIT_DEPLOY_KEY:
+        required: true
 
 permissions:
   contents: read
