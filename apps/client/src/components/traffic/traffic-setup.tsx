@@ -1,16 +1,16 @@
-import { Check, Copy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { TrafficSite } from "../../api/client";
 import { splitDomains } from "../../api/traffic";
-import { api, jsonBody } from "../../lib/api";
-import { trackingSnippet } from "../../lib/traffic";
+import { api, getServerUrl, jsonBody } from "../../lib/api";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader } from "../ui/card";
 import { ConfirmationDialog } from "../ui/confirmation-dialog";
 import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
+import { CodeBlock } from "./code-block";
+import { TrackingCode } from "./tracking-code";
 
 export function TrafficSetup({
   site,
@@ -27,8 +27,6 @@ export function TrafficSetup({
   const [saving, setSaving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [waitForConsent, setWaitForConsent] = useState(false);
-  const snippet = trackingSnippet(site.publicKey, waitForConsent);
 
   async function update(input: { domains?: string[]; heatmapsEnabled?: boolean }) {
     setSaving(true);
@@ -59,43 +57,17 @@ export function TrafficSetup({
 
   return (
     <div className="space-y-6">
+      <TrackingCode site={site} />
       <Card>
         <CardHeader>
-          <h3 className="font-display font-bold">Tracking code</h3>
-          {site.lastEventAt ? (
-            <span className="flex items-center gap-1 text-xs font-semibold text-success-strong">
-              <Check className="size-3.5" /> Receiving data
-            </span>
-          ) : (
-            <span className="text-xs text-muted">Waiting for the first visit</span>
-          )}
+          <h3 className="font-display font-bold">Count every visit</h3>
         </CardHeader>
         <CardContent className="space-y-4">
-          <label className="flex items-center justify-between gap-4">
-            <span className="text-sm font-medium">Wait for consent</span>
-            <Switch
-              checked={waitForConsent}
-              aria-label="Wait for consent"
-              onCheckedChange={setWaitForConsent}
-            />
-          </label>
-          <CodeBlock label="Add to every page, inside <head>" code={snippet} />
-          {waitForConsent ? (
-            <CodeBlock
-              label="Call from your consent banner"
-              code={`mimorii.consent(true)\nmimorii.consent(false)`}
-            />
-          ) : null}
-          <CodeBlock
-            label="Count an event"
-            code={`<button data-mimorii-event="Signup">Sign up</button>\n<script>mimorii.track("Signup")</script>`}
-          />
-          <p className="text-xs leading-5 text-muted">
-            No cookies or local storage. IP addresses are never stored, visitors are counted with a
-            daily changing anonymous hash, and browsers sending Do Not Track or Global Privacy
-            Control are not tracked. Add <code className="font-mono">data-mimorii-mask</code> to
-            exclude an area from heatmaps.
+          <p className="text-sm leading-6 text-muted">
+            Your web server can report page loads without a script, cookies, or IP addresses. That
+            also counts visitors who decline.
           </p>
+          <CodeBlock label="Add to the site's server block in nginx" code={countingConfig(site)} />
         </CardContent>
       </Card>
 
@@ -156,30 +128,25 @@ export function TrafficSetup({
   );
 }
 
-function CodeBlock({ label, code }: { label: string; code: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <p className="text-xs font-semibold">{label}</p>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code);
-              setCopied(true);
-            } catch {
-              toast.error("Copy failed. Select the code and copy it manually.");
-            }
-          }}
-        >
-          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
-        </Button>
-      </div>
-      <pre className="overflow-x-auto rounded-xl bg-ink/5 p-3 font-mono text-xs leading-5">
-        {code}
-      </pre>
-    </div>
-  );
+function countingConfig(site: TrafficSite): string {
+  return `mirror /_visit;
+mirror_request_body off;
+
+location = /_visit {
+  internal;
+  if ($http_sec_fetch_dest != document) { return 204; }
+  proxy_method POST;
+  proxy_pass ${getServerUrl()}/traffic/count/${site.publicKey};
+  proxy_ssl_server_name on;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header Cookie "";
+  proxy_set_header Authorization "";
+  proxy_set_header X-Forwarded-For "";
+  proxy_set_header X-Real-IP "";
+  proxy_set_header X-Original-URL $scheme://$host$request_uri;
+  proxy_set_header X-Visitor-Country $http_cf_ipcountry;
+  proxy_connect_timeout 1s;
+  proxy_read_timeout 2s;
+}`;
 }

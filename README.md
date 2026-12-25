@@ -13,7 +13,7 @@ Mimorii is a self-hosted home for uptime, server health, incidents, and reliabil
 - TCP ports, DNS records, TLS certificates on any port, SMTP servers, gRPC health endpoints, NTP servers, and domain registration expiry
 - CPU, memory, load, disks, and discovered server technologies
 - Scheduled jobs and backups through heartbeat URLs
-- Website traffic, Core Web Vitals, JavaScript errors, custom events, click heatmaps, and scroll depth with a cookieless tracking script
+- Website traffic: page loads counted on the server without consent, and visitors, Core Web Vitals, JavaScript errors, custom events, click heatmaps, and scroll depth after consent
 - Foxytail, Machdoch, and Lifie as ready-made apps that set up their health check, heartbeat, log source, and log alerts in one step
 - Services inside private networks through Linux and Windows agents
 - Android device availability, battery, memory, storage, connectivity, power, and thermal state
@@ -197,17 +197,20 @@ For a checks-only probe, Mimorii also provides a [Docker check runner](docs/agen
 
 ## Track website traffic
 
-Open **Insights → Traffic**, choose the website resource, and paste the generated snippet into the site:
+Open **Insights → Traffic**, choose the website resource, and paste the snippet from the **Setup** tab into the site:
 
 ```html
 <script
   defer
   src="https://mimorii.example.com/api/traffic/script.js"
   data-site="<site key>"
+  data-consent="ask"
+  data-name="Example"
+  data-privacy="/privacy"
 ></script>
 ```
 
-The script sets no cookies and stores nothing in the browser. See [Website traffic](docs/website-traffic.md) for events, heatmaps, and what is stored.
+The script asks for consent in a small notice and sends nothing before. The web server can also report every page load without personal data. See [Website traffic](docs/website-traffic.md) for both, events, heatmaps, and what is stored.
 
 ## Connect an app
 

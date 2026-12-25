@@ -7,19 +7,22 @@ import {
   type WebVitalName,
 } from "@mimorii/contracts";
 import type { TrafficHeatmap, TrafficLive, TrafficReport } from "../contract/traffic.js";
+import { normalizePath } from "@pureportal/analytics/privacy";
 import { DatabaseService } from "../database/database.service.js";
-import { normalizePath } from "./traffic-request.js";
-
-const DAY_MS = 86_400_000;
-
-interface Window {
-  from: Date;
-  to: Date;
-}
+import { TrafficCountsService } from "./traffic-counts.service.js";
+import {
+  DAY_MS,
+  granularityOf,
+  parseWindow,
+  previousWindow,
+  type TrafficGranularity,
+  type TrafficWindow,
+} from "./traffic-window.js";
 
 const breakdownColumns = {
   referrers: "COALESCE(utm_source, referrer_host, 'Direct')",
-  campaigns: "utm_campaign",
+  campaigns: `CASE WHEN COALESCE(utm_medium, utm_campaign) IS NOT NULL
+    THEN concat_ws(' / ', utm_source, utm_medium, utm_campaign) END`,
   countries: "COALESCE(country, 'Unknown')",
   devices: "device",
   browsers: "browser",
@@ -32,7 +35,7 @@ type BreakdownRow = TrafficReport["referrers"][number];
 
 const sessionsCte = `
   WITH pv AS (
-    SELECT visitor_hash, path, occurred_at,
+    SELECT visitor_hash, consented, path, occurred_at,
       CASE WHEN occurred_at - LAG(occurred_at) OVER (PARTITION BY visitor_hash ORDER BY occurred_at)
         <= interval '30 minutes' THEN 0 ELSE 1 END AS starts
     FROM traffic_events
@@ -47,15 +50,17 @@ const sessionsCte = `
 
 @Injectable()
 export class TrafficReportsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly counts: TrafficCountsService
+  ) {}
 
   async report(siteId: string, range: { from?: string; to?: string }): Promise<TrafficReport> {
     const window = parseWindow(range);
-    const span = window.to.getTime() - window.from.getTime();
-    const previous = { from: new Date(window.from.getTime() - span), to: window.from };
-    const granularity = span <= 2 * DAY_MS ? "hour" : "day";
+    const granularity = granularityOf(window);
     const breakdownKeys = Object.keys(breakdownColumns) as BreakdownKey[];
     const [
+      pageLoads,
       totals,
       previousTotals,
       series,
@@ -66,8 +71,9 @@ export class TrafficReportsService {
       errors,
       ...breakdowns
     ] = await Promise.all([
+      this.counts.report(siteId, window),
       this.totals(siteId, window),
-      this.totals(siteId, previous),
+      this.totals(siteId, previousWindow(window)),
       this.series(siteId, window, granularity),
       this.pages(siteId, window),
       this.entryPages(siteId, window),
@@ -83,6 +89,7 @@ export class TrafficReportsService {
       from: window.from.toISOString(),
       to: window.to.toISOString(),
       granularity,
+      pageLoads,
       totals,
       previousTotals,
       series,
@@ -120,7 +127,7 @@ export class TrafficReportsService {
     input: { path: string; device: TrafficDevice; from?: string; to?: string }
   ): Promise<TrafficHeatmap> {
     const window = parseWindow(input);
-    const path = normalizePath(new URL(input.path, "https://page.invalid"));
+    const path = normalizePath(new URL(input.path, "https://page.invalid").pathname);
     const device = input.device;
     const scope = [siteId, path, device, window.from, window.to];
     const [elements, totals, scroll] = await Promise.all([
@@ -216,12 +223,14 @@ export class TrafficReportsService {
     };
   }
 
-  private async totals(siteId: string, window: Window): Promise<TrafficReport["totals"]> {
+  private async totals(siteId: string, window: TrafficWindow): Promise<TrafficReport["totals"]> {
     const row = await this.database.get<{
       pageviews: number;
       visitors: number;
       sessions: number;
       bounces: number;
+      consented: number;
+      returning: number;
       engagement: number | null;
     }>(
       `${sessionsCte}
@@ -229,6 +238,14 @@ export class TrafficReportsService {
          (SELECT COUNT(DISTINCT visitor_hash) FROM pv)::int AS visitors,
          (SELECT COUNT(*) FROM sessions)::int AS sessions,
          (SELECT COUNT(*) FILTER (WHERE views = 1) FROM sessions)::int AS bounces,
+         (SELECT COUNT(DISTINCT visitor_hash) FROM pv WHERE consented)::int AS consented,
+         (SELECT COUNT(*) FROM (
+            SELECT visitor_hash FROM pv WHERE consented GROUP BY visitor_hash
+            HAVING SUM(starts) > 1 OR EXISTS (
+              SELECT 1 FROM traffic_events earlier
+              WHERE earlier.site_id = ? AND earlier.visitor_hash = pv.visitor_hash
+                AND earlier.occurred_at < ?)
+          ) AS returned)::int AS returning,
          (SELECT AVG(value) FROM traffic_events
           WHERE site_id = ? AND kind = 'leave' AND occurred_at >= ? AND occurred_at < ?) AS engagement`,
       siteId,
@@ -236,11 +253,14 @@ export class TrafficReportsService {
       window.to,
       siteId,
       window.from,
+      siteId,
+      window.from,
       window.to
     );
     const sessions = row?.sessions ?? 0;
     return {
       visitors: row?.visitors ?? 0,
+      returningVisitors: row?.consented ? row.returning : null,
       pageviews: row?.pageviews ?? 0,
       sessions,
       bounceRate: sessions ? (row!.bounces / sessions) * 100 : null,
@@ -253,8 +273,8 @@ export class TrafficReportsService {
 
   private series(
     siteId: string,
-    window: Window,
-    granularity: "hour" | "day"
+    window: TrafficWindow,
+    granularity: TrafficGranularity
   ): Promise<TrafficReport["series"]> {
     return this.database.all<TrafficReport["series"][number]>(
       `SELECT to_char(b.bucket AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS bucket,
@@ -280,7 +300,7 @@ export class TrafficReportsService {
     );
   }
 
-  private async pages(siteId: string, window: Window): Promise<TrafficReport["pages"]> {
+  private async pages(siteId: string, window: TrafficWindow): Promise<TrafficReport["pages"]> {
     const rows = await this.database.all<{
       path: string;
       visitors: number;
@@ -318,7 +338,7 @@ export class TrafficReportsService {
     }));
   }
 
-  private entryPages(siteId: string, window: Window): Promise<BreakdownRow[]> {
+  private entryPages(siteId: string, window: TrafficWindow): Promise<BreakdownRow[]> {
     return this.database.all<BreakdownRow>(
       `${sessionsCte}
        SELECT path AS value, COUNT(DISTINCT visitor_hash)::int AS visitors, COUNT(*)::int AS pageviews
@@ -329,7 +349,11 @@ export class TrafficReportsService {
     );
   }
 
-  private breakdown(siteId: string, window: Window, key: BreakdownKey): Promise<BreakdownRow[]> {
+  private breakdown(
+    siteId: string,
+    window: TrafficWindow,
+    key: BreakdownKey
+  ): Promise<BreakdownRow[]> {
     const column = breakdownColumns[key];
     return this.database.all<BreakdownRow>(
       `SELECT ${column} AS value, COUNT(DISTINCT visitor_hash)::int AS visitors, COUNT(*)::int AS pageviews
@@ -343,19 +367,40 @@ export class TrafficReportsService {
     );
   }
 
-  private events(siteId: string, window: Window): Promise<TrafficReport["events"]> {
-    return this.database.all<TrafficReport["events"][number]>(
-      `SELECT name, COUNT(*)::int AS count, COUNT(DISTINCT visitor_hash)::int AS visitors
-       FROM traffic_events
-       WHERE site_id = ? AND kind = 'event' AND occurred_at >= ? AND occurred_at < ?
-       GROUP BY name ORDER BY count DESC, name LIMIT 20`,
-      siteId,
-      window.from,
-      window.to
-    );
+  private async events(siteId: string, window: TrafficWindow): Promise<TrafficReport["events"]> {
+    const [events, properties] = await Promise.all([
+      this.database.all<{ name: string; count: number; visitors: number }>(
+        `SELECT name, COUNT(*)::int AS count, COUNT(DISTINCT visitor_hash)::int AS visitors
+         FROM traffic_events
+         WHERE site_id = ? AND kind = 'event' AND occurred_at >= ? AND occurred_at < ?
+         GROUP BY name ORDER BY count DESC, name LIMIT 20`,
+        siteId,
+        window.from,
+        window.to
+      ),
+      this.database.all<{ event: string; name: string; value: string; count: number }>(
+        `SELECT event, name, value, count FROM (
+           SELECT e.name AS event, p.key AS name, p.value, COUNT(*)::int AS count,
+             ROW_NUMBER() OVER (PARTITION BY e.name, p.key ORDER BY COUNT(*) DESC, p.value) AS place
+           FROM traffic_events e CROSS JOIN LATERAL jsonb_each_text(e.properties) p
+           WHERE e.site_id = ? AND e.kind = 'event' AND e.occurred_at >= ? AND e.occurred_at < ?
+           GROUP BY e.name, p.key, p.value
+         ) ranked
+         WHERE place <= 5 ORDER BY event, name, place`,
+        siteId,
+        window.from,
+        window.to
+      ),
+    ]);
+    return events.map((event) => ({
+      ...event,
+      properties: properties
+        .filter((property) => property.event === event.name)
+        .map(({ name, value, count }) => ({ name, value, count })),
+    }));
   }
 
-  private async vitals(siteId: string, window: Window): Promise<TrafficReport["vitals"]> {
+  private async vitals(siteId: string, window: TrafficWindow): Promise<TrafficReport["vitals"]> {
     const rows = await this.database.all<{ name: WebVitalName; p75: number; samples: number }>(
       `SELECT name, percentile_cont(0.75) WITHIN GROUP (ORDER BY value) AS p75, COUNT(*)::int AS samples
        FROM traffic_events
@@ -373,7 +418,7 @@ export class TrafficReportsService {
     }));
   }
 
-  private async errors(siteId: string, window: Window): Promise<TrafficReport["errors"]> {
+  private async errors(siteId: string, window: TrafficWindow): Promise<TrafficReport["errors"]> {
     const rows = await this.database.all<{
       message: string;
       count: number;
@@ -403,21 +448,9 @@ export class TrafficReportsService {
   }
 }
 
-function parseWindow(range: { from?: string; to?: string }): Window {
-  const to = range.to ? new Date(range.to) : new Date();
-  const from = range.from ? new Date(range.from) : new Date(to.getTime() - 7 * DAY_MS);
-  if (Number.isNaN(to.getTime()) || Number.isNaN(from.getTime()) || from >= to) {
-    throw new BadRequestException("Choose a valid time range");
-  }
-  if (to.getTime() - from.getTime() > 400 * DAY_MS) {
-    throw new BadRequestException("Choose a range of up to 400 days");
-  }
-  return { from, to };
-}
-
 function requirePath(value: string | undefined): string {
   if (!value?.startsWith("/") || value.length > 300) throw new BadRequestException("Choose a page");
-  return normalizePath(new URL(value, "https://page.invalid"));
+  return normalizePath(new URL(value, "https://page.invalid").pathname);
 }
 
 function parseDevice(value: string | undefined): TrafficDevice {

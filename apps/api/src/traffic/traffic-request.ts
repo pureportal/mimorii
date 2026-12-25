@@ -1,15 +1,26 @@
 import { webVitalNames, type TrafficDevice, type WebVitalName } from "@mimorii/contracts";
+import {
+  campaignFrom,
+  normalizePath,
+  referrerHost,
+  scrubText,
+  type Campaign,
+} from "@pureportal/analytics/privacy";
 import { timezoneCountries } from "./timezone-countries.js";
 
-export const maximumBatchEvents = 100;
+const maximumBatchEvents = 100;
+const maximumEventProperties = 10;
+const visitorIdPattern = /^[0-9a-f]{32}$/;
 
 const botPattern =
   /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|pingdom|uptime|monitor|curl|wget|python|java\/|go-http|axios|node-fetch|okhttp|preview|facebookexternalhit|embedly|phantomjs|selenium|puppeteer|playwright/i;
 
+export type TrafficEventProperties = Record<string, string | number | boolean>;
+
 export type TrafficInputEvent =
   | { kind: "pageview" }
   | { kind: "leave"; engagedMs: number; scrollDepth: number }
-  | { kind: "event"; name: string }
+  | { kind: "event"; name: string; properties: TrafficEventProperties | null }
   | { kind: "vital"; name: WebVitalName; value: number }
   | { kind: "error"; message: string; source: string | null }
   | {
@@ -23,14 +34,14 @@ export type TrafficInputEvent =
 
 export interface TrafficBatch {
   siteKey: string;
+  visitorId: string | null;
   url: URL;
   path: string;
   referrer: string | null;
   device: TrafficDevice;
   country: string | null;
   language: string | null;
-  utmSource: string | null;
-  utmCampaign: string | null;
+  campaign: Campaign;
   events: TrafficInputEvent[];
 }
 
@@ -84,36 +95,11 @@ export function normalizeDomain(value: string): string | null {
   }
 }
 
-const identifierSegment =
-  /^(?:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}|\d{5,}|[\da-f]{24,})$/i;
-
-function isIdentifier(segment: string): boolean {
-  return (
-    identifierSegment.test(segment) ||
-    (segment.length >= 16 &&
-      /^[\w-]+$/.test(segment) &&
-      /\d.*\d/.test(segment) &&
-      /[A-Z]/.test(segment) &&
-      /[a-z]/.test(segment))
-  );
-}
-
-export function normalizePath(url: URL): string {
-  const path = url.pathname
-    .replace(/\/{2,}/g, "/")
-    .replace(/(.)\/$/, "$1")
-    .split("/")
-    .map((segment) => (isIdentifier(segment) ? ":id" : segment))
-    .join("/");
-  return path.slice(0, 300) || "/";
-}
-
-function scrubbed(value: string | null): string | null {
-  return (
-    value
-      ?.replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi, "[email]")
-      .replace(/\d{6,}/g, "[number]") ?? null
-  );
+export function parseForgetRequest(body: unknown): { siteKey: string; visitorId: string } | null {
+  const record = asRecord(typeof body === "string" ? safeJson(body) : body);
+  const siteKey = text(record?.k, 80);
+  const visitor = visitorId(record?.v);
+  return siteKey && visitor ? { siteKey, visitorId: visitor } : null;
 }
 
 export function parseBatch(body: unknown): TrafficBatch | null {
@@ -129,17 +115,14 @@ export function parseBatch(body: unknown): TrafficBatch | null {
   if (!events.length) return null;
   return {
     siteKey,
+    visitorId: visitorId(record.v),
     url,
-    path: normalizePath(url),
-    referrer:
-      parseUrl(record.r)
-        ?.hostname.replace(/^www\./, "")
-        .toLowerCase() ?? null,
+    path: normalizePath(url.pathname),
+    referrer: typeof record.r === "string" ? referrerHost(record.r, url.hostname) : null,
     device: deviceFromWidth(record.w),
     country: countryFromTimezone(record.z),
     language: languageCode(record.l),
-    utmSource: text(url.searchParams.get("utm_source") ?? url.searchParams.get("ref"), 100),
-    utmCampaign: text(url.searchParams.get("utm_campaign"), 100),
+    campaign: campaignFrom(url.search),
     events,
   };
 }
@@ -158,8 +141,8 @@ function parseEvent(value: unknown): TrafficInputEvent | null {
         : { kind: "leave", engagedMs, scrollDepth: Math.round(scrollDepth) };
     }
     case "event": {
-      const name = scrubbed(text(event.n, 100));
-      return name ? { kind: "event", name } : null;
+      const name = scrubbed(event.n, 100);
+      return name ? { kind: "event", name, properties: eventProperties(event.p) } : null;
     }
     case "vital": {
       const name = webVitalNames.find((vital) => vital === event.n);
@@ -167,7 +150,7 @@ function parseEvent(value: unknown): TrafficInputEvent | null {
       return name && vitalValue !== null ? { kind: "vital", name, value: vitalValue } : null;
     }
     case "error": {
-      const message = scrubbed(text(event.n, 300));
+      const message = scrubbed(event.n, 300);
       const source = parseUrl(event.s);
       return message
         ? {
@@ -185,7 +168,7 @@ function parseEvent(value: unknown): TrafficInputEvent | null {
         ? {
             kind: "click",
             selector,
-            label: scrubbed(text(event.l, 60)),
+            label: scrubbed(event.l, 60),
             x: Math.round(x),
             y: Math.round(y),
             rage: event.g === 1,
@@ -197,22 +180,45 @@ function parseEvent(value: unknown): TrafficInputEvent | null {
   }
 }
 
+function visitorId(value: unknown): string | null {
+  return typeof value === "string" && visitorIdPattern.test(value) ? value : null;
+}
+
+function eventProperties(value: unknown): TrafficEventProperties | null {
+  const properties = Object.entries(asRecord(value) ?? {})
+    .slice(0, maximumEventProperties)
+    .flatMap(([name, property]) => {
+      const cleaned = typeof property === "string" ? scrubbed(property, 100) : property;
+      return isPropertyValue(cleaned) ? [[name.slice(0, 40), cleaned] as const] : [];
+    });
+  return properties.length ? Object.fromEntries(properties) : null;
+}
+
+function isPropertyValue(value: unknown): value is string | number | boolean {
+  return ["string", "number", "boolean"].includes(typeof value);
+}
+
 function deviceFromWidth(value: unknown): TrafficDevice {
   const width = bounded(value, 0, 100_000) ?? 1_280;
   return width < 768 ? "mobile" : width < 1_024 ? "tablet" : "desktop";
+}
+
+function scrubbed(value: unknown, maximumLength: number): string | null {
+  const plain = text(value, 1_000);
+  return plain ? scrubText(plain, maximumLength) || null : null;
 }
 
 function countryFromTimezone(value: unknown): string | null {
   return typeof value === "string" ? (timezoneCountries[value] ?? null) : null;
 }
 
-function languageCode(value: unknown): string | null {
+export function languageCode(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const code = value.split("-")[0]?.toLowerCase() ?? "";
   return /^[a-z]{2,3}$/.test(code) ? code : null;
 }
 
-function parseUrl(value: unknown): URL | null {
+export function parseUrl(value: unknown): URL | null {
   if (typeof value !== "string" || value.length > 2_048) return null;
   try {
     const url = new URL(value);

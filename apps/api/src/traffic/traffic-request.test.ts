@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createSignedReference } from "../common/crypto.js";
-import { trackerScript } from "./tracker-script.js";
 import { heatmapTokenPrefix, verifiedHeatmapSite } from "./traffic-heatmap-token.js";
 import {
   hostMatches,
   isBot,
   normalizeDomain,
   parseBatch,
+  parseForgetRequest,
   parseUserAgent,
 } from "./traffic-request.js";
 
@@ -33,8 +33,8 @@ describe("parseBatch", () => {
       device: "mobile",
       country: "DE",
       language: "de",
-      utmSource: "newsletter",
-      utmCampaign: "launch",
+      campaign: { source: "newsletter", name: "launch" },
+      visitorId: null,
       events: [{ kind: "pageview" }],
     });
   });
@@ -71,7 +71,7 @@ describe("parseBatch", () => {
     });
     expect(batch?.path).toBe("/invite/:id/teams/:id/orders/:id");
     expect(batch?.events).toEqual([
-      { kind: "event", name: "Signup [email]" },
+      { kind: "event", name: "Signup [email]", properties: null },
       { kind: "error", message: "Order [number] failed for [email]", source: null },
       { kind: "click", selector: "#pay", label: "Pay as [email]", x: 1, y: 1, rage: false },
     ]);
@@ -82,6 +82,35 @@ describe("parseBatch", () => {
         e: [{ t: "pageview" }],
       })?.path
     ).toBe("/blog/how-to-2024-guide/2024");
+  });
+
+  it("keeps the consented visitor ID and up to ten clean event properties", () => {
+    const visitorId = "0b9e7c1a3f4d4e5b8a6c2d1e0f9a8b7c";
+    const batch = parseBatch({
+      k: "key",
+      v: visitorId,
+      u: "https://example.com/",
+      e: [
+        {
+          t: "event",
+          n: "Checkout",
+          p: { plan: "Plus", seats: 3, trial: true, contact: "jane@example.com", nested: { a: 1 } },
+        },
+      ],
+    });
+    expect(batch?.visitorId).toBe(visitorId);
+    expect(batch?.events).toEqual([
+      {
+        kind: "event",
+        name: "Checkout",
+        properties: { plan: "Plus", seats: 3, trial: true, contact: "[email]" },
+      },
+    ]);
+    expect(parseForgetRequest(JSON.stringify({ k: "key", v: visitorId }))).toEqual({
+      siteKey: "key",
+      visitorId,
+    });
+    expect(parseForgetRequest({ k: "key", v: "1" })).toBeNull();
   });
 
   it("rejects payloads without a site key, URL, or valid events", () => {
@@ -127,13 +156,5 @@ describe("heatmap links", () => {
     expect(verifiedHeatmapSite(token, now + 2_000)).toBeNull();
     expect(verifiedHeatmapSite(`${token}x`, now)).toBeNull();
     expect(verifiedHeatmapSite(undefined, now)).toBeNull();
-  });
-});
-
-describe("tracker script", () => {
-  it("is a self-invoking script bound to its own script element", () => {
-    expect(trackerScript.startsWith("(function tracker(")).toBe(true);
-    expect(trackerScript.endsWith("(document.currentScript);")).toBe(true);
-    expect(() => new Function(trackerScript)).not.toThrow();
   });
 });

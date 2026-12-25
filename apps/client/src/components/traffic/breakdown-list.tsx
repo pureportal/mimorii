@@ -6,6 +6,7 @@ export interface BreakdownItem {
   label: ReactNode;
   value: number;
   detail?: string;
+  values?: Array<{ value: string; count: number }>;
 }
 
 export function BreakdownList({
@@ -43,6 +44,15 @@ export function BreakdownList({
                     ) : null}
                   </span>
                 </span>
+                {item.values?.length ? (
+                  <span className="relative mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
+                    {item.values.map(({ value, count }) => (
+                      <span key={value} className="max-w-full truncate">
+                        {value} <span className="tabular-nums">{count.toLocaleString()}</span>
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

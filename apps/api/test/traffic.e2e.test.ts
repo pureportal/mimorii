@@ -1,5 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantPlus } from "../src/billing/billing.fixtures.js";
@@ -226,6 +226,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     expect(script.headers["content-type"]).toContain("application/javascript");
     expect(script.headers["access-control-allow-origin"]).toBe("*");
     expect(() => new Function(script.text)).not.toThrow();
+    expect(script.text).toContain("analytics-consent");
 
     const collect = (userAgent: string, body: Record<string, unknown>) =>
       request(server)
@@ -237,7 +238,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
         .expect(202);
 
     const first = await collect(firefox, {
-      u: "https://www.example.com/pricing?utm_source=newsletter&utm_campaign=spring&email=someone@example.com",
+      u: "https://www.example.com/pricing?utm_source=newsletter&utm_medium=email&utm_campaign=spring&email=someone@example.com",
       r: "https://news.ycombinator.com/item?id=1",
       w: 1440,
       e: [{ t: "pageview" }],
@@ -248,7 +249,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       u: "https://www.example.com/pricing",
       w: 1440,
       e: [
-        { t: "event", n: "Signup" },
+        { t: "event", n: "Signup", p: { plan: "Plus" } },
         { t: "vital", n: "LCP", v: 1800 },
         { t: "error", n: "TypeError: price is undefined", s: "https://www.example.com/app.js?v=3" },
         { t: "click", s: "main>button.buy", l: "Buy now", x: 500, y: 400 },
@@ -275,12 +276,24 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
     expect(data.totals).toMatchObject({ visitors: 2, pageviews: 2 });
     expect(data.pages.map((page) => page.path).toSorted()).toEqual(["/", "/pricing"]);
     expect(data.referrers.map((row) => row.value).toSorted()).toEqual(["Direct", "newsletter"]);
-    expect(data.campaigns[0]).toMatchObject({ value: "spring", visitors: 1 });
+    expect(data.campaigns[0]).toMatchObject({
+      value: "newsletter / email / spring",
+      visitors: 1,
+    });
     expect(data.countries[0]).toMatchObject({ value: "DE", visitors: 2 });
     expect(data.languages[0]).toMatchObject({ value: "de" });
     expect(data.devices.map((row) => row.value).toSorted()).toEqual(["desktop", "mobile"]);
     expect(data.browsers.map((row) => row.value).toSorted()).toEqual(["Firefox", "Safari"]);
-    expect(data.events).toEqual([expect.objectContaining({ name: "Signup", count: 1 })]);
+    expect(data.events).toEqual([
+      {
+        name: "Signup",
+        count: 1,
+        visitors: 1,
+        properties: [{ name: "plan", value: "Plus", count: 1 }],
+      },
+    ]);
+    expect(data.totals.returningVisitors).toBeNull();
+    expect(data.pageLoads).toBeNull();
     expect(data.vitals).toEqual([
       expect.objectContaining({ name: "lcp", p75: 1800, rating: "good" }),
     ]);
@@ -347,6 +360,81 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .query({ token: `${token}x`, path: "/pricing", device: "desktop" })
       .expect(401);
 
+    const load = (headers: Record<string, string>) =>
+      request(server)
+        .post(`/api/traffic/count/${siteKey}`)
+        .set({
+          "user-agent": firefox,
+          "sec-fetch-dest": "document",
+          "sec-fetch-site": "none",
+          "accept-language": "de-DE,de;q=0.9",
+          "x-visitor-country": "DE",
+          "x-original-url": "https://www.example.com/pricing",
+          ...headers,
+        })
+        .expect(204);
+    await load({
+      "sec-fetch-site": "cross-site",
+      referer: "https://news.ycombinator.com/",
+      "x-original-url": "https://www.example.com/pricing?utm_source=newsletter&utm_medium=email",
+    });
+    await load({ "sec-fetch-site": "same-origin", "user-agent": safari });
+    await load({ "sec-fetch-dest": "image" });
+    await load({ "sec-purpose": "prefetch" });
+    await load({ "user-agent": "Googlebot/2.1" });
+    await load({ "x-original-url": "https://evil.example.net/" });
+    const counted = await request(server)
+      .get(`/api/v1/traffic-sites/${siteId}/report`)
+      .set(authorization)
+      .expect(200);
+    const { pageLoads } = counted.body as TrafficReport;
+    expect(pageLoads).toMatchObject({
+      totals: { visits: 1, pageviews: 2 },
+      previousTotals: { visits: 0, pageviews: 0 },
+      pages: [{ value: "/pricing", visits: 1, pageviews: 2 }],
+      entryPages: [{ value: "/pricing", visits: 1, pageviews: 2 }],
+      referrers: [{ value: "newsletter", visits: 1, pageviews: 1 }],
+      campaigns: [{ value: "newsletter / email", visits: 1, pageviews: 1 }],
+      countries: [{ value: "DE", visits: 1, pageviews: 2 }],
+      languages: [{ value: "de", visits: 1, pageviews: 2 }],
+    });
+    expect(pageLoads!.devices.map((row) => row.value)).toEqual(["desktop", "mobile"]);
+    expect(pageLoads!.series.reduce((sum, point) => sum + point.pageviews, 0)).toBe(2);
+
+    const visitorId = randomBytes(16).toString("hex");
+    const visit = (path: string) =>
+      collect(firefox, {
+        v: visitorId,
+        u: `https://www.example.com${path}`,
+        e: [{ t: "pageview" }],
+      });
+    await visit("/first");
+    await database.run(
+      "UPDATE traffic_events SET occurred_at = occurred_at - interval '2 days' WHERE site_id = ? AND path = '/first'",
+      siteId
+    );
+    await visit("/second");
+    const recognized = await request(server)
+      .get(`/api/v1/traffic-sites/${siteId}/report`)
+      .set(authorization)
+      .expect(200);
+    expect((recognized.body as TrafficReport).totals.returningVisitors).toBe(1);
+    await request(server)
+      .post("/api/traffic/forget")
+      .set("content-type", "text/plain")
+      .set("origin", "https://www.example.com")
+      .send(JSON.stringify({ k: siteKey, v: visitorId }))
+      .expect("access-control-allow-origin", "*")
+      .expect(204);
+    const forgotten = await request(server)
+      .get(`/api/v1/traffic-sites/${siteId}/report`)
+      .set(authorization)
+      .expect(200);
+    expect((forgotten.body as TrafficReport).totals).toMatchObject({
+      visitors: 2,
+      returningVisitors: null,
+    });
+
     await request(server)
       .patch(`/api/v1/traffic-sites/${siteId}`)
       .set(authorization)
@@ -363,7 +451,7 @@ describe.skipIf(!databaseConfigured)("Apps and website traffic", () => {
       .query({ teamId })
       .set(authorization)
       .expect(200);
-    expect(sites.body.items[0]).toMatchObject({ id: siteId, visitorsToday: 2, liveVisitors: 2 });
+    expect(sites.body.items[0]).toMatchObject({ id: siteId, visitorsToday: 2, visitsToday: 1 });
 
     const outsider = await registerAccount(app, {
       name: "Outsider",

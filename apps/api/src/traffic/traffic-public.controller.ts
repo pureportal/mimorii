@@ -3,6 +3,7 @@ import {
   Get,
   Header,
   HttpCode,
+  Param,
   Post,
   Query,
   Req,
@@ -10,20 +11,28 @@ import {
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Request } from "express";
-import { trackerScript } from "./tracker-script.js";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { TrafficCollectorService } from "./traffic-collector.service.js";
+import { TrafficCountsService } from "./traffic-counts.service.js";
 import { verifiedHeatmapSite } from "./traffic-heatmap-token.js";
 import { TrafficReportsService } from "./traffic-reports.service.js";
 
+const trackerScript = readFileSync(
+  fileURLToPath(import.meta.resolve("@mimorii/tracker/script.js")),
+  "utf8"
+);
 const collectRateLimit = Math.min(
   Math.max(Number(process.env.MIMORII_TRAFFIC_RATE_LIMIT) || 600, 10),
   100_000
 );
+const countRateLimit = collectRateLimit * 20;
 
 @Controller("traffic")
 export class TrafficPublicController {
   constructor(
     private readonly collector: TrafficCollectorService,
+    private readonly counts: TrafficCountsService,
     private readonly reports: TrafficReportsService
   ) {}
 
@@ -43,6 +52,20 @@ export class TrafficPublicController {
       userAgent: request.get("user-agent") ?? "",
     });
     return { heatmaps: result.accepted && result.heatmaps };
+  }
+
+  @Post("forget")
+  @HttpCode(204)
+  @Throttle({ default: { limit: collectRateLimit, ttl: 60_000 } })
+  forget(@Req() request: Request): Promise<void> {
+    return this.collector.forget(request.body);
+  }
+
+  @Post("count/:siteKey")
+  @HttpCode(204)
+  @Throttle({ default: { limit: countRateLimit, ttl: 60_000 } })
+  count(@Req() request: Request, @Param("siteKey") siteKey: string): Promise<void> {
+    return this.counts.count(siteKey, request.headers);
   }
 
   @Get("heatmap")

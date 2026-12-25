@@ -75,6 +75,7 @@ jobs:
       delivery_gate: true
     secrets:
       PUREPORTAL_KIT_DEPLOY_KEY: ${{ secrets.PUREPORTAL_KIT_DEPLOY_KEY }}
+      PUREPORTAL_KIT_TOKEN: ${{ secrets.PUREPORTAL_KIT_TOKEN }}
 
   notices:
     name: Third-party notices
@@ -118,7 +119,7 @@ jobs:
       - name: Install dependencies
         working-directory: app
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.PUREPORTAL_KIT_TOKEN }}
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Grant PurePortal kit access
@@ -288,7 +289,7 @@ jobs:
 
       - name: Install dependencies
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.PUREPORTAL_KIT_TOKEN }}
         run: pnpm install --frozen-lockfile
 
       - name: Confirm clean Android initialization
@@ -737,7 +738,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=mimorii-${{ matrix.package }}
           provenance: mode=max
           sbom: true
-          secrets: NODE_AUTH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+          secrets: NODE_AUTH_TOKEN=${{ secrets.PUREPORTAL_KIT_TOKEN }}
 
   publish:
     name: Publish GitHub release

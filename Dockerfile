@@ -5,8 +5,6 @@ FROM node:24-bookworm-slim AS build
 ARG PNPM_VERSION
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
-ARG VITE_MIMORII_TRAFFIC_SITE=
-ENV VITE_MIMORII_TRAFFIC_SITE=$VITE_MIMORII_TRAFFIC_SITE
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 WORKDIR /app
@@ -15,6 +13,7 @@ COPY apps/api/package.json apps/api/package.json
 COPY apps/client/package.json apps/client/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/mcp-views/package.json packages/mcp-views/package.json
+COPY packages/tracker/package.json packages/tracker/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
     pnpm install --frozen-lockfile
@@ -23,9 +22,11 @@ COPY apps/api apps/api
 COPY apps/client apps/client
 COPY packages/contracts packages/contracts
 COPY packages/mcp-views packages/mcp-views
+COPY packages/tracker packages/tracker
 RUN --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
     pnpm --filter @mimorii/contracts build \
     && pnpm --filter @mimorii/mcp-views build \
+    && pnpm --filter @mimorii/tracker build \
     && pnpm --filter @mimorii/api build \
     && pnpm --filter @mimorii/client build \
     && pnpm --filter @mimorii/api --prod deploy /prod/mimorii

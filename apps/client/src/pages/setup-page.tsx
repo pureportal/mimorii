@@ -2,6 +2,7 @@ import { SetupScreen } from "@pureportal/auth-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { KitAuthPage } from "../components/kit-auth";
+import { analyticsConfig } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
 import { privacyDetails } from "../lib/privacy-details";
 import type { PublicOutletContext } from "../lib/public-theme";
@@ -21,7 +22,11 @@ export function SetupPage() {
 
   return (
     <KitAuthPage mode={theme}>
-      <SetupScreen privacyDetails={privacyDetails} onSignedIn={() => void finish()} />
+      <SetupScreen
+        privacyDetails={privacyDetails}
+        analytics={analyticsConfig}
+        onSignedIn={() => void finish()}
+      />
     </KitAuthPage>
   );
 }

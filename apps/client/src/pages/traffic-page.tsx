@@ -69,9 +69,11 @@ export function TrafficPage() {
                   <div className="mt-5 flex items-end justify-between">
                     <div>
                       <p className="font-display text-3xl font-black">
-                        {site.visitorsToday.toLocaleString()}
+                        {(site.visitsToday ?? site.visitorsToday).toLocaleString()}
                       </p>
-                      <p className="text-xs text-muted">Visitors today</p>
+                      <p className="text-xs text-muted">
+                        {site.visitsToday === null ? "Visitors today" : "Visits today"}
+                      </p>
                     </div>
                     <p className="text-xs text-muted">
                       {site.lastEventAt ? formatRelative(site.lastEventAt) : "Waiting for data"}

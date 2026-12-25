@@ -30,6 +30,12 @@
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
+  --analytics-background: var(--color-surface);
+  --analytics-text: var(--color-ink);
+  --analytics-border: var(--color-line);
+  --analytics-accent: var(--color-violet-strong);
+  --analytics-radius: 1.25rem;
+  --analytics-layer: 45;
 }
 
 .public-shell {
@@ -165,6 +171,12 @@ a {
   padding-right: max(0.25rem, var(--safe-area-right));
   padding-bottom: max(1rem, var(--safe-area-bottom));
   padding-left: max(0.25rem, var(--safe-area-left));
+}
+
+@media (width < 64rem) {
+  html:has(.safe-mobile-nav) {
+    --analytics-bottom: 5rem;
+  }
 }
 
 .safe-dialog {

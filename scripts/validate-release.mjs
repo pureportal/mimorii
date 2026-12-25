@@ -43,6 +43,8 @@ const versions = new Map([
   ["apps/api/package.json", readJson("apps/api/package.json").version],
   ["apps/client/package.json", clientPackage.version],
   ["packages/contracts/package.json", readJson("packages/contracts/package.json").version],
+  ["packages/mcp-views/package.json", readJson("packages/mcp-views/package.json").version],
+  ["packages/tracker/package.json", readJson("packages/tracker/package.json").version],
   ["apps/agent-desktop/Cargo.toml", cargoPackageValue(agentCargo, "version")],
   [
     "apps/agent-desktop/Cargo.lock#mimorii-agent-desktop",

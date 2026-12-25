@@ -637,8 +637,7 @@ export const guideTopics: readonly GuideTopic[] = [
     id: "traffic",
     title: "Traffic",
     group: "insights",
-    summary:
-      "Cookieless website analytics with visitors, sources, Core Web Vitals, errors, and click heatmaps.",
+    summary: "Website analytics with visits, sources, Core Web Vitals, errors, and click heatmaps.",
     to: appRoutes.traffic,
     exactPaths: [appRoutes.traffic],
     pathPrefix: `${appRoutes.traffic}/`,
@@ -649,13 +648,14 @@ export const guideTopics: readonly GuideTopic[] = [
         title: "Start tracking",
         items: [
           "Choose Track website, pick the website resource, and paste the snippet from Setup into every page.",
-          "Events are accepted only from the domains listed in Setup.",
+          "Let your web server report page loads as shown in Setup to count visitors who decline as well.",
+          "Data is accepted only from the domains listed in Setup.",
         ],
       },
       {
         title: "Views",
         items: [
-          "Overview compares visitors, visits, pageviews, bounce rate, and time on page with the previous period.",
+          "Overview compares visits and pageviews with the previous period: Everyone from your web server, With consent from the script.",
           "Heatmaps show clicks, rage clicks, and scroll depth per page and device; Open heatmap shows them on the live page.",
           "Performance lists Core Web Vitals at the 75th percentile and JavaScript errors.",
         ],
@@ -663,8 +663,8 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         title: "Privacy",
         items: [
-          "The script sets no cookies, stores nothing in the browser, and never stores IP addresses.",
-          "Visitors who send Do Not Track or Global Privacy Control are not measured.",
+          "Page loads from your web server contain no visitor, and IP addresses are never stored.",
+          "The script asks for consent first. Withdrawing deletes the visitor's recorded visits.",
         ],
       },
     ],

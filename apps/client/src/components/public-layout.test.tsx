@@ -5,9 +5,6 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { LocaleProvider } from "../lib/locale";
 import { PublicLayout } from "./public-layout";
 
-const privacyMock = vi.hoisted(() => ({
-  setSettingsOpen: vi.fn(),
-}));
 const operatorMock = vi.hoisted(() => ({
   legal: null as Record<"operator" | "terms" | "privacy" | "imprint", string> | null,
 }));
@@ -18,11 +15,8 @@ const operatorLegal = {
   imprint: "https://example.com/imprint",
 };
 
-vi.mock("../lib/privacy", () => ({
-  usePrivacy: () => ({
-    analyticsConfigured: true,
-    setSettingsOpen: privacyMock.setSettingsOpen,
-  }),
+vi.mock("../lib/analytics", () => ({
+  analyticsConfig: { provider: "mimorii", url: "/api/traffic", site: "mim_site_key" },
 }));
 
 vi.mock("../lib/operator-legal", () => ({ useOperatorLegal: () => operatorMock.legal }));
@@ -32,7 +26,6 @@ describe("PublicLayout", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
-    privacyMock.setSettingsOpen.mockClear();
     operatorMock.legal = operatorLegal;
   });
 

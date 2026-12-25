@@ -9,8 +9,8 @@ import { useOperatorLegal } from "../lib/operator-legal";
 import { usePublicTheme, type PublicOutletContext, type PublicTheme } from "../lib/public-theme";
 import { Brand } from "./brand";
 import { LoadingState } from "./page-state";
-import { PrivacySettingsButton } from "./privacy-controls";
 import { Button } from "./ui/button";
+import { PrivacySettingsButton } from "./usage-analytics";
 
 const layoutCopy = {
   en: {

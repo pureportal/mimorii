@@ -36,23 +36,52 @@ export const trafficSite = entity({
   heatmapsEnabled: z.boolean(),
   lastEventAt: timestamp.nullable(),
   visitorsToday: count,
+  visitsToday: count
+    .nullable()
+    .describe("Visits the web server counted today, including visitors who are not measured."),
   liveVisitors: count.describe("Visitors in the last 5 minutes."),
 });
 
 const totals = z.object({
   visitors: count,
+  returningVisitors: count
+    .nullable()
+    .describe("Visitors who came back. Null unless visitors agreed to be recognized."),
   pageviews: count,
   sessions: count,
-  bounceRate: z.number().nullable().describe("Share of single-page sessions, 0 to 1."),
+  bounceRate: z.number().nullable().describe("Percent of single-page sessions."),
   averageEngagementMs: z.number().int().nullable(),
 });
 
 const breakdownRow = z.object({ value: visitorText, visitors: count, pageviews: count });
 
+const pageLoadCounts = z.object({ visits: count, pageviews: count });
+const pageLoadRows = z.array(pageLoadCounts.extend({ value: visitorText }));
+
+const pageLoads = z.object({
+  totals: pageLoadCounts,
+  previousTotals: pageLoadCounts.describe("Totals of the preceding window of the same length."),
+  series: z.array(pageLoadCounts.extend({ bucket: timestamp })),
+  pages: pageLoadRows,
+  entryPages: pageLoadRows,
+  referrers: pageLoadRows,
+  campaigns: pageLoadRows,
+  countries: pageLoadRows,
+  devices: pageLoadRows,
+  browsers: pageLoadRows,
+  operatingSystems: pageLoadRows,
+  languages: pageLoadRows,
+});
+
 export const trafficReport = z.object({
   from: timestamp,
   to: timestamp,
   granularity: z.enum(["hour", "day"]),
+  pageLoads: pageLoads
+    .nullable()
+    .describe(
+      "All page loads the web server reported, including visitors who did not agree to be measured. The other figures cover measured visitors only. Null when the server reports none."
+    ),
   totals,
   previousTotals: totals.describe("Totals of the preceding window of the same length."),
   series: z.array(z.object({ bucket: timestamp, visitors: count, pageviews: count })),
@@ -73,7 +102,16 @@ export const trafficReport = z.object({
   browsers: z.array(breakdownRow),
   operatingSystems: z.array(breakdownRow),
   languages: z.array(breakdownRow),
-  events: z.array(z.object({ name: visitorText, count, visitors: count })),
+  events: z.array(
+    z.object({
+      name: visitorText,
+      count,
+      visitors: count,
+      properties: z
+        .array(z.object({ name: visitorText, value: visitorText, count }))
+        .describe("The five most frequent values of each property."),
+    })
+  ),
   vitals: z.array(
     z.object({
       name: z.enum(["lcp", "inp", "cls", "fcp", "ttfb"]),
@@ -206,7 +244,7 @@ export const trafficContract = {
     operationId: "get_traffic_report",
     summary: "Get a traffic report",
     description:
-      "Summarizes visitors, pages, referrers, campaigns, countries, devices, events, web vitals and JavaScript errors in a time window, with totals of the preceding window.",
+      "Summarizes all page loads, visitors, pages, referrers, campaigns, countries, devices, events, web vitals and JavaScript errors in a time window, with totals of the preceding window.",
     tag: TAG,
     area: AREA,
   })

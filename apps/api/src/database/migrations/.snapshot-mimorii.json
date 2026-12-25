@@ -3059,22 +3059,6 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
-        "operator": {
-          "name": "operator",
-          "type": "jsonb",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "json"
-        },
         "smtp_url_encrypted": {
           "name": "smtp_url_encrypted",
           "type": "text",
@@ -3186,6 +3170,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "datetime"
+        },
+        "operator": {
+          "name": "operator",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
         }
       },
       "name": "auth_settings",
@@ -13269,6 +13269,140 @@
     },
     {
       "columns": {
+        "site_id": {
+          "name": "site_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "bucket": {
+          "name": "bucket",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "dimension": {
+          "name": "dimension",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "pageviews": {
+          "name": "pageviews",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "visits": {
+          "name": "visits",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        }
+      },
+      "name": "traffic_counts",
+      "schema": "public",
+      "indexes": [
+        {
+          "columnNames": ["bucket"],
+          "composite": false,
+          "constraint": false,
+          "keyName": "idx_traffic_counts_bucket",
+          "unique": false,
+          "primary": false
+        },
+        {
+          "columnNames": ["site_id", "dimension", "bucket", "value"],
+          "composite": true,
+          "constraint": false,
+          "keyName": "traffic_counts_pkey",
+          "unique": true,
+          "primary": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "traffic_counts_site_id_fkey": {
+          "columnNames": ["site_id"],
+          "constraintName": "traffic_counts_site_id_fkey",
+          "localTableName": "public.traffic_counts",
+          "referencedTableName": "public.traffic_sites",
+          "referencedColumnNames": ["id"],
+          "updateRule": "no action",
+          "deleteRule": "cascade"
+        }
+      },
+      "nativeEnums": {},
+      "comment": null
+    },
+    {
+      "columns": {
         "id": {
           "name": "id",
           "type": "int8",
@@ -13556,6 +13690,54 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "consented": {
+          "name": "consented",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "utm_medium": {
+          "name": "utm_medium",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "properties": {
+          "name": "properties",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
         }
       },
       "name": "traffic_events",
@@ -13574,6 +13756,14 @@
           "composite": true,
           "constraint": false,
           "keyName": "idx_traffic_events_site_time",
+          "unique": false,
+          "primary": false
+        },
+        {
+          "columnNames": ["site_id", "visitor_hash", "occurred_at"],
+          "composite": true,
+          "constraint": false,
+          "keyName": "idx_traffic_events_visitor",
           "unique": false,
           "primary": false
         },
@@ -14022,6 +14212,22 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -14091,6 +14297,14 @@
           "keyName": "users_pkey",
           "unique": true,
           "primary": true
+        },
+        {
+          "columnNames": ["username"],
+          "composite": false,
+          "constraint": true,
+          "keyName": "users_username_key",
+          "unique": true,
+          "primary": false
         }
       ],
       "checks": [
@@ -14099,6 +14313,12 @@
           "columnName": "acknowledged_tour_ids",
           "definition": "CHECK ((jsonb_typeof(acknowledged_tour_ids) = 'array'::text))",
           "expression": "jsonb_typeof(acknowledged_tour_ids) = 'array'::text"
+        },
+        {
+          "name": "users_username_check",
+          "columnName": "username",
+          "definition": "CHECK ((username ~ '^[a-z0-9][a-z0-9._-]{0,63}$'::text))",
+          "expression": "username ~ '^[a-z0-9][a-z0-9._-]{0,63}$'::text"
         }
       ],
       "foreignKeys": {},

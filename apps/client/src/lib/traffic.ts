@@ -1,5 +1,3 @@
-import { getServerUrl } from "./api";
-
 export const trafficRanges = [
   { id: "24h", label: "24 hours", hours: 24 },
   { id: "7d", label: "7 days", hours: 7 * 24 },
@@ -17,11 +15,6 @@ export function trafficRangeParameters(id: TrafficRangeId, now = Date.now()): UR
     from: new Date(to - range.hours * hour).toISOString(),
     to: new Date(to).toISOString(),
   });
-}
-
-export function trackingSnippet(publicKey: string, waitForConsent: boolean): string {
-  const consent = waitForConsent ? " data-consent" : "";
-  return `<script defer src="${getServerUrl()}/traffic/script.js" data-site="${publicKey}"${consent}></script>`;
 }
 
 export function percentChange(current: number | null, previous: number | null): number | null {

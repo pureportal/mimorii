@@ -357,7 +357,7 @@ export function OverviewPage() {
                       </p>
                     </div>
                     <span className="shrink-0 text-sm font-semibold">
-                      {site.visitorsToday.toLocaleString()}
+                      {(site.visitsToday ?? site.visitorsToday).toLocaleString()}
                     </span>
                   </Link>
                 ))}

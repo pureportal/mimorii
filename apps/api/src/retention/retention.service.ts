@@ -87,6 +87,7 @@ export class RetentionService implements OnModuleInit {
         "DELETE FROM traffic_events WHERE occurred_at < ?",
         cutoffs.trafficEvents
       );
+      await this.database.run("DELETE FROM traffic_counts WHERE bucket < ?", cutoffs.trafficEvents);
       await this.database.run(
         "DELETE FROM traffic_clicks WHERE occurred_at < ?",
         cutoffs.trafficClicks

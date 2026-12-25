@@ -5,11 +5,10 @@ import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
 import { App } from "./app";
 import { AndroidRouteBackHandler } from "./components/android-route-back-handler";
-import { PrivacyControls } from "./components/privacy-controls";
 import { PushEndpointSync } from "./components/push-endpoint-sync";
+import { UsageAnalytics } from "./components/usage-analytics";
 import { AuthProvider } from "./lib/auth";
 import { LocaleProvider } from "./lib/locale";
-import { PrivacyProvider } from "./lib/privacy";
 import { applicationRuntime } from "./lib/runtime";
 import "sonner/dist/styles.css";
 import "./styles.css";
@@ -28,30 +27,28 @@ root.render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AndroidRouteBackHandler enabled={applicationRuntime === "android-client"} />
-        <PrivacyProvider>
-          <LocaleProvider>
-            <AuthProvider>
-              <App />
-              <PushEndpointSync />
-              <Toaster
-                position="top-right"
-                theme="dark"
-                richColors
-                closeButton
-                offset={{
-                  top: "calc(1rem + var(--safe-area-top))",
-                  right: "calc(1rem + var(--safe-area-right))",
-                }}
-                mobileOffset={{
-                  top: "calc(0.75rem + var(--safe-area-top))",
-                  right: "calc(0.75rem + var(--safe-area-right))",
-                  left: "calc(0.75rem + var(--safe-area-left))",
-                }}
-              />
-              <PrivacyControls />
-            </AuthProvider>
-          </LocaleProvider>
-        </PrivacyProvider>
+        <LocaleProvider>
+          <AuthProvider>
+            <App />
+            <PushEndpointSync />
+            <Toaster
+              position="top-right"
+              theme="dark"
+              richColors
+              closeButton
+              offset={{
+                top: "calc(1rem + var(--safe-area-top))",
+                right: "calc(1rem + var(--safe-area-right))",
+              }}
+              mobileOffset={{
+                top: "calc(0.75rem + var(--safe-area-top))",
+                right: "calc(0.75rem + var(--safe-area-right))",
+                left: "calc(0.75rem + var(--safe-area-left))",
+              }}
+            />
+            <UsageAnalytics />
+          </AuthProvider>
+        </LocaleProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>

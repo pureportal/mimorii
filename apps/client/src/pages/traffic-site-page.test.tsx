@@ -29,6 +29,7 @@ const site: TrafficSite = {
   heatmapsEnabled: true,
   lastEventAt: "2026-11-27T09:59:00.000Z",
   visitorsToday: 12,
+  visitsToday: null,
   liveVisitors: 2,
   createdAt: "2026-11-01T00:00:00.000Z",
   updatedAt: "2026-11-01T00:00:00.000Z",
@@ -36,6 +37,7 @@ const site: TrafficSite = {
 
 const totals: TrafficTotals = {
   visitors: 1284,
+  returningVisitors: 310,
   pageviews: 3021,
   sessions: 1500,
   bounceRate: 41,
@@ -46,6 +48,7 @@ const report: TrafficReport = {
   from: "2026-11-20T00:00:00.000Z",
   to: "2026-11-27T10:00:00.000Z",
   granularity: "day",
+  pageLoads: null,
   totals,
   previousTotals: { ...totals, visitors: 1000 },
   series: [{ bucket: "2026-11-26T00:00:00.000Z", visitors: 200, pageviews: 450 }],
@@ -71,14 +74,17 @@ const report: TrafficReport = {
   errors: [],
 };
 
+let currentReport = report;
+
 describe("TrafficSitePage", () => {
   beforeEach(() => {
+    currentReport = report;
     apiMock.mockReset();
     useAuthMock.mockReturnValue({ activeTeam: { id: "team-1", role: "owner" } });
     apiMock.mockImplementation((path: string) => {
       if (path === "/v1/traffic-sites/site-1") return Promise.resolve(site);
       if (path.startsWith("/v1/traffic-sites/site-1/report?")) {
-        return Promise.resolve(report);
+        return Promise.resolve(currentReport);
       }
       if (path === "/v1/traffic-sites/site-1/live") {
         return Promise.resolve({ visitors: 2, pages: [] });
@@ -103,14 +109,52 @@ describe("TrafficSitePage", () => {
 
     const snippet = await screen.findByText(/data-site="mim_site_key"/);
     expect(snippet.textContent).toContain("https://monitor.example.com/api/traffic/script.js");
-    expect(snippet.textContent).not.toContain("data-consent");
+    expect(snippet.textContent).toContain('data-consent="ask" data-name="Marketing site"');
+    expect(
+      screen.getByText(
+        /proxy_pass https:\/\/monitor\.example\.com\/api\/traffic\/count\/mim_site_key;/
+      )
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("switch", { name: "Wait for consent" }));
+    fireEvent.change(screen.getByLabelText("Consent"), { target: { value: "banner" } });
 
     expect(screen.getByText(/data-site="mim_site_key"/).textContent).toContain(
       'data-site="mim_site_key" data-consent>'
     );
     expect(screen.getByText(/mimorii\.consent\(true\)/)).toBeInTheDocument();
+  });
+
+  it("shows every page load first and the measured visitors on request", async () => {
+    const counts = { visits: 4000, pageviews: 9000 };
+    currentReport = {
+      ...report,
+      pageLoads: {
+        totals: counts,
+        previousTotals: { visits: 2000, pageviews: 9000 },
+        series: [{ bucket: "2026-11-26T00:00:00.000Z", visits: 600, pageviews: 1300 }],
+        pages: [{ value: "/docs", visits: 100, pageviews: 2500 }],
+        entryPages: [],
+        referrers: [{ value: "Direct", visits: 3000, pageviews: 3000 }],
+        campaigns: [],
+        countries: [],
+        devices: [],
+        browsers: [],
+        operatingSystems: [],
+        languages: [],
+      },
+    };
+    renderPage();
+
+    expect(await screen.findByText("4,000")).toBeInTheDocument();
+    expect(screen.getByText("37.5%")).toBeInTheDocument();
+    expect(screen.getByText("/docs")).toBeInTheDocument();
+    expect(screen.queryByText("1,284")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "With consent" }));
+
+    expect(screen.getByText("1,284")).toBeInTheDocument();
+    expect(screen.getByText("Returning visitors")).toBeInTheDocument();
+    expect(screen.queryByText("/docs")).not.toBeInTheDocument();
   });
 });
 

@@ -2,6 +2,7 @@ import { serveOpenEntityLinks } from "./pureportal/open-entity.js";
 import "./env.js";
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { readAnalyticsConfig } from "@pureportal/analytics/config";
 import { authPageHeaders } from "@pureportal/auth";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -78,7 +79,10 @@ export async function createApplication(): Promise<INestApplication> {
   app.use("/api/teams/:teamId/logs", compression({ threshold: 2_048 }));
   app.use("/api/agent/heartbeat", json({ limit: "32mb" }));
   configureLogIngestionParsers(app);
-  app.use("/api/traffic/collect", text({ type: () => true, limit: "64kb" }));
+  app.use(
+    ["/api/traffic/collect", "/api/traffic/forget"],
+    text({ type: () => true, limit: "64kb" })
+  );
   app.use(json({ limit: "256kb" }));
   app.use(urlencoded({ extended: false, limit: "32kb" }));
   serveOpenEntityLinks(app.getHttpAdapter().getInstance());
@@ -113,7 +117,7 @@ function configureLogIngestionParsers(app: INestApplication): void {
 
 function configureTrafficCors(app: INestApplication): void {
   app.use("/api/traffic", (request: Request, response: Response, next: NextFunction) => {
-    if (!["/script.js", "/collect", "/heatmap"].includes(request.path)) {
+    if (!["/script.js", "/collect", "/forget", "/heatmap"].includes(request.path)) {
       next();
       return;
     }
@@ -139,7 +143,7 @@ function configureClientApplication(app: INestApplication): void {
   const clientRoot = resolve(configuredPath);
   const indexPath = join(clientRoot, "index.html");
   if (!existsSync(indexPath)) throw new Error(`Client application not found at ${clientRoot}`);
-  const indexHtml = readFileSync(indexPath, "utf8");
+  const indexHtml = withAnalytics(readFileSync(indexPath, "utf8"));
 
   app.use(
     "/.well-known",
@@ -180,4 +184,14 @@ function configureClientApplication(app: INestApplication): void {
     );
     response.type("html").send(indexHtml.replaceAll(NONCE_PLACEHOLDER, nonce));
   });
+}
+
+function withAnalytics(html: string): string {
+  const config = readAnalyticsConfig(process.env);
+  if (!config) return html;
+  const content = JSON.stringify(config)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;");
+  return html.replace("</head>", () => `<meta name="analytics" content="${content}" /></head>`);
 }

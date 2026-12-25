@@ -23,6 +23,7 @@ export interface TrafficSiteRow {
   heatmaps_enabled: boolean;
   last_event_at: string | null;
   visitors_today: number;
+  visits_today: number | null;
   live_visitors: number;
   created_at: string;
   updated_at: string;
@@ -33,6 +34,8 @@ const siteSelect = `
     ts.heatmaps_enabled, ts.last_event_at, ts.created_at, ts.updated_at,
     (SELECT COUNT(DISTINCT e.visitor_hash)::int FROM traffic_events e
      WHERE e.site_id = ts.id AND e.kind = 'pageview' AND e.occurred_at >= date_trunc('day', now())) AS visitors_today,
+    (SELECT SUM(c.visits)::int FROM traffic_counts c
+     WHERE c.site_id = ts.id AND c.dimension = 'total' AND c.bucket >= date_trunc('day', now())) AS visits_today,
     (SELECT COUNT(DISTINCT e.visitor_hash)::int FROM traffic_events e
      WHERE e.site_id = ts.id AND e.occurred_at >= now() - interval '5 minutes') AS live_visitors
   FROM traffic_sites ts JOIN resources r ON r.id = ts.resource_id`;
@@ -182,6 +185,7 @@ function mapSite(row: TrafficSiteRow): TrafficSite {
     heatmapsEnabled: row.heatmaps_enabled,
     lastEventAt: isoTimestampOrNull(row.last_event_at),
     visitorsToday: row.visitors_today,
+    visitsToday: row.visits_today,
     liveVisitors: row.live_visitors,
     createdAt: isoTimestamp(row.created_at),
     updatedAt: isoTimestamp(row.updated_at),

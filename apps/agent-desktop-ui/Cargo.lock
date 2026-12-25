@@ -1463,7 +1463,7 @@ dependencies = [
 
 [[package]]
 name = "mimorii-agent-desktop-ui"
-version = "17.3.2"
+version = "17.4.0"
 dependencies = [
  "eframe",
  "serde",
