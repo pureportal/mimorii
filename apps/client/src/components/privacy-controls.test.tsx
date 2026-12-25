@@ -6,6 +6,14 @@ import { usePrivacy } from "../lib/privacy";
 import { PrivacyControls } from "./privacy-controls";
 
 vi.mock("../lib/privacy", () => ({ usePrivacy: vi.fn() }));
+vi.mock("../lib/operator-legal", () => ({
+  useOperatorLegal: () => ({
+    operator: "Example Ltd",
+    terms: "https://example.com/terms",
+    privacy: "https://example.com/privacy",
+    imprint: "https://example.com/imprint",
+  }),
+}));
 
 const usePrivacyMock = vi.mocked(usePrivacy);
 
@@ -92,7 +100,7 @@ describe("privacy controls", () => {
     expect(screen.getByRole("button", { name: "Ablehnen" })).toBeEnabled();
     expect(screen.getByRole("link", { name: "Datenschutzerklärung" })).toHaveAttribute(
       "href",
-      "/privacy"
+      "https://example.com/privacy"
     );
   });
 

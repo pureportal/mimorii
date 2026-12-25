@@ -1,4 +1,3 @@
-import { termsVersion } from "@mimorii/contracts";
 import {
   createAuth,
   pwnedPasswordsCheck,
@@ -46,7 +45,7 @@ export function createMimoriiAuth(options: {
       password: true,
     },
     breachCheck: process.env.MIMORII_PASSWORD_BREACH_CHECK === "off" ? null : pwnedPasswordsCheck(),
-    legalVersions: { terms: termsVersion, privacy: termsVersion },
+    legalVersions: "operator",
     theme: THEME,
     actionPagePath: ACTION_PAGE_PATH,
     ...(options.connectedApps ? { connectedApps: options.connectedApps } : {}),

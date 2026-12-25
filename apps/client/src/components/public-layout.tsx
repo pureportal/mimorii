@@ -5,6 +5,7 @@ import { Link, Outlet } from "react-router-dom";
 import { useAndroidBackHandler } from "../lib/android-back";
 import { cn } from "../lib/cn";
 import { locales, useLocale, useLocalizedDocument, type Locale } from "../lib/locale";
+import { useOperatorLegal } from "../lib/operator-legal";
 import { usePublicTheme, type PublicOutletContext, type PublicTheme } from "../lib/public-theme";
 import { Brand } from "./brand";
 import { LoadingState } from "./page-state";
@@ -202,6 +203,7 @@ function LanguageSwitch({ label, className }: { label: string; className?: strin
 }
 
 function PublicFooter({ copy }: { copy: LayoutCopy }) {
+  const legal = useOperatorLegal();
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-5 py-8 sm:flex-row lg:px-8">
@@ -210,9 +212,13 @@ function PublicFooter({ copy }: { copy: LayoutCopy }) {
           aria-label="Footer"
           className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
         >
-          <FooterLink to="/imprint">{copy.imprint}</FooterLink>
-          <FooterLink to="/privacy">{copy.privacy}</FooterLink>
-          <FooterLink to="/terms">{copy.terms}</FooterLink>
+          {legal ? (
+            <>
+              <FooterLink href={legal.imprint}>{copy.imprint}</FooterLink>
+              <FooterLink href={legal.privacy}>{copy.privacy}</FooterLink>
+              <FooterLink href={legal.terms}>{copy.terms}</FooterLink>
+            </>
+          ) : null}
           <PrivacySettingsButton variant="ghost" size="sm" className="h-auto p-0">
             {copy.privacySettings}
           </PrivacySettingsButton>
@@ -222,10 +228,10 @@ function PublicFooter({ copy }: { copy: LayoutCopy }) {
   );
 }
 
-function FooterLink({ to, children }: { to: string; children: string }) {
+function FooterLink({ href, children }: { href: string; children: string }) {
   return (
-    <Link to={to} className="text-sm font-semibold text-muted hover:text-ink">
+    <a href={href} className="text-sm font-semibold text-muted hover:text-ink">
       {children}
-    </Link>
+    </a>
   );
 }

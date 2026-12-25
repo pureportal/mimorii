@@ -11,8 +11,6 @@ export * from "./webhooks.js";
 export const teamRoles = ["owner", "admin", "member", "viewer"] as const;
 export type TeamRole = (typeof teamRoles)[number];
 
-export const termsVersion = "2026-08-13";
-
 export const androidClient = {
   clientId: "mimorii-android",
   name: "Mimorii for Android",

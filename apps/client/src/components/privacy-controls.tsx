@@ -1,8 +1,8 @@
 import { ChartNoAxesCombined, LockKeyhole, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { cn } from "../lib/cn";
 import { useLocale } from "../lib/locale";
+import { useOperatorLegal } from "../lib/operator-legal";
 import { usePrivacy } from "../lib/privacy";
 import { privacyControlsCopy } from "./privacy-controls-copy";
 import { Button, type ButtonProps } from "./ui/button";
@@ -12,6 +12,7 @@ export function PrivacyControls() {
   const { preferences, analyticsConfigured, settingsOpen, setSettingsOpen, savePreferences } =
     usePrivacy();
   const [analytics, setAnalytics] = useState(preferences?.analytics ?? false);
+  const legal = useOperatorLegal();
   const copy = privacyControlsCopy[useLocale().documentLocale];
 
   useEffect(() => {
@@ -97,12 +98,14 @@ export function PrivacyControls() {
                 >
                   {copy.chooseSettings}
                 </Button>
-                <Link
-                  className="inline-flex h-8 items-center px-2 text-xs font-semibold text-violet-strong underline decoration-violet-strong/35 underline-offset-4 hover:decoration-violet-strong"
-                  to="/privacy"
-                >
-                  {copy.privacyPolicy}
-                </Link>
+                {legal ? (
+                  <a
+                    className="inline-flex h-8 items-center px-2 text-xs font-semibold text-violet-strong underline decoration-violet-strong/35 underline-offset-4 hover:decoration-violet-strong"
+                    href={legal.privacy}
+                  >
+                    {copy.privacyPolicy}
+                  </a>
+                ) : null}
               </div>
             </div>
           </div>
@@ -158,13 +161,14 @@ export function PrivacyControls() {
               {copy.saveChoices}
             </Button>
           </div>
-          <Link
-            className="mt-4 inline-flex text-xs font-semibold text-violet-strong underline decoration-violet-strong/35 underline-offset-4 hover:decoration-violet-strong"
-            to="/privacy"
-            onClick={() => setSettingsOpen(false)}
-          >
-            {copy.privacyPolicy}
-          </Link>
+          {legal ? (
+            <a
+              className="mt-4 inline-flex text-xs font-semibold text-violet-strong underline decoration-violet-strong/35 underline-offset-4 hover:decoration-violet-strong"
+              href={legal.privacy}
+            >
+              {copy.privacyPolicy}
+            </a>
+          ) : null}
         </DialogContent>
       </Dialog>
     </>

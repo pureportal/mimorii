@@ -133,15 +133,6 @@ const TeamPage = lazy(() =>
 const GlobalAdminPage = lazy(() =>
   import("./pages/global-admin-page").then((module) => ({ default: module.GlobalAdminPage }))
 );
-const PrivacyPage = lazy(() =>
-  import("./pages/legal/privacy-page").then((module) => ({ default: module.PrivacyPage }))
-);
-const TermsPage = lazy(() =>
-  import("./pages/legal/terms-page").then((module) => ({ default: module.TermsPage }))
-);
-const ImprintPage = lazy(() =>
-  import("./pages/legal/imprint-page").then((module) => ({ default: module.ImprintPage }))
-);
 
 export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRuntime }) {
   const androidClient = runtime === "android-client";
@@ -159,9 +150,6 @@ export function App({ runtime = applicationRuntime }: { runtime?: ApplicationRun
           <Route path="/sign-in/action" element={<SignInActionPage />} />
           <Route path="/setup" element={<SetupPage />} />
           <Route path="/mcp-integration" element={<McpPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/imprint" element={<ImprintPage />} />
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/dashboard/:id/:slug" element={<DashboardViewPage />} />
         </Route>

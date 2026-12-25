@@ -8,6 +8,15 @@ import { PublicLayout } from "./public-layout";
 const privacyMock = vi.hoisted(() => ({
   setSettingsOpen: vi.fn(),
 }));
+const operatorMock = vi.hoisted(() => ({
+  legal: null as Record<"operator" | "terms" | "privacy" | "imprint", string> | null,
+}));
+const operatorLegal = {
+  operator: "Example Ltd",
+  terms: "https://example.com/terms",
+  privacy: "https://example.com/privacy",
+  imprint: "https://example.com/imprint",
+};
 
 vi.mock("../lib/privacy", () => ({
   usePrivacy: () => ({
@@ -16,12 +25,15 @@ vi.mock("../lib/privacy", () => ({
   }),
 }));
 
+vi.mock("../lib/operator-legal", () => ({ useOperatorLegal: () => operatorMock.legal }));
+
 describe("PublicLayout", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
     window.localStorage.clear();
     privacyMock.setSettingsOpen.mockClear();
+    operatorMock.legal = operatorLegal;
   });
 
   it("wraps public content in the canonical header and footer", () => {
@@ -59,25 +71,33 @@ describe("PublicLayout", () => {
     const footer = screen.getByRole("contentinfo");
     expect(within(footer).getByRole("link", { name: "Imprint" })).toHaveAttribute(
       "href",
-      "/imprint"
+      operatorLegal.imprint
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Deutsch" }));
 
     expect(within(footer).getByRole("link", { name: "Impressum" })).toHaveAttribute(
       "href",
-      "/imprint"
+      operatorLegal.imprint
     );
     expect(within(footer).getByRole("link", { name: "Datenschutz" })).toHaveAttribute(
       "href",
-      "/privacy"
+      operatorLegal.privacy
     );
     expect(within(footer).getByRole("link", { name: "Nutzungsbedingungen" })).toHaveAttribute(
       "href",
-      "/terms"
+      operatorLegal.terms
     );
     expect(document.documentElement).toHaveAttribute("lang", "de");
     expect(window.localStorage.getItem("mimorii.locale")).toBe("de");
+  });
+
+  it("links no legal documents while the operator has provided none", () => {
+    operatorMock.legal = null;
+    renderLayout();
+
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).queryByRole("link", { name: "Terms" })).not.toBeInTheDocument();
   });
 
   it("keeps the public chrome visible while route content loads", () => {
@@ -90,11 +110,11 @@ describe("PublicLayout", () => {
 
 function renderLayout(content: ReactNode = <h1>Public content</h1>) {
   return render(
-    <MemoryRouter initialEntries={["/terms"]}>
+    <MemoryRouter initialEntries={["/"]}>
       <LocaleProvider>
         <Routes>
           <Route element={<PublicLayout />}>
-            <Route path="/terms" element={content} />
+            <Route path="/" element={content} />
           </Route>
         </Routes>
       </LocaleProvider>

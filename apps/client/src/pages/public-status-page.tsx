@@ -19,6 +19,7 @@ import { Input } from "../components/ui/input";
 import type { PublicStatusPage } from "../api/client";
 import { ApiError, api, jsonBody } from "../lib/api";
 import { formatCount, formatDateTimeRange, formatPercent, formatRelative } from "../lib/format";
+import { useOperatorLegal } from "../lib/operator-legal";
 import { usePublicTheme } from "../lib/public-theme";
 import { statusPagePath } from "../lib/status-page-links";
 
@@ -59,6 +60,7 @@ export function PublicStatusPageView() {
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = usePublicTheme();
+  const legal = useOperatorLegal();
   const [subscribing, setSubscribing] = useState(false);
   const [visibleIncidentCount, setVisibleIncidentCount] = useState(10);
   const page = useQuery({
@@ -186,9 +188,16 @@ export function PublicStatusPageView() {
               Mimorii
             </Link>
           </span>
-          <Link to="/privacy" className="font-semibold hover:text-ink">
-            Privacy
-          </Link>
+          {legal ? (
+            <span className="flex gap-4">
+              <a href={legal.imprint} className="font-semibold hover:text-ink">
+                Imprint
+              </a>
+              <a href={legal.privacy} className="font-semibold hover:text-ink">
+                Privacy
+              </a>
+            </span>
+          ) : null}
         </footer>
       </div>
     </div>
@@ -208,6 +217,7 @@ function StatusPageContent({
   onShowMore: () => void;
   onSubscribe: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }) {
+  const legal = useOperatorLegal();
   const state = stateDetails[data.state];
   const StateIcon = state.icon;
   const componentNames = duplicateComponentNames(data.components);
@@ -321,14 +331,16 @@ function StatusPageContent({
                 <Bell /> Subscribe
               </Button>
             </div>
-            <Link
-              to="/privacy"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-block text-xs font-semibold text-violet-strong"
-            >
-              Privacy policy
-            </Link>
+            {legal ? (
+              <a
+                href={legal.privacy}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-block text-xs font-semibold text-violet-strong"
+              >
+                Privacy policy
+              </a>
+            ) : null}
           </form>
         </Card>
       ) : null}
