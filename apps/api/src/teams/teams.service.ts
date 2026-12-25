@@ -71,10 +71,11 @@ export class TeamsService {
   }
 
   async create(userId: string, input: { title: string }): Promise<Team> {
-    const teams = (await this.database.get<{ count: number }>(
-      "SELECT COUNT(*) AS count FROM teams"
+    const ownedTeams = (await this.database.get<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM team_members WHERE user_id = ? AND role = 'owner'",
+      userId
     ))!.count;
-    await this.billing.requireCapacity("teams.count", "teams.multiple", teams);
+    await this.billing.requireCapacity("teams.count", "teams.multiple", ownedTeams);
     const id = randomUUID();
     const now = new Date().toISOString();
     await this.database.transaction(async () => {

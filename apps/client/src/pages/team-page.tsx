@@ -39,7 +39,7 @@ export function TeamPage() {
   const [teamOpen, setTeamOpen] = useState(false);
   if (activeTeam) return <TeamDetailsPage />;
   return (
-    <Card data-guide-page="team-summary">
+    <Card>
       <CardContent className="grid justify-items-center gap-5 py-14 text-center">
         <div>
           <h2 className="font-display text-2xl font-black tracking-tight">Create a team</h2>
@@ -56,6 +56,7 @@ export function TeamPage() {
 function TeamDetailsPage() {
   const { session, activeTeam, refreshIdentity } = useAuth();
   const multipleTeams = useEntitlement("teams.multiple");
+  const ownsTeam = session!.teams.some((team) => team.role === "owner");
   const teamId = activeTeam!.id;
   const queryClient = useQueryClient();
   const canManage = activeTeam!.role === "owner" || activeTeam!.role === "admin";
@@ -149,7 +150,7 @@ function TeamDetailsPage() {
               <Pencil /> Edit team
             </Button>
           ) : null}
-          {multipleTeams === false ? (
+          {multipleTeams === false && ownsTeam ? (
             <UpgradeButton />
           ) : (
             <Button variant="outline" onClick={() => setTeamOpen(true)}>

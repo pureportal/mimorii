@@ -2,7 +2,6 @@ import { Injectable, Logger, type OnApplicationBootstrap } from "@nestjs/common"
 import type { Auth, AuthUser } from "@pureportal/auth";
 import { createConnectedAppsSource } from "@pureportal/server";
 import { randomUUID } from "node:crypto";
-import { BillingService } from "../billing/billing.service.js";
 import { AuditService } from "../common/audit.service.js";
 import { publicBaseUrl } from "../common/public-url.js";
 import { DatabaseInitService } from "../database/database-init.service.js";
@@ -34,8 +33,7 @@ export class IdentityService implements OnApplicationBootstrap {
     private readonly kit: KitService,
     private readonly database: DatabaseService,
     private readonly databaseInit: DatabaseInitService,
-    private readonly audit: AuditService,
-    private readonly billing: BillingService
+    private readonly audit: AuditService
   ) {
     this.auth = createMimoriiAuth({
       pool: kit.pool,
@@ -88,10 +86,12 @@ export class IdentityService implements OnApplicationBootstrap {
     const teamId = randomUUID();
     const name = user.displayName ?? user.email?.split("@")[0] ?? "My";
     const teamCreated = await this.database.transaction(async () => {
-      const teams = (await this.database.get<{ count: number }>(
-        "SELECT COUNT(*)::int AS count FROM teams"
-      ))!.count;
-      if (!(await this.billing.withinLimit("teams.count", teams))) return false;
+      const invite = await this.database.get<{ id: string }>(
+        "SELECT id FROM team_invites WHERE LOWER(email) = LOWER(?) AND expires_at > ? LIMIT 1",
+        user.email,
+        now
+      );
+      if (invite) return false;
       await this.database.run(
         `INSERT INTO teams (id, name, created_by, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?)`,
