@@ -66,7 +66,8 @@ export class StatusPagesService {
   async create(userId: string, teamId: string, input: StatusPageInput): Promise<StatusPage> {
     await this.access.require(userId, teamId, "admin");
     const existing = (await this.database.get<{ count: number }>(
-      "SELECT COUNT(*) AS count FROM status_pages"
+      "SELECT COUNT(*) AS count FROM status_pages WHERE team_id = ?",
+      teamId
     ))!.count;
     await this.billing.requireCapacity("statuspages.count", "statuspages.unlimited", existing);
     await this.requireBranding(input, null);
