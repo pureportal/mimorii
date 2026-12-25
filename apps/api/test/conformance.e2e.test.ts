@@ -66,6 +66,15 @@ async function startTarget() {
   const { app, origin } = server;
   await app.get(IdentityService).auth.updateSettings({
     registration: "open",
+    operator: {
+      name: "Example Operator",
+      address: "Example Street 1, 12345 Example",
+      email: "operator@example.com",
+      phone: null,
+      details: null,
+      terms: { url: "https://example.com/terms" },
+      privacy: { url: "https://example.com/privacy" },
+    },
     smtp: { url: "smtp://127.0.0.1:9", from: "conformance@example.com" },
   });
   const register = (name: string) =>

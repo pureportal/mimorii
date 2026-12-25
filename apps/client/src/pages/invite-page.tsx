@@ -4,10 +4,12 @@ import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { mimoriiApi } from "../api/client";
 import { useAuth } from "../lib/auth";
+import { useOperatorLegal } from "../lib/operator-legal";
 
 export function InvitePage() {
   const { token = "" } = useParams();
   const { session, refreshIdentity } = useAuth();
+  const legal = useOperatorLegal();
   const navigate = useNavigate();
   const [state, setState] = useState<"ready" | "accepting" | "error">("ready");
   const [message, setMessage] = useState("");
@@ -50,9 +52,16 @@ export function InvitePage() {
         ) : (
           <p className="mt-4 text-sm text-muted">Joining team…</p>
         )}
-        <Link to="/privacy" className="mt-6 inline-block text-xs font-semibold text-violet-strong">
-          Privacy policy
-        </Link>
+        {legal ? (
+          <a
+            href={legal.privacy}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-6 inline-block text-xs font-semibold text-violet-strong"
+          >
+            Privacy policy
+          </a>
+        ) : null}
       </Card>
     </main>
   );

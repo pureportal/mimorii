@@ -1,6 +1,6 @@
 import { SignInScreen } from "@pureportal/auth-react";
 import { Navigate, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { KitAuthPage, legalLinks } from "../components/kit-auth";
+import { KitAuthPage } from "../components/kit-auth";
 import { LoadingState } from "../components/page-state";
 import { useAuth } from "../lib/auth";
 import type { PublicOutletContext } from "../lib/public-theme";
@@ -31,11 +31,7 @@ export function SignInPage() {
 
   return (
     <KitAuthPage mode={theme}>
-      <SignInScreen
-        legal={legalLinks}
-        onSignedIn={() => void finish()}
-        returnTo={returnTo ?? "/app"}
-      />
+      <SignInScreen onSignedIn={() => void finish()} returnTo={returnTo ?? "/app"} />
     </KitAuthPage>
   );
 }

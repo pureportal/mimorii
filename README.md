@@ -232,7 +232,8 @@ Mimorii also provides start and failure URLs for long-running jobs. A missed sch
 ## Run Mimorii safely
 
 - Put Mimorii behind HTTPS before exposing it to the internet or enrolling remote agents. Passkeys and PurePortal sign-in need HTTPS (passkeys also work on `localhost`). Email sign-in, account recovery by email and email alerts need an SMTP server, set under Platform → Settings.
-- Behind a reverse proxy, set `MIMORII_TRUST_PROXY` to the proxy address or subnet (for example `172.16.0.0/12`) or to the number of proxy hops, so sign-in rate limits apply per visitor instead of to everyone at once. Leave it empty when Mimorii is reached directly.
+- Mimorii trusts a reverse proxy in a private network, so sign-in limits apply per visitor. If your proxy has a public address, set `MIMORII_TRUST_PROXY` to that address or to the number of proxy hops.
+- If people outside your household use your server, enter your operator details under Platform → Settings. Mimorii then shows your imprint, terms and privacy policy. Nobody can register before that.
 - Direct checks and webhooks cannot reach private or reserved addresses unless `MIMORII_ALLOW_PRIVATE_DIRECT_TARGETS=true`. Enable it only when everyone who can manage a team is trusted on your network.
 - Keep `.env`, database backups, agent keys, API tokens, and notification credentials private.
 - Back up PostgreSQL and test that the backup can be restored.

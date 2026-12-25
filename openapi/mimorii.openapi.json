@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Mimorii",
-    "version": "17.1.1",
+    "version": "17.2.0",
     "description": "Uptime monitoring, incidents, logs and status pages of Mimorii."
   },
   "servers": [

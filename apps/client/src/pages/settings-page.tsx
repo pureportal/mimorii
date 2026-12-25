@@ -2,7 +2,7 @@ import { SecuritySettings } from "@pureportal/auth-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, KeyRound, ServerCog, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AccessTokensCard } from "../components/access-tokens-card";
 import { ConnectedAppsCard } from "../components/connected-apps-card";
@@ -17,12 +17,14 @@ import { Input } from "../components/ui/input";
 import { WebhooksCard } from "../components/webhooks-card";
 import { api, getServerUrl, jsonBody, setServerUrl } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useOperatorLegal } from "../lib/operator-legal";
 import { applicationRuntime } from "../lib/runtime";
 
 export function SettingsPage() {
   const { session, refreshIdentity, logout } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const legal = useOperatorLegal();
   const androidClient = applicationRuntime === "android-client";
   const [name, setName] = useState(session!.user.name);
   const [profileError, setProfileError] = useState("");
@@ -175,9 +177,19 @@ export function SettingsPage() {
               aria-label="Legal"
               className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-violet-strong"
             >
-              <Link to="/privacy">Privacy</Link>
-              <Link to="/terms">Terms</Link>
-              <Link to="/imprint">Imprint</Link>
+              {legal ? (
+                <>
+                  <a href={legal.privacy} target="_blank" rel="noreferrer">
+                    Privacy
+                  </a>
+                  <a href={legal.terms} target="_blank" rel="noreferrer">
+                    Terms
+                  </a>
+                  <a href={legal.imprint} target="_blank" rel="noreferrer">
+                    Imprint
+                  </a>
+                </>
+              ) : null}
               <a href={noticesUrl.toString()} target="_blank" rel="noreferrer">
                 Third-party notices
               </a>

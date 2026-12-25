@@ -17,6 +17,7 @@ const { authRoutes } = vi.hoisted(() => ({
         registration: "closed",
         rpId: "localhost",
         setup: null,
+        legal: null,
       },
     ],
     ["GET /auth/session", { user: null, secondFactorPending: false }],
@@ -68,7 +69,7 @@ describe("SignInPage", () => {
     renderSignIn();
 
     expect(await screen.findByRole("textbox", { name: /email/i })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Sign in to Mimorii" })).toBeVisible();
   });
 
   it("opens setup while the installation has no owner", async () => {

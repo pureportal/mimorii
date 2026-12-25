@@ -1,11 +1,9 @@
 import "@pureportal/auth-react/styles.css";
-import { AuthThemeProvider, type AuthTokens, type LegalLinks } from "@pureportal/auth-react";
+import { AuthThemeProvider, type AuthTokens } from "@pureportal/auth-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { authClient } from "../lib/auth-client";
 import { useLocale } from "../lib/locale";
-
-export const legalLinks: LegalLinks = { terms: "/terms", privacy: "/privacy", imprint: "/imprint" };
 
 const shared = {
   logo: "/icon.svg",

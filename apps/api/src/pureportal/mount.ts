@@ -29,8 +29,9 @@ function isAuthPath(path: string): boolean {
   return path === "/auth" || path.startsWith("/auth/");
 }
 
-function clientOf(request: Request, trustProxy: boolean): ClientInfo {
-  const country = trustProxy ? request.get("cf-ipcountry") : undefined;
+function clientOf(request: Request): ClientInfo {
+  const proxied = request.ip !== request.socket.remoteAddress;
+  const country = proxied ? request.get("cf-ipcountry") : undefined;
   return { ip: request.ip ?? null, country: country ?? null };
 }
 
@@ -38,9 +39,8 @@ export function mountPurePortal(app: INestApplication): void {
   const service = app.get(PurePortalService);
   const identity = app.get(IdentityService);
   const origin = publicBaseUrl();
-  const trustProxy = Boolean(process.env.MIMORII_TRUST_PROXY?.trim());
   app.use((request: Request, response: Response, next: NextFunction) => {
-    const client = clientOf(request, trustProxy);
+    const client = clientOf(request);
     if (isAuthPath(request.path)) {
       const host = request.get("host");
       if (!host) {

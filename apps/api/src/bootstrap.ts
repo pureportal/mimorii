@@ -32,6 +32,7 @@ const clientContentSecurityPolicy = [
   "frame-ancestors 'self'",
 ].join("; ");
 
+const PRIVATE_NETWORKS = ["loopback", "linklocal", "uniquelocal"];
 const AUTH_PAGES = new Set(["/sign-in", "/sign-in/action", "/setup"]);
 const APP_ICONS = new Set(["icon.svg", "icon-512.png"]);
 const NONCE_PLACEHOLDER = "MIMORII_CSP_NONCE";
@@ -86,10 +87,12 @@ export async function createApplication(): Promise<INestApplication> {
 }
 
 function configureTrustedProxies(app: INestApplication): void {
-  const configured = process.env.MIMORII_TRUST_PROXY?.trim();
-  if (!configured) return;
+  const configured = process.env.MIMORII_TRUST_PROXY?.trim() || PRIVATE_NETWORKS;
   const expressApplication: Express = app.getHttpAdapter().getInstance();
-  expressApplication.set("trust proxy", /^\d+$/.test(configured) ? Number(configured) : configured);
+  expressApplication.set(
+    "trust proxy",
+    typeof configured === "string" && /^\d+$/.test(configured) ? Number(configured) : configured
+  );
 }
 
 function configureLogIngestionParsers(app: INestApplication): void {

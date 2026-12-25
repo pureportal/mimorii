@@ -4,8 +4,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../lib/locale";
 import { AdminSettings } from "./admin-settings";
 
-const { saved, settings } = vi.hoisted(() => ({
+const { saved, config, settings } = vi.hoisted(() => ({
   saved: [] as unknown[],
+  config: {
+    appName: "Mimorii",
+    methods: { passkey: true, email: true, password: true },
+    usernames: false,
+    emailLink: true,
+    registration: "open",
+    rpId: "localhost",
+    setup: null,
+    legal: null,
+  },
   settings: {
     registration: "open",
     registrationDomains: [],
@@ -17,6 +27,16 @@ const { saved, settings } = vi.hoisted(() => ({
     mail: null,
     pureportalMode: "instance",
     pureportalAvailable: false,
+    operatorProvidesLegal: true,
+    operator: {
+      name: "Example Operator",
+      address: "Example Street 1, 12345 Example",
+      email: "operator@example.com",
+      phone: null,
+      details: null,
+      terms: { url: "https://example.com/terms" },
+      privacy: { url: "https://example.com/privacy" },
+    },
   },
 }));
 
@@ -26,6 +46,7 @@ vi.mock("../../lib/auth-client", async () => {
     authClient: createAuthClient({
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = input instanceof Request ? input.url : input.toString();
+        if (url === "/auth/config") return Response.json(config);
         if (url !== "/auth/settings") throw new Error(`Unexpected ${url}`);
         if (init?.method === "PUT") {
           const patch = (await new Response(init.body).json()) as Record<string, unknown>;

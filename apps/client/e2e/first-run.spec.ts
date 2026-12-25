@@ -32,14 +32,24 @@ test("the first owner sets up sign-in and can change it later", async ({ page })
   await page.getByLabel("Name").fill("Owner");
   await page.getByRole("button", { name: "Create account" }).click();
 
-  await page.getByRole("radio", { name: "Invited people only" }).check();
+  await page.getByRole("radio", { name: "Only me and my household" }).check();
   await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page).toHaveURL(/\/app/);
   const config = await page.request.get("/auth/config");
   expect(await config.json()).toMatchObject({ setup: null, registration: "closed" });
 
   await page.goto(appRoutes.platformSettings);
-  await expect(page.getByRole("radio", { name: "Invited people only" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Only me and my household" })).toBeChecked();
+  await page.getByRole("radio", { name: "Other people too" }).check();
+  const operator = page.getByRole("group", { name: "Operator" });
+  await operator.getByLabel("Name or company").fill("Example Operator");
+  await operator.getByLabel("Postal address").fill("Example Street 1, 12345 Example");
+  await operator.getByLabel("Email address").fill("operator@example.com");
+  for (const name of ["Terms", "Privacy Policy"]) {
+    const document = operator.getByRole("group", { name });
+    await document.getByLabel("Link").check();
+    await document.getByRole("textbox", { name }).fill("https://example.com/legal");
+  }
   await page.getByRole("radio", { name: "Anyone can create an account" }).check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect

@@ -1,4 +1,3 @@
-import { termsVersion } from "@mimorii/contracts";
 import type { DatabaseService } from "../database.service.js";
 
 export async function insertSeedUser(
@@ -16,13 +15,5 @@ export async function insertSeedUser(
     user.name,
     user.createdAt,
     user.updatedAt
-  );
-  await database.run(
-    `INSERT INTO auth_legal_acceptances (user_id, document, version, accepted_at)
-     SELECT ?, document, ?, ? FROM (VALUES ('terms'), ('privacy')) AS documents(document)
-     ON CONFLICT DO NOTHING`,
-    user.id,
-    termsVersion,
-    user.createdAt
   );
 }

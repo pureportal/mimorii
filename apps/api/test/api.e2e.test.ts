@@ -3283,13 +3283,19 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
     await auth.context.pool.query("DELETE FROM auth_settings");
     auth.context.settingsCache.invalidate();
     try {
-      expect(await config()).toMatchObject({ setup: "settings", registration: "open" });
+      expect(await config()).toMatchObject({ setup: "settings", registration: "closed" });
       await request(app.getHttpServer()).get("/auth/settings").set(kit(member.session)).expect(403);
       await request(app.getHttpServer())
         .put("/auth/settings")
         .set(kit(member.session))
         .send({ registration: "closed" })
         .expect(403);
+      await request(app.getHttpServer())
+        .put("/auth/settings")
+        .set(kit(admin))
+        .send({ registration: "open" })
+        .expect(409)
+        .expect(({ body }) => expect(body).toMatchObject({ error: "operator_required" }));
 
       await request(app.getHttpServer())
         .put("/auth/settings")
@@ -3325,7 +3331,8 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       );
       expect(challenges.rowCount).toBe(0);
     } finally {
-      await auth.updateSettings({ registration: "open", smtp: null });
+      await auth.context.pool.query("DELETE FROM auth_settings");
+      auth.context.settingsCache.invalidate();
     }
   });
 });
