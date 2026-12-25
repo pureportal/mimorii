@@ -31,7 +31,11 @@ export function SignInPage() {
 
   return (
     <KitAuthPage mode={theme}>
-      <SignInScreen onSignedIn={() => void finish()} returnTo={returnTo ?? "/app"} />
+      <SignInScreen
+        createAccount={params.has("create")}
+        onSignedIn={() => void finish()}
+        returnTo={returnTo ?? "/app"}
+      />
     </KitAuthPage>
   );
 }

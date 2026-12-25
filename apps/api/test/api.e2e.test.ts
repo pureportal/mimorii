@@ -3300,7 +3300,7 @@ describe.skipIf(!databaseConfigured)("Mimorii API", () => {
       await request(app.getHttpServer())
         .put("/auth/settings")
         .set(kit(admin))
-        .send({ registration: "closed" })
+        .send({ operator: "household" })
         .expect(200)
         .expect(({ body }) =>
           expect(body).toMatchObject({ registration: "closed", configured: true })
