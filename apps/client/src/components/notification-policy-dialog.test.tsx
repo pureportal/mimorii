@@ -6,6 +6,9 @@ import { api } from "../lib/api";
 import { useEntitlement } from "../lib/billing";
 import { NotificationPolicyDialog } from "./notification-policy-dialog";
 
+vi.mock("../lib/auth", () => ({
+  useAuth: () => ({ session: { user: { isGlobalAdmin: true } } }),
+}));
 vi.mock("../lib/api", () => ({
   api: vi.fn(),
   jsonBody: (value: unknown) => ({ body: JSON.stringify(value) }),

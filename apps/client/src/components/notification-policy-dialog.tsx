@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import type { NotificationChannel, NotificationPolicy } from "../api/client";
 import { api, jsonBody } from "../lib/api";
 import { useEntitlement } from "../lib/billing";
-import { UpgradeButton } from "./upgrade";
+import { UpgradeNotice } from "./upgrade";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
 import { Field, FieldLabel } from "./ui/field";
@@ -153,7 +153,7 @@ export function NotificationPolicyDialog({
             <summary className="text-sm font-semibold">Advanced conditions</summary>
             <div className="mt-3">
               {routingEntitled === false && !policy?.condition.conditions.length ? (
-                <UpgradeButton size="sm" />
+                <UpgradeNotice size="sm" />
               ) : (
                 <ConditionGroupEditor group={condition} onChange={setCondition} depth={0} />
               )}

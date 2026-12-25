@@ -7330,15 +7330,15 @@
   "views": [
     {
       "uri": "ui://mimorii/status-overview",
-      "sha256": "09a9fe35b7771cf7f6b749881b5a19f01bfcc952c0f2aae1961c0963c84d5b95"
+      "sha256": "ad1c3903e9eabe817bff6c469a678bf1addc879e0bd485737a50f3f07913e70e"
     },
     {
       "uri": "ui://mimorii/incident-card",
-      "sha256": "3c473f6714108cba59835cee74f5604e4d2a8838e175de3d3695fbfcf02fc76d"
+      "sha256": "10be0368fbbc7b9f102fe716f74b2b50880c16f3317ba3a42c756408008d0e54"
     },
     {
       "uri": "ui://mimorii/log-explorer",
-      "sha256": "fe3202b6a68a7d171b18638e5166ecc5ef57bba36030dc1a1cdfb5ae397c52f3"
+      "sha256": "a7439cf413e22102ad2cfaad6734c9fa24358094d7e192ec1f2ef69a0b07763c"
     }
   ],
   "events": [
