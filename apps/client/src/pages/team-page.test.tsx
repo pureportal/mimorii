@@ -15,11 +15,11 @@ vi.mock("../lib/api", async () => (await import("../test/v1-api")).v1Api(v1Mock)
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
 vi.mock("../lib/billing", () => ({ useEntitlement: () => false }));
 
-function renderTeam(role: "owner" | "member") {
+function renderTeam(role: "owner" | "member", isGlobalAdmin = false) {
   const team = testTeam("team-1", "Operations", role);
   v1Mock.mockResolvedValue(page([]));
   useAuthMock.mockReturnValue({
-    session: { user: { id: "user-1" }, teams: [team] },
+    session: { user: { id: "user-1", isGlobalAdmin }, teams: [team] },
     activeTeam: team,
     refreshIdentity: vi.fn(),
   });
@@ -41,9 +41,15 @@ describe("TeamPage on the free plan", () => {
     expect(screen.queryByRole("link", { name: "Upgrade" })).not.toBeInTheDocument();
   });
 
-  it("offers Upgrade to someone who already owns a team", async () => {
-    renderTeam("owner");
+  it("offers Upgrade to an administrator who already owns a team", async () => {
+    renderTeam("owner", true);
     expect(await screen.findByRole("link", { name: "Upgrade" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "New team" })).not.toBeInTheDocument();
+  });
+
+  it("offers no purchase to people who cannot buy", async () => {
+    renderTeam("owner");
+    expect(await screen.findByRole("button", { name: "Invite" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Upgrade" })).not.toBeInTheDocument();
   });
 });

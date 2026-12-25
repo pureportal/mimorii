@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
 import { TeamLogoField } from "../components/team-logo-field";
-import { UpgradeButton } from "../components/upgrade";
+import { UpgradeButton, UpgradeNotice } from "../components/upgrade";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
@@ -583,7 +583,7 @@ function CreateTeamDialog({
               Cancel
             </Button>
             {upgrade ? (
-              <UpgradeButton />
+              <UpgradeNotice />
             ) : (
               <Button type="submit" variant="coral" disabled={busy || !logoReady}>
                 {busy ? "Creating…" : "Create team"}

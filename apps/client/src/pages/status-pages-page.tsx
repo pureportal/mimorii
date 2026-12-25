@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, LoadingState } from "../components/page-state";
-import { UpgradeButton } from "../components/upgrade";
+import { UpgradeNotice } from "../components/upgrade";
 import { ResourcePicker } from "../components/resource-picker";
 import { StatusBadgeDialog } from "../components/status-badge-dialog";
 import { StatusBadge } from "../components/ui/badge";
@@ -91,7 +91,7 @@ export function StatusPagesPage() {
         <p className="text-sm text-muted">{formatCount(pages.data?.length ?? 0, "page")}</p>
         {canManage ? (
           canCreate === false ? (
-            <UpgradeButton />
+            <UpgradeNotice />
           ) : resources.data?.length ? (
             <Button
               variant="coral"
@@ -457,7 +457,7 @@ function StatusPageDialog({
             <Field>
               <FieldLabel>Branding</FieldLabel>
               <div>
-                <UpgradeButton size="sm" />
+                <UpgradeNotice size="sm" />
               </div>
             </Field>
           )}

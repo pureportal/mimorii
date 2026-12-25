@@ -2065,7 +2065,7 @@ checksum = "6877bb514081ee2a7ff5ef9de3281f14a4dd4bceac4c09388074a6b5df8a139a"
 
 [[package]]
 name = "mimorii-client"
-version = "17.3.1"
+version = "17.3.2"
 dependencies = [
  "pureportal-billing",
  "serde",
@@ -3735,7 +3735,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-agent-mobile"
-version = "17.3.1"
+version = "17.3.2"
 dependencies = [
  "serde",
  "tauri",
@@ -3758,7 +3758,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-native-sign-in"
-version = "17.3.1"
+version = "17.3.2"
 dependencies = [
  "tauri",
  "tauri-plugin",
@@ -3778,7 +3778,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-push"
-version = "17.3.1"
+version = "17.3.2"
 dependencies = [
  "tauri",
  "tauri-plugin",
