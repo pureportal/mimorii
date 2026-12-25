@@ -5,7 +5,9 @@ import { applicationRuntime } from "./runtime";
 export const authClient = createAuthClient({
   fetch: (input, init) =>
     fetch(
-      applicationRuntime === "android-client" ? new URL(String(input), getServerUrl()) : input,
+      applicationRuntime === "android-client" && typeof input === "string"
+        ? new URL(input, getServerUrl())
+        : input,
       init
     ),
 });
