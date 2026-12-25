@@ -45,11 +45,11 @@ vi.mock("../lib/auth", () => ({
   useAuth: () => ({ session: null, profileReady: true, refreshIdentity: vi.fn() }),
 }));
 
-function renderSignIn() {
+function renderSignIn(entry = "/sign-in?returnTo=%2Fapp%2Fchecks") {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider>
-        <MemoryRouter initialEntries={["/sign-in?returnTo=%2Fapp%2Fchecks"]}>
+        <MemoryRouter initialEntries={[entry]}>
           <Routes>
             <Route element={<Outlet context={{ theme: "dark" }} />}>
               <Route path="/sign-in" element={<SignInPage />} />
@@ -70,6 +70,19 @@ describe("SignInPage", () => {
 
     expect(await screen.findByRole("textbox", { name: /email/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Sign in to Mimorii" })).toBeVisible();
+  });
+
+  it("opens account creation from the landing page", async () => {
+    const config = authRoutes.get("GET /auth/config") as Record<string, unknown>;
+    authRoutes.set("GET /auth/config", { ...config, registration: "open" });
+    try {
+      renderSignIn("/sign-in?create=1");
+      expect(
+        await screen.findByRole("heading", { name: "Create your Mimorii account" })
+      ).toBeVisible();
+    } finally {
+      authRoutes.set("GET /auth/config", config);
+    }
   });
 
   it("opens setup while the installation has no owner", async () => {

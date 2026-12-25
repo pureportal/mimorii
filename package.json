@@ -1,6 +1,6 @@
 {
   "name": "mimorii",
-  "version": "17.2.1",
+  "version": "17.3.0",
   "private": true,
   "description": "Self-hosted uptime, infrastructure analytics, and observability.",
   "license": "SEE LICENSE IN LICENSE.md",
@@ -63,7 +63,7 @@
   "packageManager": "pnpm@10.33.2",
   "pnpm": {
     "overrides": {
-      "@pureportal/oauth": "0.33.2"
+      "@pureportal/oauth": "0.34.0"
     },
     "onlyBuiltDependencies": [
       "@parcel/watcher",
