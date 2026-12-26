@@ -1,6 +1,6 @@
 {
   "name": "@mimorii/tracker",
-  "version": "17.4.2",
+  "version": "17.4.3",
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",
   "files": [
@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@mimorii/contracts": "workspace:*",
-    "@pureportal/analytics": "0.36.11",
+    "@pureportal/analytics": "0.36.13",
     "vite": "^8.2.1"
   }
 }
