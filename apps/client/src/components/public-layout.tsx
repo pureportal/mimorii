@@ -219,7 +219,11 @@ function PublicFooter({ copy }: { copy: LayoutCopy }) {
               <FooterLink href={legal.terms}>{copy.terms}</FooterLink>
             </>
           ) : null}
-          <PrivacySettingsButton variant="ghost" size="sm" className="h-auto p-0">
+          <PrivacySettingsButton
+            variant="ghost"
+            size="sm"
+            className="h-auto p-0 in-[body:has(.pp-auth_footer)]:hidden"
+          >
             {copy.privacySettings}
           </PrivacySettingsButton>
         </nav>
