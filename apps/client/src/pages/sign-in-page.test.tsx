@@ -17,6 +17,7 @@ const { authRoutes } = vi.hoisted(() => ({
         registration: "closed",
         rpId: "localhost",
         setup: null,
+        operatorProvidesLegal: true,
         legal: null,
       },
     ],

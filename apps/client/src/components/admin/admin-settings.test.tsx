@@ -14,6 +14,7 @@ const { saved, config, settings } = vi.hoisted(() => ({
     registration: "open",
     rpId: "localhost",
     setup: null,
+    operatorProvidesLegal: true,
     legal: null,
   },
   settings: {
