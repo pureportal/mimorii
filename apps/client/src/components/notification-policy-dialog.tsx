@@ -200,7 +200,7 @@ export function NotificationPolicyDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={saving}>
+            <Button type="submit" variant="coral" pending={saving}>
               <Route /> {policy ? "Save rule" : "Add rule"}
             </Button>
           </DialogFooter>

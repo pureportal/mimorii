@@ -64,7 +64,9 @@ export function AccessTokensCard() {
         </CardHeader>
         <CardContent>
           {connections.isLoading ? <LoadingState /> : null}
-          {connections.isError ? <ErrorState retry={() => void connections.refetch()} /> : null}
+          {connections.isLoadingError ? (
+            <ErrorState retry={() => void connections.refetch()} />
+          ) : null}
           {tokens?.length ? (
             <div className="divide-y divide-line rounded-xl border border-line">
               {tokens.map((token) => (

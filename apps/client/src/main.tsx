@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import { App } from "./app";
 import { AndroidRouteBackHandler } from "./components/android-route-back-handler";
 import { PushEndpointSync } from "./components/push-endpoint-sync";
@@ -14,6 +14,11 @@ import "sonner/dist/styles.css";
 import "./styles.css";
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      if (query.state.data !== undefined) toast.error(error.message, { id: "refetch-failed" });
+    },
+  }),
   defaultOptions: {
     queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: true },
     mutations: { retry: 0 },

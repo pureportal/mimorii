@@ -3,10 +3,14 @@ use eframe::egui::{self, RichText};
 use crate::agent::{Request, Task};
 use crate::app::AgentApp;
 use crate::theme::{Palette, Tone};
-use crate::views::{onboarding, overview};
+use crate::views::{self, onboarding, overview};
 use crate::widgets;
 
 pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
+    if app.status.is_none() && app.status_error.is_none() {
+        views::loading_status(ui);
+        return;
+    }
     widgets::page_header(ui, "Settings", |_| {});
     connection(app, ui);
     ui.add_space(14.0);
@@ -65,6 +69,7 @@ fn service(app: &mut AgentApp, ui: &mut egui::Ui) {
         ui.set_width(ui.available_width());
         widgets::section_title(ui, "Service");
         ui.horizontal(|ui| {
+            ui.set_min_height(38.0);
             widgets::pill(ui, service.tone(), service.label());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 overview::service_action(app, ui, service);
@@ -90,7 +95,8 @@ fn updates(app: &mut AgentApp, ui: &mut egui::Ui) {
         });
         widgets::key_value(ui, "Latest", |ui| match (&update, &app.update_error) {
             (_, Some(error)) => {
-                ui.add(egui::Label::new(RichText::new(error).color(palette.danger)).wrap());
+                ui.add(egui::Label::new(RichText::new(error).color(palette.danger)).truncate())
+                    .on_hover_text(error);
             }
             (Some(update), None) if update.update_available => {
                 ui.label(
@@ -110,8 +116,7 @@ fn updates(app: &mut AgentApp, ui: &mut egui::Ui) {
         });
         ui.add_space(10.0);
         ui.horizontal(|ui| {
-            let label = if checking { "Checking…" } else { "Check now" };
-            if widgets::secondary_button(ui, label, !checking).clicked() {
+            if widgets::secondary_button(ui, "Check now", !checking).clicked() {
                 app.request(Request::CheckForUpdate);
             }
             if update
@@ -121,6 +126,7 @@ fn updates(app: &mut AgentApp, ui: &mut egui::Ui) {
             {
                 app.request(Request::InstallUpdate);
             }
+            views::busy_indicator(ui, checking.then_some(Task::CheckForUpdate.pending_label()));
         });
     });
 }

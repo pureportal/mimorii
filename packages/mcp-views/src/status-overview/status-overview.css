@@ -14,9 +14,35 @@
 }
 
 .tile-value {
+  min-height: 1lh;
   font-size: 22px;
   font-weight: var(--font-weight-bold, 700);
   font-variant-numeric: tabular-nums;
+}
+
+.tiles[aria-busy="true"] {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.refresh-error {
+  min-height: 1lh;
+}
+
+.overview-placeholder {
+  min-height: 180px;
+}
+
+@media (max-width: 480px) {
+  .bar > .refresh-error {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiles[aria-busy="true"] {
+    animation: none;
+  }
 }
 
 .section {

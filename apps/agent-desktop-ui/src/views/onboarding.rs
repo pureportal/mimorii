@@ -59,7 +59,6 @@ pub fn enrollment_fields(app: &mut AgentApp, ui: &mut egui::Ui) {
         &mut app.enrollment.server_url,
         "https://mimorii.example.com/api",
         false,
-        None,
     );
     ui.add_space(12.0);
     let key = widgets::text_field(
@@ -68,7 +67,6 @@ pub fn enrollment_fields(app: &mut AgentApp, ui: &mut egui::Ui) {
         &mut app.enrollment.key,
         "mim_agent_…",
         true,
-        None,
     );
     ui.add_space(16.0);
     let ready =

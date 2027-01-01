@@ -56,14 +56,14 @@ export function PageLoadOverview({
         />
         <VisitList title="Sources" rows={pageLoads.referrers} />
         <VisitList title="Entry pages" rows={pageLoads.entryPages} />
-        {pageLoads.campaigns.length ? (
-          <VisitList title="Campaigns" rows={pageLoads.campaigns} />
-        ) : null}
         <AudienceBreakdowns
           lists={pageLoads}
           valueLabel="Pageviews"
           countOf={(row) => row.pageviews}
         />
+        {pageLoads.campaigns.length ? (
+          <VisitList title="Campaigns" rows={pageLoads.campaigns} />
+        ) : null}
       </section>
     </div>
   );

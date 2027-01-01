@@ -1,5 +1,5 @@
 import { logDeletionGraceDays } from "@mimorii/contracts";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Switch } from "../ui/switch";
 import type { PlatformTeam, PlatformTeamsPage } from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { cn } from "../../lib/cn";
 import { formatCount, formatRelative } from "../../lib/format";
 
 const PAGE_SIZE = 20;
@@ -34,13 +35,11 @@ export function AdminTeams() {
       return api<PlatformTeamsPage>(`/v1/platform-teams?${query}`);
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
 
-  if (teams.isLoading) return <LoadingState />;
-  if (teams.isError) return <ErrorState retry={() => void teams.refetch()} />;
-
   const rows = teams.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = teams.data?.pages[0]?.totalCount ?? 0;
+  const total = teams.data?.pages[0]?.totalCount;
 
   function submitSearch(event: FormEvent) {
     event.preventDefault();
@@ -75,7 +74,9 @@ export function AdminTeams() {
       <CardHeader className="flex-col sm:flex-row sm:items-end">
         <div>
           <h3 className="font-display font-bold">Teams</h3>
-          <p className="mt-1 text-xs text-muted">{formatCount(total, "team")}</p>
+          <p className="mt-1 min-h-lh text-xs text-muted">
+            {total === undefined ? null : formatCount(total, "team")}
+          </p>
         </div>
         <form
           className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto"
@@ -103,8 +104,15 @@ export function AdminTeams() {
           </Select>
         </form>
       </CardHeader>
-      <CardContent className="p-0">
-        {rows.length ? (
+      <CardContent
+        aria-busy={teams.isPlaceholderData}
+        className={cn("p-0 transition-opacity", teams.isPlaceholderData && "opacity-60")}
+      >
+        {teams.isLoading ? (
+          <LoadingState />
+        ) : teams.isLoadingError ? (
+          <ErrorState retry={() => void teams.refetch()} />
+        ) : rows.length ? (
           <ul className="divide-y divide-line border-t border-line">
             {rows.map((team) => (
               <li
@@ -123,7 +131,7 @@ export function AdminTeams() {
                   Created
                   {formatRelative(team.createdAt)}
                 </p>
-                <p className="text-xs">
+                <p className="min-h-lh text-xs">
                   {team.logsDeletionScheduledAt ? (
                     <span className="text-warning-strong">
                       Logs deleted{" "}

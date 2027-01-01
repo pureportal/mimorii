@@ -306,9 +306,6 @@ impl AgentApp {
         ui.add_space(22.0);
         let enrolled = self.enrolled();
         for page in Page::ALL {
-            if page.requires_enrollment() && !enrolled {
-                continue;
-            }
             let selected = self.page == page;
             let text =
                 RichText::new(format!("{}   {}", page.icon(), page.label())).color(if selected {
@@ -326,7 +323,7 @@ impl AgentApp {
                 .stroke(Stroke::NONE)
                 .corner_radius(CornerRadius::same(9))
                 .min_size(Vec2::new(ui.available_width(), 38.0));
-            let response = ui.add(button);
+            let response = ui.add_enabled(enrolled || !page.requires_enrollment(), button);
             if response.clicked() && !selected {
                 self.navigate(page);
             }
@@ -500,6 +497,9 @@ impl eframe::App for AgentApp {
                     .inner_margin(Margin::symmetric(14, 20)),
             )
             .show(root, |ui| self.sidebar(ui));
+        if self.page == Page::Overview {
+            views::overview::attention(self, root);
+        }
         egui::CentralPanel::default()
             .frame(
                 Frame::new()

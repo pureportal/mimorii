@@ -37,7 +37,7 @@ import { appRoutes } from "../lib/app-navigation";
 import { useCreateIntent } from "../lib/create-intent";
 import { formText } from "../lib/form-data";
 import { useAuth } from "../lib/auth";
-import { useEntitlement } from "../lib/billing";
+import { useBillingPlan, useEntitlement } from "../lib/billing";
 import { formatCount, formatDateTimeRange } from "../lib/format";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { ExportMenu } from "../components/export-menu";
@@ -52,6 +52,7 @@ export function OperationsPage({ view }: { view: OperationsView }) {
   const queryClient = useQueryClient();
   const [incidentOpen, setIncidentOpen] = useState(false);
   const [maintenanceOpen, setMaintenanceOpen] = useState(false);
+  const billing = useBillingPlan();
   const maintenanceEntitled = useEntitlement("maintenance.windows");
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [notedIncident, setNotedIncident] = useState<Incident | null>(null);
@@ -136,8 +137,10 @@ export function OperationsPage({ view }: { view: OperationsView }) {
     onSettled: () => setDeleteMaintenance(null),
   });
 
-  if (incidents.isLoading || maintenance.isLoading || resources.isLoading) return <LoadingState />;
-  if (incidents.isError || maintenance.isError || resources.isError) {
+  if (incidents.isLoading || maintenance.isLoading || resources.isLoading || billing.isLoading) {
+    return <LoadingState />;
+  }
+  if (incidents.isLoadingError || maintenance.isLoadingError || resources.isLoadingError) {
     return (
       <ErrorState
         retry={() => {

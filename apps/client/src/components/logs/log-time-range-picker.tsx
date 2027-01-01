@@ -14,7 +14,7 @@ import {
 } from "../../lib/log-time-range";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
-import { Field, FieldError, FieldLabel } from "../ui/field";
+import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 
 export function LogTimeRangePicker({
@@ -171,8 +171,7 @@ function CustomRangeDialog({
               onChange={(event) => setTo(event.target.value)}
             />
           </Field>
-          <FieldError>{error}</FieldError>
-          <DialogFooter>
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

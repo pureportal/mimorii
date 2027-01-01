@@ -33,48 +33,50 @@ function StatusOverviewView() {
     }
   }
 
-  const tiles = data
-    ? [
-        { label: "Passing", value: String(data.passing) },
-        { label: "Degraded", value: String(data.warning + data.critical) },
-        { label: "Down", value: String(data.down) },
-        { label: "Open incidents", value: String(data.openIncidents) },
-        { label: "Uptime 24 h", value: formatPercent(data.uptime24h, locale) },
-        { label: "Uptime 30 days", value: formatPercent(data.uptime30d, locale) },
-        { label: "Average latency", value: formatMilliseconds(data.averageLatencyMs, locale) },
-        { label: "Breached objectives", value: String(data.breachedObjectives) },
-      ]
-    : [];
+  const tiles = [
+    { label: "Passing", value: data?.passing },
+    { label: "Degraded", value: data && data.warning + data.critical },
+    { label: "Down", value: data?.down },
+    { label: "Open incidents", value: data?.openIncidents },
+    { label: "Uptime 24 h", value: data && formatPercent(data.uptime24h, locale) },
+    { label: "Uptime 30 days", value: data && formatPercent(data.uptime30d, locale) },
+    { label: "Average latency", value: data && formatMilliseconds(data.averageLatencyMs, locale) },
+    { label: "Breached objectives", value: data?.breachedObjectives },
+  ];
 
   return (
     <main className="view">
       <header className="bar">
         <h1>Status overview</h1>
+        <p className="error refresh-error" role="alert">
+          {error}
+        </p>
         <div className="actions">
           {canRefresh ? (
-            <button type="button" onClick={() => void refresh()} disabled={refreshing}>
-              {refreshing ? "Refreshing…" : "Refresh"}
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              disabled={refreshing}
+              aria-busy={refreshing}
+            >
+              Refresh
             </button>
           ) : null}
           <FullscreenButton app={app} context={context} />
         </div>
       </header>
-      {error ? (
-        <p className="error" role="alert">
-          {error}
-        </p>
+      {data || !failed ? (
+        <section className="tiles" aria-label="Summary" aria-busy={!data}>
+          {tiles.map((tile) => (
+            <div key={tile.label} className="tile">
+              <span className="muted">{tile.label}</span>
+              <span className="tile-value">{tile.value}</span>
+            </div>
+          ))}
+        </section>
       ) : null}
-      {failed && !data ? <p className="error">Couldn’t load the status overview.</p> : null}
       {data ? (
         <>
-          <section className="tiles" aria-label="Summary">
-            {tiles.map((tile) => (
-              <div key={tile.label} className="tile">
-                <span className="muted">{tile.label}</span>
-                <span className="tile-value">{tile.value}</span>
-              </div>
-            ))}
-          </section>
           {data.statusTimeline.length > 0 ? (
             <section className="section">
               <h2>Status history</h2>
@@ -103,8 +105,10 @@ function StatusOverviewView() {
             )}
           </section>
         </>
-      ) : failed ? null : (
-        <div className="skeleton" aria-busy="true" />
+      ) : failed ? (
+        <p className="error">Couldn’t load the status overview.</p>
+      ) : (
+        <div className="skeleton overview-placeholder" aria-busy="true" />
       )}
     </main>
   );

@@ -17,7 +17,7 @@ export function LanDiscoveryCard() {
     queryFn: () => api<LanDiscovery>("/v1/lan-discovery-settings"),
   });
   if (settings.isLoading) return <LoadingState />;
-  if (settings.isError) return <ErrorState retry={() => void settings.refetch()} />;
+  if (settings.isLoadingError) return <ErrorState retry={() => void settings.refetch()} />;
 
   async function save(enabled: boolean) {
     setPending(true);

@@ -45,8 +45,15 @@ export function OverviewPage() {
   const checks = useChecks(teamId, { refetchInterval: 30_000 });
   const trafficSites = useTrafficSites(teamId, 30_000);
 
-  if (overview.isLoading || resources.isLoading) return <LoadingState />;
-  if (overview.isError || resources.isError || !overview.data)
+  if (
+    overview.isLoading ||
+    resources.isLoading ||
+    activeIncidents.isLoading ||
+    checks.isLoading ||
+    trafficSites.isLoading
+  )
+    return <LoadingState />;
+  if (overview.isLoadingError || resources.isLoadingError || !overview.data)
     return (
       <ErrorState
         retry={() => {
@@ -87,7 +94,7 @@ export function OverviewPage() {
             <span
               className={`size-3 rounded-full ${allGood ? "bg-success shadow-[0_0_0_6px_rgba(53,186,134,.12)]" : "bg-danger shadow-[0_0_0_6px_rgba(217,74,101,.12)]"}`}
             />
-            <h2 className="font-display text-xl font-black tracking-tight sm:text-3xl">
+            <h2 className="font-display text-lg font-black tracking-tight sm:text-3xl">
               {allGood
                 ? "All systems operational"
                 : data.openIncidents
@@ -97,7 +104,25 @@ export function OverviewPage() {
                     : `${data.pending} monitor${data.pending === 1 ? " is" : "s are"} awaiting results`}
             </h2>
           </div>
-          <p className="mt-1 text-xs text-muted">{activeTeam?.title}</p>
+          <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
+            <span className="truncate">{activeTeam?.title}</span>
+            {data.activeMaintenance ? (
+              <Link
+                to={appRoutes.maintenance}
+                className="font-semibold text-violet-strong underline-offset-4 hover:underline"
+              >
+                {data.activeMaintenance} active maintenance
+              </Link>
+            ) : null}
+            {data.breachedObjectives ? (
+              <Link
+                to={appRoutes.serviceGoals}
+                className="font-semibold text-danger underline-offset-4 hover:underline"
+              >
+                {data.breachedObjectives} breached objectives
+              </Link>
+            ) : null}
+          </div>
         </div>
         <Button asChild variant="coral" size="sm" className="self-start sm:self-auto">
           <Link to={appRoutes.newResource}>
@@ -156,21 +181,6 @@ export function OverviewPage() {
           to={appRoutes.incidents}
         />
       </section>
-
-      {data.activeMaintenance || data.breachedObjectives ? (
-        <section className="flex flex-wrap gap-2">
-          {data.activeMaintenance ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={appRoutes.maintenance}>{data.activeMaintenance} active maintenance</Link>
-            </Button>
-          ) : null}
-          {data.breachedObjectives ? (
-            <Button asChild variant="danger" size="sm">
-              <Link to={appRoutes.serviceGoals}>{data.breachedObjectives} breached objectives</Link>
-            </Button>
-          ) : null}
-        </section>
-      ) : null}
 
       <section data-guide-page="overview-details" className="grid gap-4 xl:grid-cols-[1.55fr_1fr]">
         <Card className="flex min-w-0 flex-col">
@@ -253,45 +263,6 @@ export function OverviewPage() {
 
       {incidents.length || expiring.length || sites.length ? (
         <section className="grid gap-4 xl:grid-cols-2">
-          {incidents.length ? (
-            <Card className="min-w-0">
-              <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-3">
-                <h3 className="font-display font-bold">Active incidents</h3>
-                <Button asChild variant="ghost" size="sm">
-                  <Link to={appRoutes.incidents}>
-                    View all <ArrowRight />
-                  </Link>
-                </Button>
-              </CardHeader>
-              <CardContent className="space-y-1 px-3 pb-3 pt-0 sm:p-5 sm:pt-2">
-                {incidents.map((incident) => (
-                  <Link
-                    key={incident.id}
-                    to={appRoutes.incidents}
-                    className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-ink/4"
-                  >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-danger/10 text-danger">
-                      <TriangleAlert className="size-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{incident.title}</p>
-                      <p className="truncate text-xs text-muted">
-                        {[
-                          incident.resources
-                            .map((resource) => resourceNames.get(resource.id) ?? resource.name)
-                            .join(", "),
-                          formatDuration(incident.durationSeconds),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    <StatusBadge status={incident.status} />
-                  </Link>
-                ))}
-              </CardContent>
-            </Card>
-          ) : null}
           {expiring.length ? (
             <Card className="min-w-0">
               <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-3">
@@ -359,6 +330,45 @@ export function OverviewPage() {
                     <span className="shrink-0 text-sm font-semibold">
                       {(site.visitsToday ?? site.visitorsToday).toLocaleString()}
                     </span>
+                  </Link>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
+          {incidents.length ? (
+            <Card className="min-w-0">
+              <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-3">
+                <h3 className="font-display font-bold">Active incidents</h3>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to={appRoutes.incidents}>
+                    View all <ArrowRight />
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-1 px-3 pb-3 pt-0 sm:p-5 sm:pt-2">
+                {incidents.map((incident) => (
+                  <Link
+                    key={incident.id}
+                    to={appRoutes.incidents}
+                    className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-ink/4"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-danger/10 text-danger">
+                      <TriangleAlert className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{incident.title}</p>
+                      <p className="truncate text-xs text-muted">
+                        {[
+                          incident.resources
+                            .map((resource) => resourceNames.get(resource.id) ?? resource.name)
+                            .join(", "),
+                          formatDuration(incident.durationSeconds),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <StatusBadge status={incident.status} />
                   </Link>
                 ))}
               </CardContent>

@@ -114,7 +114,7 @@ function IncidentCard({
               <StatusBadge status={incident.status} />
               <StatusBadge status={incident.impact} />
             </div>
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 min-h-[2lh] text-xs text-muted">
               {[
                 incident.resources
                   .map((resource) => resourceNames.get(resource.id) ?? resource.name)
@@ -135,6 +135,16 @@ function IncidentCard({
           </div>
 
           <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+            {canManage && open && !incident.acknowledgedAt ? (
+              <Button
+                variant="coral"
+                size="sm"
+                disabled={acknowledgingId === incident.id}
+                onClick={() => onAcknowledge(incident)}
+              >
+                <Hand /> Acknowledge
+              </Button>
+            ) : null}
             {incident.checkId && incident.checkName ? (
               <Button asChild variant="outline" size="sm" className="max-w-full justify-start">
                 <Link
@@ -177,16 +187,6 @@ function IncidentCard({
                 <Button variant="ghost" size="sm" onClick={() => onEdit(incident)}>
                   <Pencil /> Edit
                 </Button>
-                {open && !incident.acknowledgedAt ? (
-                  <Button
-                    variant="coral"
-                    size="sm"
-                    disabled={acknowledgingId === incident.id}
-                    onClick={() => onAcknowledge(incident)}
-                  >
-                    <Hand /> Acknowledge
-                  </Button>
-                ) : null}
                 <Button variant="ghost" size="sm" onClick={() => onNote(incident)}>
                   <NotebookPen /> Note
                 </Button>
@@ -201,7 +201,7 @@ function IncidentCard({
         </CardHeader>
 
         {logsOpen ? (
-          <CardContent className="border-t border-line p-4 sm:px-5">
+          <CardContent className="h-96 overflow-y-auto border-t border-line p-4 [scrollbar-gutter:stable] [scrollbar-width:thin] sm:px-5">
             <IncidentLogsPanel incident={incident} />
           </CardContent>
         ) : null}

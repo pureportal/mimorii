@@ -65,10 +65,10 @@ export function DeviceNotificationPrompt() {
     <Card
       role="region"
       aria-labelledby="device-notification-prompt-title"
-      className="mb-6 flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
+      className="fixed inset-x-3 bottom-[calc(5.25rem+var(--safe-area-bottom))] z-30 flex flex-wrap items-center gap-x-4 gap-y-3 p-4 shadow-2xl sm:left-auto sm:right-6 sm:w-[26rem] lg:bottom-6"
     >
       <BellRing className="size-5 shrink-0 text-violet-strong" />
-      <h2 id="device-notification-prompt-title" className="min-w-0 flex-1 font-display font-bold">
+      <h2 id="device-notification-prompt-title" className="min-w-40 flex-1 font-display font-bold">
         {prompt.platform === "web" ? "Enable browser notifications?" : "Enable notifications?"}
       </h2>
       <div className="flex gap-2">

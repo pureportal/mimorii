@@ -48,7 +48,7 @@ export function DashboardsPage() {
   });
 
   if (dashboards.isLoading) return <LoadingState />;
-  if (dashboards.isError) return <ErrorState retry={() => void dashboards.refetch()} />;
+  if (dashboards.isLoadingError) return <ErrorState retry={() => void dashboards.refetch()} />;
   const canManage = activeTeam!.role === "owner" || activeTeam!.role === "admin";
 
   return (

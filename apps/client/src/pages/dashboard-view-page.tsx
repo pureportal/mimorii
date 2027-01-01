@@ -62,7 +62,7 @@ export function DashboardViewPage() {
       </DashboardShell>
     );
   }
-  if (dashboard.isError || !dashboard.data) {
+  if (dashboard.isLoadingError || !dashboard.data) {
     return (
       <DashboardShell>
         <ErrorState retry={() => void dashboard.refetch()} />

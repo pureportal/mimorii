@@ -150,19 +150,18 @@ export function NotificationChannelDialog({
                   onChange={(event) => setWebhookUrl(event.target.value)}
                 />
               </Field>
-              {webhookFormat === null || webhookFormat === "json" ? (
-                <Field>
-                  <FieldLabel htmlFor="channel-webhook-secret">Signing secret</FieldLabel>
-                  <PasswordInput
-                    id="channel-webhook-secret"
-                    name="webhookSecret"
-                    visibilityLabel="signing secret"
-                    maxLength={200}
-                    pattern="whsec_[A-Za-z0-9+\/]{24,}={0,2}"
-                    placeholder="whsec_"
-                  />
-                </Field>
-              ) : null}
+              <Field>
+                <FieldLabel htmlFor="channel-webhook-secret">Signing secret</FieldLabel>
+                <PasswordInput
+                  id="channel-webhook-secret"
+                  name="webhookSecret"
+                  visibilityLabel="signing secret"
+                  maxLength={200}
+                  pattern="whsec_[A-Za-z0-9+\/]{24,}={0,2}"
+                  placeholder="whsec_"
+                  disabled={webhookFormat !== null && webhookFormat !== "json"}
+                />
+              </Field>
             </>
           ) : (
             <Field>
@@ -201,7 +200,7 @@ export function NotificationChannelDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={saving}>
+            <Button type="submit" variant="coral" pending={saving}>
               <BellRing /> {channel ? "Save channel" : "Add channel"}
             </Button>
           </DialogFooter>

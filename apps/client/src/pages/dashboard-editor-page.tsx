@@ -7,7 +7,7 @@ import {
 } from "@mimorii/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowUp, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { DashboardAccessKeyDialog } from "../components/dashboard-access-key-dialog";
@@ -18,6 +18,7 @@ import { Card } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
+import { SwapLabel } from "../components/ui/swap-label";
 import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
@@ -77,8 +78,7 @@ export function DashboardEditorPage() {
     null
   );
 
-  useEffect(() => {
-    if (!dashboard.data || dashboard.data.id === initializedId) return;
+  if (dashboard.data && dashboard.data.id !== initializedId) {
     setInitializedId(dashboard.data.id);
     setName(dashboard.data.title);
     setSlug(dashboard.data.slug);
@@ -86,11 +86,11 @@ export function DashboardEditorPage() {
     setAccessMode(dashboard.data.accessMode);
     setItems(dashboard.data.items);
     setHasAccessKey(dashboard.data.hasAccessKey);
-  }, [dashboard.data, initializedId]);
+  }
 
   if (!canManage) return <Navigate to={appRoutes.dashboards} replace />;
   if ((!isNew && dashboard.isLoading) || resources.isLoading) return <LoadingState />;
-  if ((!isNew && dashboard.isError) || resources.isError) {
+  if ((!isNew && dashboard.isLoadingError) || resources.isLoadingError) {
     return (
       <ErrorState
         retry={() => {
@@ -134,9 +134,7 @@ export function DashboardEditorPage() {
       setItems(result.dashboard.items);
       setHasAccessKey(result.dashboard.hasAccessKey);
       await queryClient.invalidateQueries({ queryKey: [...dashboardsKey, teamId] });
-      if (!isNew) {
-        queryClient.setQueryData([...dashboardKey, id], result.dashboard);
-      }
+      queryClient.setQueryData([...dashboardKey, result.dashboard.id], result.dashboard);
       toast.success(isNew ? "Dashboard created" : "Dashboard saved");
       if (result.accessKey) {
         setShareId(result.dashboard.id);
@@ -189,6 +187,8 @@ export function DashboardEditorPage() {
     }
   }
 
+  const protectedLinkSaved = dashboard.data?.accessMode === "protected";
+
   function openItemDialog(item: DashboardItem | null) {
     setEditingItem(item);
     setDialogRevision((value) => value + 1);
@@ -219,13 +219,13 @@ export function DashboardEditorPage() {
         data-guide-page="dashboards-summary"
         className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
       >
-        <div>
+        <div className="min-w-0">
           <Button asChild variant="ghost" size="sm" className="-ml-3 mb-3">
             <Link to={appRoutes.dashboards}>
               <ArrowLeft /> Shared dashboards
             </Link>
           </Button>
-          <h2 className="font-display text-3xl font-black tracking-tight">
+          <h2 className="min-h-lh truncate font-display text-3xl font-black tracking-tight">
             {isNew ? "New dashboard" : name}
           </h2>
         </div>
@@ -280,34 +280,38 @@ export function DashboardEditorPage() {
           </Field>
         </Card>
 
-        {!isNew && accessMode === "protected" && dashboard.data?.accessMode === "protected" ? (
+        {!isNew && accessMode === "protected" ? (
           <Card className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
             <div>
               <h3 className="font-display font-bold">Protected link</h3>
-              <p className="mt-1 text-sm text-muted">{hasAccessKey ? "Active" : "Revoked"}</p>
+              <p className="mt-1 min-h-lh text-sm text-muted">
+                {protectedLinkSaved ? (hasAccessKey ? "Active" : "Revoked") : null}
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
-                disabled={sharing}
+                disabled={sharing || !protectedLinkSaved}
                 onClick={() => {
                   if (hasAccessKey) setAccessConfirmation("regenerate");
                   else void regenerateAccessKey();
                 }}
               >
-                <KeyRound /> {hasAccessKey ? "Regenerate link" : "Create link"}
+                <KeyRound />
+                <SwapLabel
+                  value={hasAccessKey ? "regenerate" : "create"}
+                  options={{ create: "Create link", regenerate: "Regenerate link" }}
+                />
               </Button>
-              {hasAccessKey ? (
-                <Button
-                  type="button"
-                  variant="danger"
-                  disabled={sharing}
-                  onClick={() => setAccessConfirmation("revoke")}
-                >
-                  Revoke link
-                </Button>
-              ) : null}
+              <Button
+                type="button"
+                variant="danger"
+                disabled={sharing || !protectedLinkSaved || !hasAccessKey}
+                onClick={() => setAccessConfirmation("revoke")}
+              >
+                Revoke link
+              </Button>
             </div>
           </Card>
         ) : null}

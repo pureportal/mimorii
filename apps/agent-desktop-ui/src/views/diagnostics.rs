@@ -1,17 +1,16 @@
 use eframe::egui::{self, Align, Layout, RichText, Vec2};
 
-use crate::agent::{Request, Task};
+use crate::agent::Request;
 use crate::app::AgentApp;
 use crate::model::{DoctorReport, Outcome, count_label};
 use crate::theme::{Palette, Tone};
+use crate::views;
 use crate::widgets;
 
 pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
     let palette = Palette::of(ui);
-    let running = app.is_pending(Task::RunDiagnostics);
     widgets::page_header(ui, "Diagnostics", |ui| {
-        let label = if running { "Running…" } else { "Run again" };
-        if widgets::primary_button(ui, label, !running && !app.is_busy()).clicked() {
+        if widgets::primary_button(ui, "Run again", !app.is_busy()).clicked() {
             app.request(Request::RunDiagnostics);
         }
         if let Some(report) = app.diagnostics.as_ref()
@@ -19,6 +18,9 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
         {
             ui.ctx().copy_text(report.text());
             app.notify(Tone::Success, "Report copied");
+        }
+        if app.diagnostics.is_some() {
+            views::busy_indicator(ui, app.busy_label());
         }
     });
     let Some(report) = app.diagnostics.clone() else {

@@ -26,14 +26,22 @@ export function IncidentLogsPanel({ incident }: { incident: IncidentListItem }) 
 
   if (logs.isLoading) {
     return (
-      <div className="flex justify-center py-6 text-muted">
+      <div className="grid h-full place-items-center text-muted">
         <LoaderCircle className="size-5 animate-spin" aria-label="Loading logs" />
       </div>
     );
   }
-  if (logs.isError) return <p className="text-sm text-coral-strong">{logs.error.message}</p>;
+  if (logs.isLoadingError) {
+    return (
+      <p className="grid h-full place-items-center text-sm text-coral-strong">
+        {logs.error.message}
+      </p>
+    );
+  }
   const { from, to, streams } = logs.data!;
-  if (!streams.length) return <p className="text-sm text-muted">No linked logs</p>;
+  if (!streams.length) {
+    return <p className="grid h-full place-items-center text-sm text-muted">No linked logs</p>;
+  }
   const highlight = { from: incident.startedAt, to: incident.resolvedAt ?? to };
 
   return (

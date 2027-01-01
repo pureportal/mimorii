@@ -80,7 +80,7 @@ export function HeartbeatsPage() {
   });
 
   if (heartbeats.isLoading || resources.isLoading) return <LoadingState />;
-  if (heartbeats.isError || resources.isError) {
+  if (heartbeats.isLoadingError || resources.isLoadingError) {
     return (
       <ErrorState
         retry={() => {
@@ -109,7 +109,6 @@ export function HeartbeatsPage() {
         className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
       >
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-muted">{formatCount(filtered.length, "monitor")}</p>
           <Select
             aria-label="Resource"
             value={resourceId}
@@ -128,6 +127,7 @@ export function HeartbeatsPage() {
               </option>
             ))}
           </Select>
+          <p className="text-sm text-muted">{formatCount(filtered.length, "monitor")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {resources.data?.length ? (

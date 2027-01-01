@@ -7,6 +7,8 @@ use crate::theme::Palette;
 use crate::views;
 use crate::widgets;
 
+const FILTER_WIDTH: f32 = 96.0;
+
 pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
     let palette = Palette::of(ui);
     widgets::page_header(ui, "Activity", |ui| {
@@ -29,7 +31,8 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
             (false, format!("All  {}", checks.len())),
             (true, format!("Problems  {problems}")),
         ] {
-            if widgets::chip(ui, app.activity_problems_only == problems_only, &label).clicked() {
+            let selected = app.activity_problems_only == problems_only;
+            if widgets::chip(ui, selected, &label, FILTER_WIDTH).clicked() {
                 app.activity_problems_only = problems_only;
             }
         }

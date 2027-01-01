@@ -26,29 +26,41 @@ export function AnalyticsPage() {
   const [checkId, setCheckId] = useState("");
   const resources = useResources(teamId);
   const checks = useChecks(teamId);
-  const report = mimoriiApi().query.useQuery("get", "/teams/{teamId}/availability-report", {
-    params: {
-      path: { teamId },
-      query: {
-        from: new Date(`${from}T00:00:00`).toISOString(),
-        to: new Date(`${to}T23:59:59.999`).toISOString(),
-        ...(resourceId ? { resourceId } : {}),
-        ...(checkId ? { checkId } : {}),
+  const report = mimoriiApi().query.useQuery(
+    "get",
+    "/teams/{teamId}/availability-report",
+    {
+      params: {
+        path: { teamId },
+        query: {
+          from: new Date(`${from}T00:00:00`).toISOString(),
+          to: new Date(`${to}T23:59:59.999`).toISOString(),
+          ...(resourceId ? { resourceId } : {}),
+          ...(checkId ? { checkId } : {}),
+        },
       },
     },
-  });
+    {
+      placeholderData: (previous, previousQuery) =>
+        previousQuery?.queryKey[2]?.params.path.teamId === teamId ? previous : undefined,
+    }
+  );
   const availableChecks = checks.data?.filter(
     (check) => !isHealthCheckType(check.type) && (!resourceId || check.resourceId === resourceId)
   );
   const resourceNames = resourceOptionLabels(resources.data ?? []);
 
-  if (resources.isLoading || checks.isLoading || report.isLoading) return <LoadingState />;
-  if (resources.isError || checks.isError || report.isError || !report.data) {
-    return <ErrorState retry={() => void report.refetch()} />;
+  if (resources.isLoading || checks.isLoading) return <LoadingState />;
+  if (resources.isLoadingError || checks.isLoadingError) {
+    return (
+      <ErrorState
+        retry={() => {
+          void resources.refetch();
+          void checks.refetch();
+        }}
+      />
+    );
   }
-  const data = report.data;
-  const timeline = dailyTimeline(data);
-  const hasLatency = timeline.some((day) => day.latencyMs !== null);
 
   return (
     <div className="space-y-6">
@@ -155,17 +167,42 @@ export function AnalyticsPage() {
         </div>
       </Card>
 
+      {report.isLoading ? (
+        <LoadingState />
+      ) : report.data ? (
+        <div
+          aria-busy={report.isPlaceholderData}
+          className={cn("transition-opacity", report.isPlaceholderData && "opacity-60")}
+        >
+          <ReportSections report={report.data} />
+        </div>
+      ) : (
+        <ErrorState retry={() => void report.refetch()} />
+      )}
+    </div>
+  );
+}
+
+function ReportSections({ report }: { report: AvailabilityReport }) {
+  const timeline = dailyTimeline(report);
+  const hasLatency = timeline.some((day) => day.latencyMs !== null);
+  return (
+    <div className="space-y-6">
       <section data-guide-page="reports-summary" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Metric icon={Gauge} label="Availability" value={formatPercent(data.availabilityPercent)} />
-        <Metric icon={Clock3} label="P95 latency" value={formatLatency(data.latencyP95Ms)} />
-        <Metric icon={TriangleAlert} label="Incidents" value={String(data.incidentCount)} />
+        <Metric
+          icon={Gauge}
+          label="Availability"
+          value={formatPercent(report.availabilityPercent)}
+        />
+        <Metric icon={Clock3} label="P95 latency" value={formatLatency(report.latencyP95Ms)} />
+        <Metric icon={TriangleAlert} label="Incidents" value={String(report.incidentCount)} />
         <Metric
           icon={Activity}
           label="Average recovery"
           value={
-            data.meanTimeToRecoverySeconds === null
+            report.meanTimeToRecoverySeconds === null
               ? "—"
-              : formatDuration(Math.round(data.meanTimeToRecoverySeconds))
+              : formatDuration(Math.round(report.meanTimeToRecoverySeconds))
           }
         />
       </section>
@@ -173,10 +210,10 @@ export function AnalyticsPage() {
       <Card data-guide-page="reports-chart">
         <CardHeader>
           <h3 className="font-display font-bold">Availability</h3>
-          <span className="text-xs text-muted">{formatCount(data.totalResults, "result")}</span>
+          <span className="text-xs text-muted">{formatCount(report.totalResults, "result")}</span>
         </CardHeader>
         <CardContent className="h-72 pl-1 sm:pl-3">
-          {data.daily.length ? (
+          {report.daily.length ? (
             <AvailabilityBars points={timeline} showAxes />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-1 text-sm text-muted">
@@ -186,6 +223,20 @@ export function AnalyticsPage() {
           )}
         </CardContent>
       </Card>
+
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Detail label="P50 latency" value={formatLatency(report.latencyP50Ms)} />
+        <Detail label="P99 latency" value={formatLatency(report.latencyP99Ms)} />
+        <Detail label="Degraded" value={formatPercent(report.degradedPercent)} />
+        <Detail
+          label="Mean between failures"
+          value={
+            report.meanTimeBetweenFailuresSeconds === null
+              ? "—"
+              : formatDuration(Math.round(report.meanTimeBetweenFailuresSeconds))
+          }
+        />
+      </section>
 
       {hasLatency ? (
         <Card>
@@ -197,20 +248,6 @@ export function AnalyticsPage() {
           </CardContent>
         </Card>
       ) : null}
-
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Detail label="P50 latency" value={formatLatency(data.latencyP50Ms)} />
-        <Detail label="P99 latency" value={formatLatency(data.latencyP99Ms)} />
-        <Detail label="Degraded" value={formatPercent(data.degradedPercent)} />
-        <Detail
-          label="Mean between failures"
-          value={
-            data.meanTimeBetweenFailuresSeconds === null
-              ? "—"
-              : formatDuration(Math.round(data.meanTimeBetweenFailuresSeconds))
-          }
-        />
-      </section>
     </div>
   );
 }

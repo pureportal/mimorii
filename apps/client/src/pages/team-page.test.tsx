@@ -13,7 +13,10 @@ const { v1Mock, useAuthMock } = vi.hoisted(() => ({
 
 vi.mock("../lib/api", async () => (await import("../test/v1-api")).v1Api(v1Mock));
 vi.mock("../lib/auth", () => ({ useAuth: useAuthMock }));
-vi.mock("../lib/billing", () => ({ useEntitlement: () => false }));
+vi.mock("../lib/billing", () => ({
+  useBillingPlan: () => ({ isLoading: false }),
+  useEntitlement: () => false,
+}));
 
 function renderTeam(role: "owner" | "member", isGlobalAdmin = false) {
   const team = testTeam("team-1", "Operations", role);

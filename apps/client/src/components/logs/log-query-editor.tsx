@@ -1,5 +1,5 @@
 import { LogQueryError, type LogFieldSummary, type LogLabelSummary } from "@mimorii/contracts";
-import { CaseSensitive, Code2, LoaderCircle, Play, Plus, Rows3, X } from "lucide-react";
+import { CaseSensitive, Code2, Play, Plus, Rows3, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { logLevelPresentation } from "../../lib/log-display";
@@ -36,6 +36,7 @@ export function LogQueryEditor({
   labels,
   fields,
   running,
+  failure,
   onRun,
   tools,
   actions,
@@ -44,6 +45,7 @@ export function LogQueryEditor({
   labels: LogLabelSummary[];
   fields: LogFieldSummary[];
   running: boolean;
+  failure: string | undefined;
   onRun: (query: string) => void;
   tools?: ReactNode;
   actions?: ReactNode;
@@ -157,9 +159,9 @@ export function LogQueryEditor({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-3">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center sm:gap-2">
           <div
             role="radiogroup"
             aria-label="Query editor"
@@ -190,8 +192,8 @@ export function LogQueryEditor({
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {actions}
-          <Button type="submit" variant="coral" disabled={running} className="w-full sm:w-auto">
-            {running ? <LoaderCircle className="animate-spin" /> : <Play />}
+          <Button type="submit" variant="coral" pending={running} className="w-full sm:w-auto">
+            <Play />
             Run query
           </Button>
         </div>
@@ -208,7 +210,63 @@ export function LogQueryEditor({
         />
       ) : (
         <div className="grid gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              adding
+                ? "flex-wrap"
+                : "overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+            )}
+          >
+            {adding === "label" ? (
+              <FilterEditor
+                kind="label"
+                suggestions={labels.map((label) => ({
+                  name: label.name,
+                  values: label.values.map((value) => value.value),
+                }))}
+                onCancel={() => setAdding(null)}
+                onAdd={(matcher) => {
+                  setAdding(null);
+                  updateBuilder({ ...builder, matchers: [...builder.matchers, matcher] }, true);
+                }}
+              />
+            ) : adding === "field" ? (
+              <FilterEditor
+                kind="field"
+                suggestions={fields.map((field) => ({
+                  name: field.name,
+                  numeric: field.numeric,
+                  values: field.values.map((value) => value.value),
+                }))}
+                onCancel={() => setAdding(null)}
+                onAdd={(filter) => {
+                  setAdding(null);
+                  updateBuilder({ ...builder, fields: [...builder.fields, filter] }, true);
+                }}
+              />
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => setAdding("label")}
+                >
+                  <Plus /> Label filter
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => setAdding("field")}
+                >
+                  <Plus /> Field filter
+                </Button>
+              </>
+            )}
             {builder.levels.length ? (
               <FilterChip
                 label={`level ${builder.levels.length > 1 ? "=~" : "="} ${builder.levels
@@ -247,53 +305,6 @@ export function LogQueryEditor({
                 }
               />
             ))}
-            {adding === "label" ? (
-              <FilterEditor
-                kind="label"
-                suggestions={labels.map((label) => ({
-                  name: label.name,
-                  values: label.values.map((value) => value.value),
-                }))}
-                onCancel={() => setAdding(null)}
-                onAdd={(matcher) => {
-                  setAdding(null);
-                  updateBuilder({ ...builder, matchers: [...builder.matchers, matcher] }, true);
-                }}
-              />
-            ) : adding === "field" ? (
-              <FilterEditor
-                kind="field"
-                suggestions={fields.map((field) => ({
-                  name: field.name,
-                  numeric: field.numeric,
-                  values: field.values.map((value) => value.value),
-                }))}
-                onCancel={() => setAdding(null)}
-                onAdd={(filter) => {
-                  setAdding(null);
-                  updateBuilder({ ...builder, fields: [...builder.fields, filter] }, true);
-                }}
-              />
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setAdding("label")}
-                >
-                  <Plus /> Label filter
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setAdding("field")}
-                >
-                  <Plus /> Field filter
-                </Button>
-              </>
-            )}
           </div>
           {builder.filters.map((filter, index) => (
             <div
@@ -322,56 +333,61 @@ export function LogQueryEditor({
                 className="h-10 font-mono text-[13px]"
               />
               <div className="flex gap-1">
-                {filter.mode === "contains" || filter.mode === "notContains" ? (
-                  <Button
-                    type="button"
-                    variant={filter.matchCase ? "outline" : "ghost"}
-                    size="icon"
-                    aria-label="Match case"
-                    aria-pressed={filter.matchCase}
-                    title="Match case"
-                    onClick={() => updateFilter(index, { matchCase: !filter.matchCase })}
-                    className={cn(filter.matchCase && "border-lavender text-violet-strong")}
-                  >
-                    <CaseSensitive />
-                  </Button>
-                ) : null}
-                {builder.filters.length > 1 || filter.value ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Remove line filter"
-                    onClick={() => {
-                      const filters = builder.filters.filter((_, position) => position !== index);
-                      updateBuilder(
-                        { ...builder, filters: filters.length ? filters : [emptyFilter] },
-                        Boolean(filter.value)
-                      );
-                    }}
-                  >
-                    <X />
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant={filter.matchCase ? "outline" : "ghost"}
+                  size="icon"
+                  aria-label="Match case"
+                  aria-pressed={filter.matchCase}
+                  title="Match case"
+                  onClick={() => updateFilter(index, { matchCase: !filter.matchCase })}
+                  className={cn(
+                    filter.matchCase && "border-lavender text-violet-strong",
+                    filter.mode !== "contains" && filter.mode !== "notContains" && "invisible"
+                  )}
+                >
+                  <CaseSensitive />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Remove line filter"
+                  className={cn(builder.filters.length === 1 && !filter.value && "invisible")}
+                  onClick={() => {
+                    const filters = builder.filters.filter((_, position) => position !== index);
+                    updateBuilder(
+                      { ...builder, filters: filters.length ? filters : [emptyFilter] },
+                      Boolean(filter.value)
+                    );
+                  }}
+                >
+                  <X />
+                </Button>
               </div>
             </div>
           ))}
-          {builder.filters.length < 10 ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="justify-self-start"
-              onClick={() =>
-                updateBuilder({ ...builder, filters: [...builder.filters, emptyFilter] })
-              }
-            >
-              <Plus /> Line filter
-            </Button>
-          ) : null}
         </div>
       )}
-      <FieldError>{error}</FieldError>
+      <div className="flex items-center gap-3">
+        {mode === "builder" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="shrink-0"
+            disabled={builder.filters.length >= 10}
+            onClick={() =>
+              updateBuilder({ ...builder, filters: [...builder.filters, emptyFilter] })
+            }
+          >
+            <Plus /> Line filter
+          </Button>
+        ) : null}
+        <FieldError className="max-h-8 min-h-8 flex-1 content-center overflow-y-auto sm:min-h-lh">
+          {error || failure}
+        </FieldError>
+      </div>
     </form>
   );
 }

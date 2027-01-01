@@ -187,7 +187,7 @@ export function ChecksPage() {
   };
 
   if (checks.isLoading || resources.isLoading) return <LoadingState />;
-  if (checks.isError || resources.isError)
+  if (checks.isLoadingError || resources.isLoadingError)
     return (
       <ErrorState
         retry={() => {
@@ -300,8 +300,8 @@ export function ChecksPage() {
         <Card data-guide-page="checks-list">
           <CardContent className="divide-y divide-line p-0">
             {canManage ? (
-              <div className="flex min-h-12 flex-wrap items-center gap-2 px-4 py-2 sm:px-5">
-                <label className="flex items-center gap-2.5 text-sm font-medium">
+              <div className="flex min-h-14 items-center gap-2 px-4 py-2 sm:min-h-12 sm:px-5">
+                <label className="flex shrink-0 items-center gap-2.5 text-sm font-medium">
                   <input
                     type="checkbox"
                     aria-label="Select all checks"
@@ -326,7 +326,7 @@ export function ChecksPage() {
                   {selectedIds.length ? `${selectedIds.length.toLocaleString()} selected` : null}
                 </label>
                 {selectedIds.length ? (
-                  <div className="ml-auto flex flex-wrap gap-1">
+                  <div className="ml-auto flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] *:shrink-0 sm:overflow-visible">
                     <Button
                       variant="ghost"
                       size="sm"

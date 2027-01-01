@@ -1,3 +1,22 @@
+.log-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-range {
+  min-height: 2lh;
+  margin: 0;
+  color: var(--view-text-muted);
+}
+
+.log-range[data-tone="danger"] {
+  color: var(--view-danger);
+}
+
+.logs-placeholder {
+  min-height: 320px;
+}
+
 .search {
   display: flex;
   gap: 8px;
@@ -85,6 +104,10 @@
 }
 
 @media (max-width: 480px) {
+  .log-range {
+    min-height: 3lh;
+  }
+
   .log summary {
     grid-template-columns: auto 1fr;
   }

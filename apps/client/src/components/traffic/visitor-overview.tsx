@@ -88,6 +88,7 @@ export function VisitorOverview({ report }: { report: TrafficReport }) {
             value: row.pageviews,
           }))}
         />
+        <AudienceBreakdowns lists={report} valueLabel="Visitors" countOf={(row) => row.visitors} />
         {report.campaigns.length ? (
           <BreakdownList
             title="Campaigns"
@@ -98,7 +99,6 @@ export function VisitorOverview({ report }: { report: TrafficReport }) {
             }))}
           />
         ) : null}
-        <AudienceBreakdowns lists={report} valueLabel="Visitors" countOf={(row) => row.visitors} />
       </section>
     </div>
   );

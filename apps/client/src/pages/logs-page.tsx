@@ -283,6 +283,7 @@ export function LogsPage() {
   const searching =
     (entries.isFetching && !entries.isFetchingNextPage && !entries.isLoading) ||
     (view === "patterns" && patterns.isFetching && !patterns.isLoading);
+  const reconnecting = live && liveLogs.status === "reconnecting";
   const total = volumeOpen ? volume.data?.total : undefined;
   const loadedSummary =
     total === undefined
@@ -300,6 +301,7 @@ export function LogsPage() {
             labels={labels.data?.labels ?? []}
             fields={fields.data?.fields ?? []}
             running={entries.isFetching && !entries.isFetchingNextPage}
+            failure={error?.message}
             onRun={(text) => {
               if (text === query) void entries.refetch();
               else apply({ query: text });
@@ -328,7 +330,7 @@ export function LogsPage() {
                   value={refreshInterval}
                   disabled={!relative || live}
                   onChange={(event) => setRefreshInterval(Number(event.target.value))}
-                  className="h-10 w-auto min-w-32"
+                  className="h-10 w-auto min-w-28 flex-1 pr-4 sm:min-w-32 sm:flex-none sm:pr-9"
                 >
                   {refreshOptions.map((milliseconds) => (
                     <option key={milliseconds} value={milliseconds}>
@@ -345,28 +347,20 @@ export function LogsPage() {
                     live &&
                       liveLogs.status === "live" &&
                       "border-success/50 bg-success/10 text-success-strong",
-                    live &&
-                      liveLogs.status === "reconnecting" &&
-                      "border-warning/50 bg-warning/10 text-warning-strong"
+                    reconnecting && "border-warning/50 bg-warning/10 text-warning-strong"
                   )}
                 >
                   <Radio className={cn(live && liveLogs.status === "live" && "animate-pulse")} />
-                  {live && liveLogs.status === "reconnecting" ? "Reconnecting" : "Live"}
+                  <span className="grid text-left *:col-start-1 *:row-start-1">
+                    <span className={cn(reconnecting && "invisible")}>Live</span>
+                    <span className={cn(!reconnecting && "invisible")}>Reconnecting</span>
+                  </span>
                 </Button>
               </>
             }
           />
         </CardContent>
       </Card>
-
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-danger/40 bg-danger/8 px-4 py-3 text-sm text-danger"
-        >
-          {error.message}
-        </div>
-      ) : null}
 
       <Card>
         <CardHeader className="items-center py-3">
@@ -387,16 +381,12 @@ export function LogsPage() {
         </CardHeader>
         {volumeOpen ? (
           <CardContent className="pt-0">
-            {volume.data ? (
-              <LogVolumeChart
-                volume={volume.data}
-                selectedLevels={levelSelection}
-                onToggleLevel={toggleLevel}
-                onZoom={zoom}
-              />
-            ) : (
-              <div className="h-44" />
-            )}
+            <LogVolumeChart
+              volume={volume.data}
+              selectedLevels={levelSelection}
+              onToggleLevel={toggleLevel}
+              onZoom={zoom}
+            />
           </CardContent>
         ) : null}
       </Card>
@@ -441,9 +431,9 @@ export function LogsPage() {
                   </button>
                 ))}
               </div>
-              {view === "lines" && loadedSummary ? (
-                <span className="text-xs text-muted">{loadedSummary}</span>
-              ) : null}
+              <span className="min-w-[15ch] text-xs tabular-nums text-muted">
+                {view === "lines" && !entries.isLoading ? loadedSummary : null}
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-1">
               <Button

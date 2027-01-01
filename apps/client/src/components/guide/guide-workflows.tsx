@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
-import type { GuideWorkflow } from "./guide-content";
+import type { GuideWorkflow, GuideWorkflowStep } from "./guide-content";
 
 export function GuideWorkflowLibrary({
   workflows,
@@ -83,29 +83,33 @@ export function GuideWorkflowDetail({
         className="h-2 overflow-hidden rounded-full bg-ink/6"
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-coral to-lavender transition-[width] duration-300"
-          style={{ width: `${progress}%` }}
+          className="h-full rounded-full bg-gradient-to-r from-coral to-lavender transition-transform duration-300"
+          style={{ transform: `translateX(${progress - 100}%)` }}
         />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.72fr)]">
-        <section
-          aria-live="polite"
-          className="rounded-3xl border border-lavender/45 bg-surface p-5 sm:p-6"
-        >
-          <p className="text-xs font-bold text-violet-strong">
-            Step {activeStep + 1} of {workflow.steps.length}
-          </p>
-          <h3 className="mt-2 font-display text-2xl font-bold text-ink">{step.title}</h3>
-          <p className="mt-3 text-sm leading-7 text-muted">{step.text}</p>
-          {step.to && step.action ? (
-            <Button asChild variant="coral" className="mt-5">
-              <Link to={step.to} onClick={onNavigate}>
-                {step.action} <ArrowRight />
-              </Link>
-            </Button>
-          ) : null}
-          <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-4">
+        <section className="flex flex-col rounded-3xl border border-lavender/45 bg-surface p-5 sm:p-6">
+          <div className="mb-7 grid *:col-start-1 *:row-start-1">
+            <div aria-live="polite">
+              <p className="text-xs font-bold text-violet-strong">
+                Step {activeStep + 1} of {workflow.steps.length}
+              </p>
+              <StepContent step={step} onNavigate={onNavigate} />
+            </div>
+            {workflow.steps.map((workflowStep, index) =>
+              index === activeStep ? null : (
+                <div
+                  key={workflowStep.title}
+                  aria-hidden="true"
+                  className="invisible pt-[1lh] text-xs"
+                >
+                  <StepContent step={workflowStep} onNavigate={onNavigate} />
+                </div>
+              )
+            )}
+          </div>
+          <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
             <Button
               type="button"
               variant="outline"
@@ -166,5 +170,21 @@ export function GuideWorkflowDetail({
         </ol>
       </div>
     </article>
+  );
+}
+
+function StepContent({ step, onNavigate }: { step: GuideWorkflowStep; onNavigate: () => void }) {
+  return (
+    <>
+      <h3 className="mt-2 font-display text-2xl font-bold text-ink">{step.title}</h3>
+      <p className="mt-3 text-sm leading-7 text-muted">{step.text}</p>
+      {step.to && step.action ? (
+        <Button asChild variant="coral" className="mt-5">
+          <Link to={step.to} onClick={onNavigate}>
+            {step.action} <ArrowRight />
+          </Link>
+        </Button>
+      ) : null}
+    </>
   );
 }

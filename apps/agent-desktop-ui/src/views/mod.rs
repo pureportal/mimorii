@@ -89,6 +89,15 @@ fn column(ui: &mut egui::Ui, width: f32, add_contents: impl FnOnce(&mut egui::Ui
     );
 }
 
+pub fn loading_status(ui: &mut egui::Ui) {
+    ui.add_space(80.0);
+    ui.vertical_centered(|ui| {
+        ui.add(egui::Spinner::new().size(28.0));
+        ui.add_space(8.0);
+        widgets::muted(ui, "Loading agent status…");
+    });
+}
+
 pub fn busy_indicator(ui: &mut egui::Ui, label: Option<&str>) {
     let Some(label) = label else {
         return;

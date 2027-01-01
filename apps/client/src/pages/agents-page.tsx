@@ -16,11 +16,11 @@ import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
-import { Dialog, DialogContent, DialogHeader } from "../components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "../components/ui/field";
+import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
+import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select } from "../components/ui/input";
 import { agentsKey, useAgents } from "../api/agents";
-import { mimoriiApi, type Agent } from "../api/client";
+import { mimoriiApi, type Agent, type Resource } from "../api/client";
 import { getServerUrl } from "../lib/api";
 import { createAgentEnrollmentCode } from "../lib/agent-enrollment";
 import { appRoutes } from "../lib/app-navigation";
@@ -67,14 +67,15 @@ export function AgentsPage() {
   const [actionPending, setActionPending] = useState(false);
   useCreateIntent(true, () => setCreateOpen(true));
   const agents = useAgents(teamId, { refetchInterval: 30_000 });
+  const resources = useResources(teamId);
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: agentsKey }),
       queryClient.invalidateQueries({ queryKey: resourcesKey }),
     ]);
 
-  if (agents.isLoading) return <LoadingState />;
-  if (agents.isError) return <ErrorState retry={() => void agents.refetch()} />;
+  if (agents.isLoading || resources.isLoading) return <LoadingState />;
+  if (agents.isLoadingError) return <ErrorState retry={() => void agents.refetch()} />;
   async function revoke(agent: Agent) {
     setActionPending(true);
     try {
@@ -195,6 +196,7 @@ export function AgentsPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         teamId={teamId}
+        resources={resources.data ?? []}
         onCreated={refresh}
       />
       {editingAgent ? (
@@ -296,15 +298,14 @@ function EditAgentDialog({
               required
             />
           </Field>
-          <FieldError>{error}</FieldError>
-          <div className="flex justify-end gap-2">
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={busy}>
-              {busy ? "Saving…" : "Save changes"}
+            <Button type="submit" variant="coral" pending={busy}>
+              Save changes
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -324,11 +325,13 @@ function CreateAgentDialog({
   open,
   onOpenChange,
   teamId,
+  resources,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   teamId: string;
+  resources: Resource[];
   onCreated: () => Promise<unknown>;
 }) {
   const [name, setName] = useState("");
@@ -339,8 +342,7 @@ function CreateAgentDialog({
   const [created, setCreated] = useState<CreatedAgent | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const resources = useResources(teamId, { enabled: open });
-  const availableResources = (resources.data ?? []).filter(
+  const availableResources = resources.filter(
     (resource) => !resource.agent && resource.kind === (kind === "mobile" ? "device" : "host")
   );
   const resourceLabels = resourceOptionLabels(availableResources);
@@ -546,15 +548,14 @@ function CreateAgentDialog({
                 required
               />
             </Field>
-            <FieldError>{error}</FieldError>
-            <div className="flex justify-end gap-2">
+            <DialogFooter error={error}>
               <Button type="button" variant="ghost" onClick={() => close(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="coral" disabled={busy}>
-                {busy ? "Creating…" : "Create agent"}
+              <Button type="submit" variant="coral" pending={busy}>
+                Create agent
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         )}
       </DialogContent>

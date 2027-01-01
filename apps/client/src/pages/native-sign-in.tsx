@@ -33,10 +33,13 @@ export function NativeSignIn() {
   }
 
   return (
-    <main className="flex justify-center px-5 py-10">
+    <main className="flex min-h-120 items-start justify-center px-5 py-10">
       <Card className="w-full max-w-md p-6">
         <form className="grid gap-5" onSubmit={signIn}>
           <h1 className="font-display text-2xl font-bold">Sign in</h1>
+          <Button type="submit" variant="coral" disabled={pending}>
+            Sign in
+          </Button>
           {showServer ? (
             <Field>
               <FieldLabel htmlFor="server">Server URL</FieldLabel>
@@ -48,16 +51,14 @@ export function NativeSignIn() {
                 required
               />
             </Field>
-          ) : null}
-          <FieldError>{error}</FieldError>
-          <Button type="submit" variant="coral" disabled={pending}>
-            Sign in
-          </Button>
-          {showServer ? null : (
+          ) : (
             <Button type="button" variant="ghost" onClick={() => setShowServer(true)}>
               <ServerCog className="size-4" /> Server
             </Button>
           )}
+          <FieldError role="alert" className="min-h-[2lh]">
+            {error}
+          </FieldError>
         </form>
       </Card>
     </main>

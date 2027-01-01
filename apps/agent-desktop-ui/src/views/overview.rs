@@ -1,4 +1,4 @@
-use eframe::egui::{self, Align, Layout, RichText};
+use eframe::egui::{self, Align, Frame, Layout, Margin, RichText};
 
 use crate::agent::{Request, Task};
 use crate::app::{AgentApp, Page};
@@ -25,7 +25,6 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
         views::busy_indicator(ui, app.busy_label());
     });
     service_card(app, ui, &status);
-    attention(app, ui, &status);
     ui.add_space(14.0);
     metrics(ui, &status);
     ui.add_space(14.0);
@@ -46,14 +45,7 @@ fn loading_or_error(app: &mut AgentApp, ui: &mut egui::Ui) {
                 app.request(Request::Refresh);
             }
         }
-        None => {
-            ui.add_space(80.0);
-            ui.vertical_centered(|ui| {
-                ui.add(egui::Spinner::new().size(28.0));
-                ui.add_space(8.0);
-                widgets::muted(ui, "Loading agent status…");
-            });
-        }
+        None => views::loading_status(ui),
     }
 }
 
@@ -95,51 +87,75 @@ pub fn service_action(app: &mut AgentApp, ui: &mut egui::Ui, service: ServiceSta
     }
 }
 
-fn attention(app: &mut AgentApp, ui: &mut egui::Ui, status: &AgentStatus) {
-    if status.service == ServiceState::NotInstalled {
-        ui.add_space(10.0);
-        widgets::banner(
-            ui,
-            Tone::Danger,
-            "The Mimorii Agent service isn't installed",
-            Some("Reinstall Mimorii Agent to register the Windows service."),
-            None,
-        );
+pub fn attention(app: &mut AgentApp, root: &mut egui::Ui) {
+    let Some(status) = app.status.clone().filter(|status| status.enrolled) else {
+        return;
+    };
+    let not_installed = status.service == ServiceState::NotInstalled;
+    let last_error = status.runtime.and_then(|runtime| {
+        runtime
+            .last_error
+            .map(|message| (message, runtime.last_error_seconds_ago))
+    });
+    let update = app.update.clone().filter(|update| update.update_available);
+    if !not_installed && last_error.is_none() && update.is_none() {
+        return;
     }
-    if let Some(error) = status
-        .runtime
-        .as_ref()
-        .and_then(|runtime| runtime.last_error.as_ref().map(|error| (error, runtime)))
-    {
-        let (message, runtime) = error;
-        let title = runtime.last_error_seconds_ago.map_or_else(
-            || "Last error".to_owned(),
-            |seconds| format!("Last error · {}", format_age(seconds)),
-        );
-        ui.add_space(10.0);
-        if widgets::banner(
-            ui,
-            Tone::Danger,
-            &title,
-            Some(message),
-            Some("Run diagnostics"),
-        ) {
-            app.diagnostics = None;
-            app.navigate(Page::Diagnostics);
-        }
-    }
-    if let Some(update) = app.update.clone().filter(|update| update.update_available) {
-        ui.add_space(10.0);
-        if widgets::banner(
-            ui,
-            Tone::Neutral,
-            &format!("Version {} is available", update.latest_version),
-            Some(&format!("Installed: {}", update.current_version)),
-            Some("Install update"),
-        ) {
-            app.request(Request::InstallUpdate);
-        }
-    }
+    egui::Panel::bottom("attention")
+        .resizable(false)
+        .show_separator_line(false)
+        .frame(
+            Frame::new()
+                .fill(Palette::of(root).background)
+                .inner_margin(Margin {
+                    left: 30,
+                    right: 30,
+                    top: 0,
+                    bottom: 20,
+                }),
+        )
+        .show(root, |ui| {
+            ui.set_max_width(ui.available_width().min(980.0));
+            if not_installed {
+                ui.add_space(10.0);
+                widgets::banner(
+                    ui,
+                    Tone::Danger,
+                    "The Mimorii Agent service isn't installed",
+                    Some("Reinstall Mimorii Agent to register the Windows service."),
+                    None,
+                );
+            }
+            if let Some((message, seconds_ago)) = last_error {
+                let title = seconds_ago.map_or_else(
+                    || "Last error".to_owned(),
+                    |seconds| format!("Last error · {}", format_age(seconds)),
+                );
+                ui.add_space(10.0);
+                if widgets::banner(
+                    ui,
+                    Tone::Danger,
+                    &title,
+                    Some(&message),
+                    Some("Run diagnostics"),
+                ) {
+                    app.diagnostics = None;
+                    app.navigate(Page::Diagnostics);
+                }
+            }
+            if let Some(update) = update {
+                ui.add_space(10.0);
+                if widgets::banner(
+                    ui,
+                    Tone::Neutral,
+                    &format!("Version {} is available", update.latest_version),
+                    Some(&format!("Installed: {}", update.current_version)),
+                    Some("Install update"),
+                ) {
+                    app.request(Request::InstallUpdate);
+                }
+            }
+        });
 }
 
 fn metrics(ui: &mut egui::Ui, status: &AgentStatus) {

@@ -3,6 +3,7 @@ import { BellOff, BellRing, MonitorSmartphone } from "lucide-react";
 import { toast } from "sonner";
 import type { PushCapabilities } from "../api/client";
 import { api } from "../lib/api";
+import { cn } from "../lib/cn";
 import {
   devicePushState,
   disablePush,
@@ -12,6 +13,7 @@ import {
 import { StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
+import { SwapLabel } from "./ui/swap-label";
 
 export function NotificationDeviceCard() {
   const queryClient = useQueryClient();
@@ -46,7 +48,7 @@ export function NotificationDeviceCard() {
     onError: (error) => toast.error(error.message),
   });
 
-  if (capabilities.isLoading || state.isLoading) return null;
+  const loading = capabilities.isLoading || state.isLoading;
   const current = state.data;
   const blocked = !current?.supported
     ? "Notifications unavailable"
@@ -66,27 +68,41 @@ export function NotificationDeviceCard() {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h3 className="font-display font-bold">This device</h3>
-          <StatusBadge status={current?.enabled ? "operational" : "paused"}>
+          <StatusBadge
+            status={current?.enabled ? "operational" : "paused"}
+            className={cn(loading && "invisible")}
+          >
             {current?.enabled ? "Enabled" : "Disabled"}
           </StatusBadge>
         </div>
-        {status ? <p className="mt-1 text-sm text-muted">{status}</p> : null}
+        <p className="mt-1 min-h-lh text-sm text-muted">{loading ? null : status}</p>
       </div>
       {openSettings ? (
         <Button variant="outline" onClick={() => void openNotificationSettings()}>
           Open settings
         </Button>
-      ) : current?.enabled ? (
-        <Button variant="outline" onClick={() => disable.mutate()} disabled={disable.isPending}>
-          <BellOff /> Disable
-        </Button>
       ) : (
         <Button
           variant="outline"
-          onClick={() => enable.mutate()}
-          disabled={Boolean(blocked) || enable.isPending}
+          className={cn(loading && "invisible")}
+          onClick={() => (current?.enabled ? disable.mutate() : enable.mutate())}
+          disabled={Boolean(blocked) || enable.isPending || disable.isPending}
         >
-          <BellRing /> Enable
+          <SwapLabel
+            value={current?.enabled ? "disable" : "enable"}
+            options={{
+              enable: (
+                <>
+                  <BellRing /> Enable
+                </>
+              ),
+              disable: (
+                <>
+                  <BellOff /> Disable
+                </>
+              ),
+            }}
+          />
         </Button>
       )}
     </Card>

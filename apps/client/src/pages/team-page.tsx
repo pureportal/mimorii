@@ -27,7 +27,7 @@ import {
 } from "../api/teams";
 import { ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useEntitlement } from "../lib/billing";
+import { useBillingPlan, useEntitlement } from "../lib/billing";
 import { formatCount, formatInitials } from "../lib/format";
 
 type TeamConfirmation =
@@ -55,6 +55,7 @@ export function TeamPage() {
 
 function TeamDetailsPage() {
   const { session, activeTeam, refreshIdentity } = useAuth();
+  const billing = useBillingPlan();
   const multipleTeams = useEntitlement("teams.multiple");
   const ownsTeam = session!.teams.some((team) => team.role === "owner");
   const teamId = activeTeam!.id;
@@ -74,8 +75,10 @@ function TeamDetailsPage() {
     ]);
   };
 
-  if (members.isLoading || (canManage && invitations.isLoading)) return <LoadingState />;
-  if (members.isError || (canManage && invitations.isError)) {
+  if (members.isLoading || (canManage && invitations.isLoading) || billing.isLoading) {
+    return <LoadingState />;
+  }
+  if (members.isLoadingError || (canManage && invitations.isLoadingError)) {
     return (
       <ErrorState
         retry={() => {
@@ -488,13 +491,12 @@ function InviteDialog({
                 <option value="viewer">Viewer</option>
               </Select>
             </Field>
-            <FieldError>{error}</FieldError>
-            <DialogFooter>
+            <DialogFooter error={error}>
               <Button type="button" variant="ghost" onClick={() => close(false)}>
                 Cancel
               </Button>
-              <Button type="submit" variant="coral" disabled={busy}>
-                {busy ? "Creating…" : "Create invite"}
+              <Button type="submit" variant="coral" pending={busy}>
+                Create invite
               </Button>
             </DialogFooter>
           </form>
@@ -577,16 +579,15 @@ function CreateTeamDialog({
             onReadyChange={setLogoReady}
             onValidationErrorChange={setLogoError}
           />
-          <FieldError>{error ? <span role="alert">{error}</span> : null}</FieldError>
-          <DialogFooter>
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             {upgrade ? (
               <UpgradeNotice />
             ) : (
-              <Button type="submit" variant="coral" disabled={busy || !logoReady}>
-                {busy ? "Creating…" : "Create team"}
+              <Button type="submit" variant="coral" disabled={!logoReady} pending={busy}>
+                Create team
               </Button>
             )}
           </DialogFooter>
@@ -695,38 +696,43 @@ function ManageTeamDialog({
               onReadyChange={setLogoReady}
               onValidationErrorChange={setLogoError}
             />
-            <FieldError>{error ? <span role="alert">{error}</span> : null}</FieldError>
-            <div className="grid gap-2 min-[460px]:flex min-[460px]:justify-between">
-              {canDelete ? (
-                <Button
-                  type="button"
-                  variant="danger"
-                  className="w-full min-[460px]:w-auto"
-                  disabled={busy}
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <Trash2 /> Delete team
-                </Button>
-              ) : (
-                <span />
-              )}
-              <div className="grid grid-cols-2 gap-2 min-[460px]:flex">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full min-[460px]:w-auto"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="coral"
-                  className="w-full min-[460px]:w-auto"
-                  disabled={busy || !logoReady}
-                >
-                  {busy ? "Saving…" : "Save team"}
-                </Button>
+            <div className="grid gap-2">
+              <FieldError role="alert" className="min-h-[3lh] sm:min-h-[2lh]">
+                {error}
+              </FieldError>
+              <div className="grid gap-2 min-[460px]:flex min-[460px]:justify-between">
+                {canDelete ? (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    className="w-full min-[460px]:w-auto"
+                    disabled={busy}
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <Trash2 /> Delete team
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <div className="grid grid-cols-2 gap-2 min-[460px]:flex">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full min-[460px]:w-auto"
+                    onClick={() => onOpenChange(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="coral"
+                    className="w-full min-[460px]:w-auto"
+                    disabled={!logoReady}
+                    pending={busy}
+                  >
+                    Save team
+                  </Button>
+                </div>
               </div>
             </div>
           </form>

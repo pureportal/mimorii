@@ -73,40 +73,9 @@ export function CheckDetailsDialog({
               <div className="rounded-2xl border border-line p-4">
                 <CheckHealthSummary check={currentCheck!} className="max-w-xl" />
               </div>
-              {latestResult?.message ? (
-                <p className="mt-2 line-clamp-2 text-sm text-muted" title={latestResult.message}>
-                  {latestResult.message}
-                </p>
-              ) : null}
             </section>
 
             {check.type === "host" ? <HostMaintenanceResults metrics={latestMetrics} /> : null}
-
-            {history.isLoading ? (
-              <div className="grid h-52 place-items-center text-sm text-muted">
-                Loading history…
-              </div>
-            ) : history.isError ? (
-              <div className="flex h-40 flex-col items-center justify-center gap-3 text-sm text-muted">
-                <span>Check history could not be loaded.</span>
-                <Button variant="outline" size="sm" onClick={() => void history.refetch()}>
-                  Try again
-                </Button>
-              </div>
-            ) : historySeries.length ? (
-              <section>
-                <h3 className="mb-3 text-sm font-semibold">History</h3>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {historySeries.map((series) => (
-                    <CheckMetricHistoryCard key={series.key} check={check} series={series} />
-                  ))}
-                </div>
-              </section>
-            ) : (
-              <div className="grid h-28 place-items-center text-sm text-muted">
-                No metric history yet
-              </div>
-            )}
 
             {Object.keys(latestMetrics).length ? (
               <section>
@@ -128,6 +97,41 @@ export function CheckDetailsDialog({
                 </dl>
               </section>
             ) : null}
+
+            <section>
+              <h3 className="mb-3 text-sm font-semibold">History</h3>
+              {history.isLoading ? (
+                <div className="grid h-52 place-items-center text-sm text-muted">
+                  Loading history…
+                </div>
+              ) : history.isLoadingError ? (
+                <div className="flex h-52 flex-col items-center justify-center gap-3 text-sm text-muted">
+                  <span>Check history could not be loaded.</span>
+                  <Button variant="outline" size="sm" onClick={() => void history.refetch()}>
+                    Try again
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {latestResult?.message ? (
+                    <p className="line-clamp-2 text-sm text-muted" title={latestResult.message}>
+                      {latestResult.message}
+                    </p>
+                  ) : null}
+                  {historySeries.length ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {historySeries.map((series) => (
+                        <CheckMetricHistoryCard key={series.key} check={check} series={series} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid h-52 place-items-center text-sm text-muted">
+                      No metric history yet
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
           </div>
         ) : null}
       </DialogContent>

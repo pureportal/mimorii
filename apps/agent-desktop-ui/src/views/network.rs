@@ -1,25 +1,22 @@
 use eframe::egui::{self, Align, Layout, RichText};
 
-use crate::agent::{Request, Task};
+use crate::agent::Request;
 use crate::app::AgentApp;
 use crate::theme::Palette;
+use crate::views;
 use crate::widgets;
 
 pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
     let palette = Palette::of(ui);
     widgets::page_header(ui, "Network access", |ui| {
         let can_save = app.network_dirty && app.network.is_valid() && !app.is_busy();
-        let label = if app.is_pending(Task::SaveNetworkAccess) {
-            "Saving…"
-        } else {
-            "Save changes"
-        };
-        if widgets::primary_button(ui, label, can_save).clicked() {
+        if widgets::primary_button(ui, "Save changes", can_save).clicked() {
             app.request(Request::SaveNetworkAccess(app.network.input()));
         }
         if app.network_dirty && widgets::secondary_button(ui, "Discard", !app.is_busy()).clicked() {
             app.reset_network_form();
         }
+        views::busy_indicator(ui, app.busy_label());
     });
     widgets::muted(
         ui,
@@ -46,8 +43,8 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
                 &mut form.allowed_cidrs,
                 "192.168.1.0/24, 10.0.0.12/32",
                 false,
-                cidr_error,
             );
+            widgets::field_error(ui, cidr_error);
         },
     );
     restriction(
@@ -63,8 +60,8 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
                 &mut form.allowed_hostnames,
                 "*.internal.example, status.example.com",
                 false,
-                hostname_error,
             );
+            widgets::field_error(ui, hostname_error);
         },
     );
     restriction(
@@ -81,14 +78,12 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
                     (&mut form.tcp, "TCP"),
                     (&mut form.icmp, "ICMP"),
                 ] {
-                    if widgets::chip(ui, *selected, label).clicked() {
+                    if widgets::chip(ui, *selected, label, 0.0).clicked() {
                         *selected = !*selected;
                     }
                 }
             });
-            if let Some(error) = protocol_error {
-                ui.label(RichText::new(error).size(12.5).color(palette.danger));
-            }
+            widgets::field_error(ui, protocol_error);
         },
     );
     restriction(
@@ -104,8 +99,8 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
                 &mut form.allowed_ports,
                 "80, 443, 5432",
                 false,
-                port_error,
             );
+            widgets::field_error(ui, port_error);
         },
     );
     if app.network != previous {
@@ -126,16 +121,13 @@ fn restriction(
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(RichText::new(title).strong().size(15.0).color(palette.text));
-                if !*limited {
-                    widgets::muted(ui, "All allowed");
-                }
+                widgets::muted(ui, if *limited { " " } else { "All allowed" });
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 widgets::switch(ui, limited, toggle);
             });
         });
         if *limited {
-            ui.add_space(8.0);
             fields(ui);
         }
     });

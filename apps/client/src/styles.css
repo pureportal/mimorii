@@ -98,7 +98,12 @@ html {
   color: var(--color-ink);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
   text-rendering: optimizeLegibility;
+}
+
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
 }
 
 body {
@@ -180,6 +185,7 @@ a {
 }
 
 .safe-dialog {
+  top: max(1rem + max(var(--safe-area-top), var(--safe-area-bottom)), (100dvh - 760px) / 2);
   width: calc(
     100% - 2rem - max(var(--safe-area-left), var(--safe-area-right)) -
       max(var(--safe-area-left), var(--safe-area-right))
@@ -198,6 +204,10 @@ a {
   bottom: calc(0.75rem + var(--safe-area-bottom));
   max-height: calc(100dvh - 1.5rem - var(--safe-area-top) - var(--safe-area-bottom));
   transform: translateX(-50%);
+}
+
+.reveal-in-order > :is([data-loading], :has([data-loading], .pp-loading)) ~ * {
+  visibility: hidden;
 }
 
 .safe-floating-bottom {

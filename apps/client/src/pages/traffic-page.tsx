@@ -26,7 +26,7 @@ export function TrafficPage() {
   useCreateIntent(canManage && resources.isSuccess, () => setAddOpen(true));
 
   if (sites.isLoading || resources.isLoading) return <LoadingState />;
-  if (sites.isError || resources.isError || !sites.data) {
+  if (sites.isLoadingError || resources.isLoadingError || !sites.data) {
     return <ErrorState retry={() => void sites.refetch()} />;
   }
   const tracked = new Set(sites.data.map((site) => site.resourceId));

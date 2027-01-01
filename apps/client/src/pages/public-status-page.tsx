@@ -104,6 +104,18 @@ export function PublicStatusPageView() {
     ? ({ "--status-accent": data.accentColor } as CSSProperties)
     : undefined;
 
+  if (page.isLoading) {
+    return (
+      <div
+        className="grid min-h-dvh place-items-center bg-canvas text-ink"
+        data-theme={theme}
+        style={{ colorScheme: theme }}
+      >
+        <LoadingState />
+      </div>
+    );
+  }
+
   return (
     <div
       className="flex min-h-dvh flex-col bg-canvas text-ink"
@@ -141,16 +153,14 @@ export function PublicStatusPageView() {
           </Button>
         </header>
         <main className="flex-1 pb-10">
-          {page.isLoading ? (
-            <LoadingState />
-          ) : page.error instanceof ApiError && page.error.status === 404 ? (
+          {page.error instanceof ApiError && page.error.status === 404 ? (
             <Card className="p-8 text-center">
               <h2 className="font-display text-lg font-bold">This status page isn't available</h2>
               <p className="mt-1 text-sm text-muted">
                 It may be unpublished or the link may be wrong.
               </p>
             </Card>
-          ) : page.isError || !data ? (
+          ) : page.isLoadingError || !data ? (
             <ErrorState retry={() => void page.refetch()} />
           ) : (
             <StatusPageContent

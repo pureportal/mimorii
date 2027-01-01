@@ -83,7 +83,7 @@ export function LogSourcesPage() {
 
   if (!canManage) return <Navigate to={appRoutes.logs} replace />;
   if (sources.isLoading || settings.isLoading) return <LoadingState />;
-  if (sources.isError || settings.isError) {
+  if (sources.isLoadingError || settings.isLoadingError) {
     return (
       <ErrorState
         retry={() => {

@@ -1,4 +1,5 @@
 import "@pureportal/auth-react/styles.css";
+import "./kit-auth.css";
 import { AuthThemeProvider, type AuthTokens } from "@pureportal/auth-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -46,7 +47,7 @@ export function KitAuth({ mode, children }: { mode: "light" | "dark"; children: 
 
 export function KitAuthPage({ mode, children }: { mode: "light" | "dark"; children: ReactNode }) {
   return (
-    <main className="flex justify-center px-5 py-10 sm:py-16">
+    <main className="flex min-h-164 justify-center px-5 py-10 sm:min-h-180 sm:py-16">
       <div className="w-full max-w-md">
         <KitAuth mode={mode}>{children}</KitAuth>
       </div>

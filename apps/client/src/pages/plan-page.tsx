@@ -30,13 +30,20 @@ export function PlanPage() {
   const restore = useRestore(source, { onRestored: refreshPlan });
   const offers = useOffers(source);
 
-  if (plan.loading && !plan.data) return <LoadingState />;
+  const sells = session!.user.isGlobalAdmin;
+  const paid = Boolean(plan.data) && plan.data?.plan !== "free";
+  if ((plan.loading && !plan.data) || (sells && !paid && offers.loading && !offers.data)) {
+    return <LoadingState />;
+  }
   if (!plan.data) return <ErrorState retry={() => plan.reload()} />;
 
-  const sells = session!.user.isGlobalAdmin;
-  const paid = plan.data.plan !== "free";
   const busy = checkout.status === "starting" || checkout.status === "waiting";
   const failure = checkout.error ?? restore.error;
+  const failureMessage = failure
+    ? failure instanceof Error
+      ? failure.message
+      : "Request failed"
+    : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -55,18 +62,8 @@ export function PlanPage() {
               onUpgrade={(id) => void checkout.start(id)}
             />
           ) : null}
-          {checkout.status === "refused" ? (
-            <p role="alert" className="text-sm text-danger">
-              Purchase refused
-            </p>
-          ) : null}
-          {failure ? (
-            <p role="alert" className="text-sm text-danger">
-              {failure instanceof Error ? failure.message : "Request failed"}
-            </p>
-          ) : null}
           {sells ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {paid && links.plan ? <ExternalButton href={links.plan} label="Manage plan" /> : null}
               {paid && links.cancel ? (
                 <ExternalButton href={links.cancel} label="Cancel subscription" />
@@ -78,6 +75,12 @@ export function PlanPage() {
               >
                 Restore purchase
               </Button>
+              <p
+                role="alert"
+                className="min-h-[3lh] min-w-0 basis-full break-words text-sm text-danger sm:min-h-[2lh] sm:flex-1 sm:basis-0"
+              >
+                {checkout.status === "refused" ? "Purchase refused" : failureMessage}
+              </p>
             </div>
           ) : null}
         </CardContent>

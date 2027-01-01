@@ -53,7 +53,9 @@ export function ConnectedAppsCard() {
         </CardHeader>
         <CardContent>
           {connections.isLoading ? <LoadingState /> : null}
-          {connections.isError ? <ErrorState retry={() => void connections.refetch()} /> : null}
+          {connections.isLoadingError ? (
+            <ErrorState retry={() => void connections.refetch()} />
+          ) : null}
           {connections.data?.length ? (
             <div className="divide-y divide-line rounded-xl border border-line">
               {connections.data.map((app) => (
@@ -133,7 +135,7 @@ function ToolCalls({ app }: { app: ConnectedApp }) {
       api<ConnectedAppToolCallsPage>(`/v1/connected-apps/${app.id}/tool-calls?limit=50`),
   });
   if (calls.isLoading) return <LoadingState />;
-  if (calls.isError) return <ErrorState retry={() => void calls.refetch()} />;
+  if (calls.isLoadingError) return <ErrorState retry={() => void calls.refetch()} />;
   if (!calls.data?.items.length)
     return <div className="grid h-24 place-items-center text-sm text-muted">No tool calls</div>;
   return (

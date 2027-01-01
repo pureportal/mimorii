@@ -14,8 +14,8 @@ pub fn show(app: &mut AgentApp, ui: &mut egui::Ui) {
         if widgets::secondary_button(ui, "Open in Notepad", true).clicked() {
             app.open_log();
         }
-        if let Some(logs) = app.logs.as_ref()
-            && widgets::secondary_button(ui, "Copy", true).clicked()
+        if widgets::secondary_button(ui, "Copy", app.logs.is_some()).clicked()
+            && let Some(logs) = app.logs.as_ref()
         {
             ui.ctx().copy_text(logs.clone());
             app.notify(Tone::Success, "Log copied");

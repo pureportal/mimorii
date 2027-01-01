@@ -1,7 +1,7 @@
 import { logSavedSearchLimits } from "@mimorii/contracts";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck, BookmarkPlus, LoaderCircle, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, BookmarkPlus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { mimoriiApi, type SavedLogSearch } from "../../api/client";
@@ -9,7 +9,7 @@ import { savedLogSearchesKey, useSavedLogSearches } from "../../api/logs";
 import { Button } from "../ui/button";
 import { ConfirmationDialog } from "../ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
-import { Field, FieldError, FieldLabel } from "../ui/field";
+import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 
 const itemClass =
@@ -192,17 +192,15 @@ function SaveSearchDialog({
               maxLength={logSavedSearchLimits.name}
               onChange={(event) => setTitle(event.target.value)}
             />
-            <FieldError>{error}</FieldError>
           </Field>
           <pre className="overflow-x-auto rounded-xl border border-line bg-canvas/70 p-3 font-mono text-xs text-muted [scrollbar-width:thin]">
             {query || "{}"}
           </pre>
-          <DialogFooter>
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={pending || !title.trim()}>
-              {pending ? <LoaderCircle className="animate-spin" /> : null}
+            <Button type="submit" variant="coral" pending={pending} disabled={!title.trim()}>
               Save
             </Button>
           </DialogFooter>

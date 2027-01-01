@@ -23,16 +23,24 @@ interface VolumePoint extends Partial<Record<LogLevel, number>> {
 const axisTick = { fill: chartColors.muted, fontSize: 11 };
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const emptyVolume: LogVolume = {
+  from: "",
+  to: "",
+  stepSeconds: 60,
+  total: 0,
+  levels: {},
+  buckets: [],
+};
 const compactFormat = new Intl.NumberFormat(undefined, { notation: "compact" });
 
 export const LogVolumeChart = memo(function LogVolumeChart({
-  volume,
+  volume = emptyVolume,
   selectedLevels,
   onToggleLevel,
   onZoom,
   highlight,
 }: {
-  volume: LogVolume;
+  volume: LogVolume | undefined;
   selectedLevels: LogLevel[];
   onToggleLevel: (level: LogLevel) => void;
   onZoom: (from: Date, to: Date) => void;
@@ -49,9 +57,6 @@ export const LogVolumeChart = memo(function LogVolumeChart({
     [volume]
   );
   const presentLevels = logLevels.filter((level) => volume.levels[level]);
-  const legendLevels = logLevels.filter(
-    (level) => volume.levels[level] || selectedLevels.includes(level)
-  );
   const multiDay = Date.parse(volume.to) - Date.parse(volume.from) > 86_400_000;
   const highlighted = highlight
     ? points.filter(
@@ -75,7 +80,7 @@ export const LogVolumeChart = memo(function LogVolumeChart({
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Levels">
-        {legendLevels.map((level) => {
+        {logLevels.map((level) => {
           const active = selectedLevels.includes(level);
           const dimmed = selectedLevels.length > 0 && !active;
           return (
@@ -96,8 +101,11 @@ export const LogVolumeChart = memo(function LogVolumeChart({
                 style={{ backgroundColor: logLevelPresentation[level].color }}
               />
               {logLevelPresentation[level].label}
-              <span className="font-mono text-[11px] font-medium text-muted">
-                {(volume.levels[level] ?? 0).toLocaleString()}
+              <span
+                title={(volume.levels[level] ?? 0).toLocaleString()}
+                className="min-w-[4ch] text-right font-mono text-[11px] font-medium text-muted"
+              >
+                {compactNumber(volume.levels[level] ?? 0)}
               </span>
             </button>
           );

@@ -20,7 +20,7 @@ export function AdminAudit() {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   if (events.isLoading) return <LoadingState />;
-  if (events.isError) return <ErrorState retry={() => void events.refetch()} />;
+  if (events.isLoadingError) return <ErrorState retry={() => void events.refetch()} />;
   const rows = events.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (

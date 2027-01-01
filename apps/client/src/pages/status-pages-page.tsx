@@ -14,11 +14,13 @@ import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
 import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Textarea } from "../components/ui/input";
+import { SwapLabel } from "../components/ui/swap-label";
 import { api, jsonBody } from "../lib/api";
 import { appRoutes } from "../lib/app-navigation";
+import { cn } from "../lib/cn";
 import { useCreateIntent } from "../lib/create-intent";
 import { useAuth } from "../lib/auth";
-import { useEntitlement, useWithinLimit } from "../lib/billing";
+import { useBillingPlan, useEntitlement, useWithinLimit } from "../lib/billing";
 import { formatCount } from "../lib/format";
 import { slugify } from "../lib/slug";
 import { statusPagePath } from "../lib/status-page-links";
@@ -37,6 +39,7 @@ export function StatusPagesPage() {
   const [badgePage, setBadgePage] = useState<StatusPage | null>(null);
   const pages = useStatusPages(teamId);
   const resources = useResources(teamId);
+  const billing = useBillingPlan();
   const canCreate = useWithinLimit("statuspages.count", pages.data?.length);
   useCreateIntent(
     resources.isSuccess && (activeTeam!.role === "owner" || activeTeam!.role === "admin"),
@@ -69,8 +72,8 @@ export function StatusPagesPage() {
     onSettled: () => setDeletePage(null),
   });
 
-  if (pages.isLoading || resources.isLoading) return <LoadingState />;
-  if (pages.isError || resources.isError) {
+  if (pages.isLoading || resources.isLoading || billing.isLoading) return <LoadingState />;
+  if (pages.isLoadingError || resources.isLoadingError) {
     return (
       <ErrorState
         retry={() => {
@@ -145,24 +148,34 @@ export function StatusPagesPage() {
                 </div>
                 <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
                   {page.published ? (
-                    <>
-                      <Button asChild variant="ghost" size="sm">
-                        <Link to={statusPagePath(page.id, page.slug)} target="_blank">
-                          <ExternalLink /> Open
-                        </Link>
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setBadgePage(page)}>
-                        <BadgeCheck /> Badge
-                      </Button>
-                    </>
-                  ) : null}
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to={statusPagePath(page.id, page.slug)} target="_blank">
+                        <ExternalLink /> Open
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="sm" disabled>
+                      <ExternalLink /> Open
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={!page.published}
+                    onClick={() => setBadgePage(page)}
+                  >
+                    <BadgeCheck /> Badge
+                  </Button>
                   {canManage ? (
                     <>
                       <Button variant="ghost" size="sm" onClick={() => setSubscribersPage(page)}>
                         <Users /> Subscribers
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => toggle.mutate(page)}>
-                        {page.published ? "Unpublish" : "Publish"}
+                        <SwapLabel
+                          value={page.published ? "unpublish" : "publish"}
+                          options={{ publish: "Publish", unpublish: "Unpublish" }}
+                        />
                       </Button>
                       <Button
                         variant="outline"
@@ -264,7 +277,7 @@ function SubscribersDialog({
           <DialogHeader title="Subscribers" />
           {subscribers.isLoading ? (
             <LoadingState />
-          ) : subscribers.isError ? (
+          ) : subscribers.isLoadingError ? (
             <ErrorState retry={() => void subscribers.refetch()} />
           ) : subscribers.data?.length ? (
             <div className="max-h-[55vh] space-y-2 overflow-y-auto">
@@ -440,16 +453,15 @@ function StatusPageDialog({
                     onChange={(event) => setAccentColor(event.target.value.toLowerCase())}
                     className="h-10 w-14 cursor-pointer rounded-lg border border-line bg-surface p-1"
                   />
-                  {accentColor ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setAccentColor(null)}
-                    >
-                      Reset
-                    </Button>
-                  ) : null}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={cn(!accentColor && "invisible")}
+                    onClick={() => setAccentColor(null)}
+                  >
+                    Reset
+                  </Button>
                 </div>
               </Field>
             </div>

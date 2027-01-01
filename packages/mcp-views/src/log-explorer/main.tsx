@@ -20,6 +20,9 @@ function LogExplorerView() {
   const [error, setError] = useState("");
   const locale = context.locale;
   const query = draft ?? data?.query ?? "";
+  const range = data
+    ? `${formatDateTime(data.from, locale)} – ${formatDateTime(data.to, locale)}`
+    : "";
 
   useEffect(() => {
     if (!app || !data) return undefined;
@@ -81,39 +84,30 @@ function LogExplorerView() {
   return (
     <main className="view">
       <header className="bar">
-        <div>
+        <div className="log-heading">
           <h1>Logs</h1>
-          {data ? (
-            <span className="muted">
-              {formatDateTime(data.from, locale)} – {formatDateTime(data.to, locale)}
-            </span>
-          ) : null}
+          <p className="log-range" data-tone={error ? "danger" : undefined} aria-live="polite">
+            {error || range}
+          </p>
         </div>
         <FullscreenButton app={app} context={context} />
       </header>
-      {data ? (
-        <div className="search" role="search">
-          <input
-            aria-label="Query"
-            value={query}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") search();
-            }}
-            placeholder='{service="api"} |= "timeout"'
-            spellCheck={false}
-          />
-          <button type="button" onClick={search} disabled={loading}>
-            Search
-          </button>
-        </div>
-      ) : null}
-      {error ? (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {failed && !data ? <p className="error">Couldn’t load logs.</p> : null}
+      <div className="search" role="search">
+        <input
+          aria-label="Query"
+          value={query}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") search();
+          }}
+          placeholder='{service="api"} |= "timeout"'
+          spellCheck={false}
+          disabled={!data}
+        />
+        <button type="button" onClick={search} disabled={!data || loading}>
+          Search
+        </button>
+      </div>
       {data ? (
         data.items.length === 0 ? (
           <p className="muted">No entries</p>
@@ -124,12 +118,14 @@ function LogExplorerView() {
             ))}
           </ul>
         )
-      ) : failed ? null : (
-        <div className="skeleton" aria-busy="true" />
+      ) : failed ? (
+        <p className="error logs-placeholder">Couldn’t load logs.</p>
+      ) : (
+        <div className="skeleton logs-placeholder" aria-busy="true" />
       )}
       {data?.nextCursor ? (
-        <button type="button" onClick={loadMore} disabled={loading}>
-          {loading ? "Loading…" : "Load more"}
+        <button type="button" onClick={loadMore} disabled={loading} aria-busy={loading}>
+          Load more
         </button>
       ) : null}
     </main>

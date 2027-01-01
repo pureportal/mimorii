@@ -51,9 +51,9 @@ function IncidentCardView() {
     return (
       <main className="view">
         {failed ? (
-          <p className="error">Couldn’t load the incident.</p>
+          <p className="error incident-placeholder">Couldn’t load the incident.</p>
         ) : (
-          <div className="skeleton" aria-busy="true" />
+          <div className="skeleton incident-placeholder" aria-busy="true" />
         )}
       </main>
     );
@@ -84,25 +84,26 @@ function IncidentCardView() {
           </dd>
         </div>
       </dl>
-      {error ? (
-        <p className="error" role="alert">
+      <div className="bar">
+        <div className="actions">
+          <button type="button" onClick={() => void app?.openLink({ url: data.webUrl })}>
+            Open in Mimorii
+          </button>
+          {canAcknowledge ? (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void acknowledge(data)}
+              disabled={acknowledging}
+              aria-busy={acknowledging}
+            >
+              Acknowledge
+            </button>
+          ) : null}
+        </div>
+        <p className="error outcome" role="alert">
           {error}
         </p>
-      ) : null}
-      <div className="actions">
-        {canAcknowledge ? (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => void acknowledge(data)}
-            disabled={acknowledging}
-          >
-            {acknowledging ? "Acknowledging…" : "Acknowledge"}
-          </button>
-        ) : null}
-        <button type="button" onClick={() => void app?.openLink({ url: data.webUrl })}>
-          Open in Mimorii
-        </button>
       </div>
     </main>
   );

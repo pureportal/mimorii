@@ -1,0 +1,43 @@
+.pp-auth :is(form, fieldset, .pp-stack) > [role="alert"] {
+  align-content: center;
+  min-block-size: 4.1rem;
+  margin-block: -0.75rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.pp-auth .pp-screen form:only-of-type {
+  display: contents;
+}
+
+.pp-auth .pp-screen :is(form:only-of-type, .pp-stack:has(> form:only-of-type)) > [role="alert"] {
+  order: 1;
+}
+
+.pp-auth .pp-screen form:only-of-type > button:not([type="button"]),
+.pp-auth .pp-screen form:only-of-type ~ :not([role="alert"]) {
+  order: 2;
+}
+
+.pp-auth
+  .pp-screen
+  .pp-stack:not(:has(> [role="alert"], > form > [role="alert"]))
+  > form:only-of-type
+  > button:not([type="button"]) {
+  margin-block-start: 3.6rem;
+}
+
+.pp-auth
+  :is(
+    dialog .pp-stack:not(:has(> form:only-of-type)),
+    .pp-stack:has(> fieldset):not(:has(> form))
+  ):not(:has(> [role="alert"]))::after {
+  content: "";
+  min-block-size: 4.1rem;
+  margin-block: -0.75rem;
+}
+
+.pp-auth :is(.pp-copy > button, pre + button) {
+  min-inline-size: 6.75rem;
+}

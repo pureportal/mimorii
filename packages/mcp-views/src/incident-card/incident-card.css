@@ -11,6 +11,21 @@
 }
 
 .facts dd {
+  min-height: 2lh;
   margin: 2px 0 0;
   font-weight: var(--font-weight-medium, 500);
+}
+
+.outcome {
+  min-height: 2lh;
+}
+
+.incident-placeholder {
+  min-height: 178px;
+}
+
+@media (max-width: 480px) {
+  .outcome {
+    min-height: 3lh;
+  }
 }

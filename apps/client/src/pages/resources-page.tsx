@@ -58,16 +58,13 @@ export function ResourcesPage() {
     [searched, sort, status]
   );
   const statusCounts = useMemo(() => {
-    const counts = new Map<ResourceStatusFilter, number>();
-    for (const resource of searched) {
-      counts.set(resource.status, (counts.get(resource.status) ?? 0) + 1);
-      if (resource.inMaintenance) counts.set("maintenance", (counts.get("maintenance") ?? 0) + 1);
-    }
+    const totals = countStatuses(resources.data ?? []);
+    const matches = countStatuses(searched);
     return resourceStatusFilters.flatMap((value) => {
-      const count = counts.get(value);
-      return count ? [{ value, count }] : [];
+      const total = totals.get(value);
+      return total ? [{ value, total, count: matches.get(value) ?? 0 }] : [];
     });
-  }, [searched]);
+  }, [resources.data, searched]);
   const hasFilters = Boolean(search.trim()) || kind !== "all" || status !== "all";
 
   const invalidate = async () => {
@@ -79,7 +76,7 @@ export function ResourcesPage() {
   };
 
   if (resources.isLoading) return <LoadingState />;
-  if (resources.isError) return <ErrorState retry={() => void resources.refetch()} />;
+  if (resources.isLoadingError) return <ErrorState retry={() => void resources.refetch()} />;
 
   return (
     <div className="space-y-5">
@@ -131,14 +128,16 @@ export function ResourcesPage() {
         <div role="group" aria-label="Resource state" className="flex flex-wrap gap-1.5">
           <StatusFilterChip
             label="All"
+            total={resources.data?.length ?? 0}
             count={searched.length}
             active={status === "all"}
             onClick={() => setStatus("all")}
           />
-          {statusCounts.map(({ value, count }) => (
+          {statusCounts.map(({ value, total, count }) => (
             <StatusFilterChip
               key={value}
               label={resourceStatusLabels[value]}
+              total={total}
               count={count}
               tone={value}
               active={status === value}
@@ -231,14 +230,25 @@ const statusDots: Record<ResourceStatusFilter, string> = {
   maintenance: "bg-violet-strong",
 };
 
+function countStatuses(resources: Resource[]): Map<ResourceStatusFilter, number> {
+  const counts = new Map<ResourceStatusFilter, number>();
+  for (const resource of resources) {
+    counts.set(resource.status, (counts.get(resource.status) ?? 0) + 1);
+    if (resource.inMaintenance) counts.set("maintenance", (counts.get("maintenance") ?? 0) + 1);
+  }
+  return counts;
+}
+
 function StatusFilterChip({
   label,
+  total,
   count,
   tone,
   active,
   onClick,
 }: {
   label: string;
+  total: number;
   count: number;
   tone?: ResourceStatusFilter;
   active: boolean;
@@ -259,7 +269,13 @@ function StatusFilterChip({
       {tone ? (
         <span aria-hidden="true" className={cn("size-2 rounded-full", statusDots[tone])} />
       ) : null}
-      {label} <span className="tabular-nums text-ink/70">{count}</span>
+      {label}{" "}
+      <span
+        className="text-center tabular-nums text-ink/70"
+        style={{ minWidth: `${String(total).length}ch` }}
+      >
+        {count}
+      </span>
     </button>
   );
 }

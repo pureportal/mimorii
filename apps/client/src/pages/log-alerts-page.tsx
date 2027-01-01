@@ -10,9 +10,10 @@ import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
+import { SwapLabel } from "../components/ui/swap-label";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
-import { useEntitlement } from "../lib/billing";
+import { useBillingPlan, useEntitlement } from "../lib/billing";
 import { cn } from "../lib/cn";
 import { formatCount, formatRelative } from "../lib/format";
 import { formatLogAlertCondition, formatLogAlertWindow } from "../lib/log-alert-format";
@@ -33,6 +34,7 @@ export function LogAlertsPage() {
   const teamId = team.id;
   const canEdit = team.role !== "viewer";
   const canDelete = team.role === "owner" || team.role === "admin";
+  const billing = useBillingPlan();
   const entitled = useEntitlement("logs.pattern_alerts");
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -77,8 +79,8 @@ export function LogAlertsPage() {
     onSettled: () => setDeleteRule(null),
   });
 
-  if (rules.isLoading) return <LoadingState />;
-  if (rules.isError) return <ErrorState retry={() => void rules.refetch()} />;
+  if (rules.isLoading || billing.isLoading) return <LoadingState />;
+  if (rules.isLoadingError) return <ErrorState retry={() => void rules.refetch()} />;
   const items = rules.data ?? [];
   const firing = items.filter((rule) => rule.state === "firing").length;
 
@@ -199,8 +201,21 @@ export function LogAlertsPage() {
                           disabled={toggle.isPending}
                           onClick={() => toggle.mutate(rule)}
                         >
-                          {rule.enabled ? <Pause /> : <Play />}
-                          {rule.enabled ? "Pause" : "Resume"}
+                          <SwapLabel
+                            value={rule.enabled ? "pause" : "resume"}
+                            options={{
+                              pause: (
+                                <>
+                                  <Pause /> Pause
+                                </>
+                              ),
+                              resume: (
+                                <>
+                                  <Play /> Resume
+                                </>
+                              ),
+                            }}
+                          />
                         </Button>
                         <Button
                           variant="ghost"

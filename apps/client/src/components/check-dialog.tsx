@@ -35,7 +35,7 @@ import { agentOnlyCheckTypes, checkTypeLabels } from "../lib/check-types";
 import { resourceOptionLabels } from "../lib/resource-option-labels";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
-import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Field, FieldLabel } from "./ui/field";
 import { Input, PasswordInput, Select } from "./ui/input";
 import type { Check, CheckConfig, Resource } from "../api/client";
 
@@ -297,7 +297,7 @@ export function CheckDialog({
                 </Select>
               </Field>
             ) : null}
-            {type === "database" || (type === "http" && fields.secretHeaderName.trim()) ? (
+            {type === "database" || type === "http" ? (
               <Field>
                 <FieldLabel htmlFor="check-secret">
                   {type === "database" ? "Password" : "Secret header value"}
@@ -307,6 +307,7 @@ export function CheckDialog({
                   visibilityLabel={type === "database" ? "password" : "secret header value"}
                   value={secret}
                   onChange={(event) => setSecret(event.target.value)}
+                  disabled={type === "http" && !fields.secretHeaderName.trim()}
                   autoComplete="new-password"
                 />
               </Field>
@@ -327,13 +328,12 @@ export function CheckDialog({
             onEnabledChange={setEnabled}
           />
 
-          <FieldError>{error}</FieldError>
-          <DialogFooter>
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={busy || resources.length === 0}>
-              {busy ? "Saving…" : "Save check"}
+            <Button type="submit" variant="coral" pending={busy} disabled={resources.length === 0}>
+              Save check
             </Button>
           </DialogFooter>
         </form>

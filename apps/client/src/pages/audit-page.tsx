@@ -23,7 +23,7 @@ const subjectLinks: Partial<Record<string, (id: string) => string>> = {
 
 export function AuditPage() {
   const plan = useBillingPlan();
-  if (plan.isError) return <ErrorState retry={() => void plan.refetch()} />;
+  if (plan.isLoadingError) return <ErrorState retry={() => void plan.refetch()} />;
   if (!plan.data) return <LoadingState />;
   if (!plan.data.entitlements.includes("teams.multiple")) return <UpgradeState title="Audit log" />;
   return <AuditEvents />;
@@ -46,7 +46,7 @@ function AuditEvents() {
   });
 
   if (events.isLoading) return <LoadingState />;
-  if (events.isError) return <ErrorState retry={() => void events.refetch()} />;
+  if (events.isLoadingError) return <ErrorState retry={() => void events.refetch()} />;
   const rows = events.data?.pages.flatMap((page) => page.items) ?? [];
   const query = search.trim().toLowerCase();
   const visible = query

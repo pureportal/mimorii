@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import type { AuthorizationDecision, AuthorizationRequest, ConnectionScope } from "../api/client";
 import { Brand } from "../components/brand";
@@ -29,13 +29,15 @@ export function OAuthConsentPage() {
     );
   }
 
+  return <Consent requestId={requestId} />;
+}
+
+function ConsentCard({ children }: { children: ReactNode }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-canvas px-5 py-10">
       <div className="w-full max-w-md">
         <Brand className="mb-6 justify-center" />
-        <Card className="p-6 sm:p-8">
-          <Consent requestId={requestId} />
-        </Card>
+        <Card className="p-6 sm:p-8">{children}</Card>
       </div>
     </main>
   );
@@ -105,7 +107,7 @@ function Decision({
   }
 
   return (
-    <>
+    <ConsentCard>
       <div className="flex items-start gap-3">
         {request.logoUri ? (
           <img src={request.logoUri} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
@@ -139,10 +141,10 @@ function Decision({
           ))}
         </ul>
       )}
-      <div className="mt-5">
-        <FieldError>{error}</FieldError>
-      </div>
-      <div className="mt-6 grid grid-cols-2 gap-3">
+      <FieldError role="alert" className="mt-4 min-h-[3lh] sm:min-h-[2lh]">
+        {error}
+      </FieldError>
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <Button type="button" variant="outline" disabled={busy} onClick={() => decide("deny")}>
           {firstParty ? "Cancel" : "Deny"}
         </Button>
@@ -150,17 +152,15 @@ function Decision({
           {firstParty ? "Sign in" : "Allow"}
         </Button>
       </div>
-    </>
+    </ConsentCard>
   );
 }
 
 function Failure({ message }: { message: string }) {
   return (
-    <div>
+    <ConsentCard>
       <h1 className="font-display text-2xl font-black tracking-tight">Authorization failed</h1>
-      <div className="mt-4">
-        <FieldError>{message}</FieldError>
-      </div>
-    </div>
+      <FieldError className="mt-4">{message}</FieldError>
+    </ConsentCard>
   );
 }

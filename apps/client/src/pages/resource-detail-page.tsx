@@ -43,8 +43,8 @@ import { StatusBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { ConfirmationDialog } from "../components/ui/confirmation-dialog";
-import { Dialog, DialogContent, DialogHeader } from "../components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "../components/ui/field";
+import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../components/ui/dialog";
+import { Field, FieldLabel } from "../components/ui/field";
 import { Input, Select, Textarea } from "../components/ui/input";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
@@ -133,8 +133,21 @@ export function ResourceDetailPage() {
     ]);
   };
 
-  if (resource.isLoading || checks.isLoading || heartbeats.isLoading) return <LoadingState />;
-  if (resource.isError || checks.isError || heartbeats.isError || !resource.data)
+  if (
+    resource.isLoading ||
+    checks.isLoading ||
+    heartbeats.isLoading ||
+    agents.isLoading ||
+    alerts.isLoading ||
+    trafficSites.isLoading
+  )
+    return <LoadingState />;
+  if (
+    resource.isLoadingError ||
+    checks.isLoadingError ||
+    heartbeats.isLoadingError ||
+    !resource.data
+  )
     return (
       <ErrorState
         retry={() => {
@@ -194,9 +207,11 @@ export function ResourceDetailPage() {
                   {resource.data.title}
                 </h2>
                 <StatusBadge status={resource.data.status} />
+              </div>
+              <div className="mt-2 flex h-6 items-center gap-3 text-sm text-muted">
+                {resourceTypeLabel(resource.data)}
                 {resource.data.inMaintenance ? <StatusBadge status="maintenance" /> : null}
               </div>
-              <p className="mt-2 text-sm text-muted">{resourceTypeLabel(resource.data)}</p>
               {resource.data.description ? (
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
                   {resource.data.description}
@@ -329,7 +344,7 @@ export function ResourceDetailPage() {
           )}
         </Card>
 
-        <div data-guide-page="resource-monitors" className="space-y-6">
+        <div data-guide-page="resource-monitors" className="min-w-0 space-y-6">
           <Card>
             <CardHeader>
               <h3 className="font-display font-bold">Checks</h3>
@@ -755,10 +770,11 @@ function AlertRuleDialog({
             />
             Enabled
           </label>
-          <FieldError>{error}</FieldError>
-          <Button type="submit" variant="coral" disabled={busy}>
-            {busy ? "Saving…" : rule ? "Save" : "Save alert"}
-          </Button>
+          <DialogFooter error={error}>
+            <Button type="submit" variant="coral" pending={busy}>
+              {rule ? "Save" : "Save alert"}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -890,15 +906,14 @@ function EditResourceDialog({
               />
             </Field>
           ) : null}
-          <FieldError>{error}</FieldError>
-          <div className="flex justify-end gap-2">
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={busy}>
-              {busy ? "Saving…" : "Save"}
+            <Button type="submit" variant="coral" pending={busy}>
+              Save
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

@@ -8,7 +8,7 @@ import {
   LogQueryError,
   type IncidentImpact,
 } from "@mimorii/contracts";
-import { FlaskConical, LoaderCircle } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { formatLogAlertWindow } from "../../lib/log-alert-format";
@@ -126,9 +126,9 @@ export function LogAlertDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="flex h-[760px] max-w-2xl flex-col">
         <DialogHeader title={rule ? "Edit alert rule" : "Add alert rule"} />
-        <form className="grid gap-4" onSubmit={submit}>
+        <form className="flex flex-1 flex-col gap-4" onSubmit={submit}>
           <Field>
             <FieldLabel htmlFor="log-alert-name">Name</FieldLabel>
             <Input
@@ -153,7 +153,9 @@ export function LogAlertDialog({
               }}
               className="min-h-20 font-mono text-[13px] leading-6"
             />
-            <FieldError>{query.trim() ? queryError : null}</FieldError>
+            <FieldError className="max-sm:min-h-[2lh]">
+              {query.trim() ? queryError : null}
+            </FieldError>
           </Field>
           <fieldset className="grid gap-2">
             <legend className="mb-1.5 text-sm font-medium text-ink">Condition</legend>
@@ -251,29 +253,30 @@ export function LogAlertDialog({
           </label>
 
           <div className="rounded-xl border border-line bg-canvas/40 p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {preview ? (
-                <p className="text-sm">
-                  <span className="font-semibold">{preview.matchCount.toLocaleString()}</span>{" "}
-                  matching {preview.matchCount === 1 ? "line" : "lines"} in the last{" "}
-                  {formatLogAlertWindow(windowSeconds)} ·{" "}
-                  <span className={preview.conditionMet ? "text-danger" : "text-success-strong"}>
-                    {preview.conditionMet ? "Would open an incident" : "Condition not met"}
-                  </span>
-                </p>
-              ) : (
-                <span />
-              )}
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={Boolean(queryError) || previewing || !Number(threshold)}
+                pending={previewing}
+                disabled={Boolean(queryError) || !Number(threshold)}
                 onClick={() => void runPreview()}
               >
-                {previewing ? <LoaderCircle className="animate-spin" /> : <FlaskConical />}
+                <FlaskConical />
                 Test rule
               </Button>
+              <p className="min-h-[2lh] text-sm sm:min-h-lh sm:flex-1 sm:text-right" role="status">
+                {preview ? (
+                  <>
+                    <span className="font-semibold">{preview.matchCount.toLocaleString()}</span>{" "}
+                    matching {preview.matchCount === 1 ? "line" : "lines"} in the last{" "}
+                    {formatLogAlertWindow(windowSeconds)} ·{" "}
+                    <span className={preview.conditionMet ? "text-danger" : "text-success-strong"}>
+                      {preview.conditionMet ? "Would open an incident" : "Condition not met"}
+                    </span>
+                  </>
+                ) : null}
+              </p>
             </div>
             {preview?.samples.length ? (
               <ol className="mt-3 grid gap-1 font-mono text-xs">
@@ -294,13 +297,11 @@ export function LogAlertDialog({
             ) : null}
           </div>
 
-          <FieldError>{error}</FieldError>
-          <DialogFooter>
+          <DialogFooter className="mt-auto" error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={saving || Boolean(queryError)}>
-              {saving ? <LoaderCircle className="animate-spin" /> : null}
+            <Button type="submit" variant="coral" pending={saving} disabled={Boolean(queryError)}>
               {rule ? "Save rule" : "Add rule"}
             </Button>
           </DialogFooter>

@@ -63,7 +63,9 @@ export function WebhooksCard() {
         </CardHeader>
         <CardContent>
           {subscriptions.isLoading ? <LoadingState /> : null}
-          {subscriptions.isError ? <ErrorState retry={() => void subscriptions.refetch()} /> : null}
+          {subscriptions.isLoadingError ? (
+            <ErrorState retry={() => void subscriptions.refetch()} />
+          ) : null}
           {subscriptions.data?.length ? (
             <div className="divide-y divide-line rounded-xl border border-line">
               {subscriptions.data.map((subscription) => (
@@ -217,7 +219,7 @@ function DeliveriesDialog({
       <DialogContent className="max-w-2xl">
         <DialogHeader title="Deliveries" />
         {deliveries.isLoading ? <LoadingState /> : null}
-        {deliveries.isError ? <ErrorState retry={() => void deliveries.refetch()} /> : null}
+        {deliveries.isLoadingError ? <ErrorState retry={() => void deliveries.refetch()} /> : null}
         {deliveries.data?.items.length ? (
           <div className="max-h-96 divide-y divide-line overflow-y-auto rounded-xl border border-line">
             {deliveries.data.items.map((delivery) => (

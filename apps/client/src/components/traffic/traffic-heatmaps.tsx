@@ -1,5 +1,5 @@
 import { trafficDevices, type TrafficDevice } from "@mimorii/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ExternalLink, Flame } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -39,6 +39,7 @@ export function TrafficHeatmaps({
         })}`
       ),
     enabled: site.heatmapsEnabled,
+    placeholderData: keepPreviousData,
   });
 
   async function openOverlay() {
@@ -98,23 +99,27 @@ export function TrafficHeatmaps({
             </Button>
           ))}
         </div>
-        {path.includes(":id") ? null : (
-          <Button
-            variant="coral"
-            size="sm"
-            className="ml-auto"
-            disabled={opening || !heatmap.data?.clicks}
-            onClick={() => void openOverlay()}
-          >
-            <ExternalLink /> Open heatmap
-          </Button>
-        )}
+        <Button
+          variant="coral"
+          size="sm"
+          className="ml-auto"
+          disabled={opening || path.includes(":id") || !heatmap.data?.clicks}
+          onClick={() => void openOverlay()}
+        >
+          <ExternalLink /> Open heatmap
+        </Button>
       </div>
 
       {heatmap.isLoading ? (
         <LoadingState />
       ) : heatmap.data ? (
-        <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+        <section
+          aria-busy={heatmap.isPlaceholderData}
+          className={cn(
+            "grid gap-6 transition-opacity xl:grid-cols-[1.5fr_1fr]",
+            heatmap.isPlaceholderData && "opacity-60"
+          )}
+        >
           <Card>
             <CardHeader>
               <h3 className="font-display font-bold">Clicks</h3>

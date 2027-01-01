@@ -1,4 +1,3 @@
-import { LoaderCircle } from "lucide-react";
 import { Button, type ButtonProps } from "./button";
 import { Dialog, DialogContent, DialogHeader } from "./dialog";
 
@@ -53,8 +52,7 @@ export function ConfirmationDialog({
           >
             {cancelLabel}
           </Button>
-          <Button type="button" variant={confirmVariant} disabled={pending} onClick={onConfirm}>
-            {pending ? <LoaderCircle className="animate-spin" /> : null}
+          <Button type="button" variant={confirmVariant} pending={pending} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

@@ -36,7 +36,7 @@ export function SignInProviderCard() {
     queryFn: () => api<{ provider: SignInProvider | null }>("/v1/sign-in-settings"),
   });
   if (provider.isLoading) return <LoadingState />;
-  if (provider.isError) return <ErrorState retry={() => void provider.refetch()} />;
+  if (provider.isLoadingError) return <ErrorState retry={() => void provider.refetch()} />;
   const current = provider.data!.provider;
   return <ProviderForm key={JSON.stringify(current)} current={current} />;
 }
@@ -147,11 +147,16 @@ function ProviderForm({ current }: { current: SignInProvider | null }) {
               className="size-5 accent-[var(--color-coral)]"
             />
           </label>
-          <FieldError>{error}</FieldError>
-          <div className="flex justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Button type="submit" variant="coral" disabled={busy}>
               Save provider
             </Button>
+            <FieldError
+              role="alert"
+              className="order-first min-h-[3lh] basis-full sm:order-none sm:min-h-[2lh] sm:flex-1 sm:basis-0"
+            >
+              {error}
+            </FieldError>
             {current ? (
               <Button
                 type="button"

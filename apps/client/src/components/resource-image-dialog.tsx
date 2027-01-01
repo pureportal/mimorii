@@ -1,4 +1,4 @@
-import { LoaderCircle, RefreshCw, Upload } from "lucide-react";
+import { RefreshCw, Upload } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { mimoriiApi, type Resource } from "../api/client";
@@ -114,23 +114,18 @@ export function ResourceImageDialog({
             onReadyChange={setImageReady}
             onValidationErrorChange={setValidationError}
           />
-          <FieldError>{refreshError ? <span role="alert">{refreshError}</span> : null}</FieldError>
+          <FieldError role="alert">{refreshError}</FieldError>
           <div className="flex flex-wrap justify-between gap-2">
             {resource.kind === "service" ? (
               <Button
                 type="button"
                 variant="outline"
+                pending={operation === "refreshing"}
                 disabled={busy}
                 onClick={() => void refreshFavicon()}
               >
-                <RefreshCw
-                  className={
-                    operation === "refreshing"
-                      ? "animate-spin motion-reduce:animate-none"
-                      : undefined
-                  }
-                />
-                {operation === "refreshing" ? "Updating…" : "Update favicon"}
+                <RefreshCw />
+                Update favicon
               </Button>
             ) : (
               <span />
@@ -144,13 +139,14 @@ export function ResourceImageDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="coral" disabled={busy || !file || !imageReady}>
-                {operation === "uploading" ? (
-                  <LoaderCircle className="animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <Upload />
-                )}
-                {operation === "uploading" ? "Uploading…" : "Save image"}
+              <Button
+                type="submit"
+                variant="coral"
+                pending={operation === "uploading"}
+                disabled={busy || !file || !imageReady}
+              >
+                <Upload />
+                Save image
               </Button>
             </div>
           </div>

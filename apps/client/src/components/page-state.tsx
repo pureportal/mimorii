@@ -27,7 +27,7 @@ export function StateArtwork({
 
 export function LoadingState() {
   return (
-    <div role="status" className="grid min-h-48 place-items-center">
+    <div role="status" data-loading="" className="grid min-h-48 place-items-center">
       <div className="size-8 animate-spin rounded-full border-3 border-lavender-soft border-t-lavender" />
       <span className="sr-only">Loading</span>
     </div>

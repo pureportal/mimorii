@@ -161,16 +161,6 @@ export function AgentApp() {
                 <StatusValue label="Plan" value={planName(state.serverPlan)} />
               ) : null}
             </div>
-            {state.backgroundRestricted ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending !== null}
-                onClick={() => void openSettings()}
-              >
-                <Settings /> Allow background access
-              </Button>
-            ) : null}
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
@@ -189,6 +179,16 @@ export function AgentApp() {
                 <Unplug /> Disconnect
               </Button>
             </div>
+            {state.backgroundRestricted ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending !== null}
+                onClick={() => void openSettings()}
+              >
+                <Settings /> Allow background access
+              </Button>
+            ) : null}
           </Card>
         ) : state ? (
           <Card className="p-5">
@@ -236,17 +236,24 @@ export function AgentApp() {
                 </Field>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <Button type="submit" variant="coral" size="lg" disabled={pending !== null}>
-                  {pending === "activate" ? "Activating…" : "Activate"}
+                <Button
+                  type="submit"
+                  variant="coral"
+                  size="lg"
+                  disabled={pending !== null}
+                  pending={pending === "activate"}
+                >
+                  Activate
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="lg"
                   disabled={pending !== null}
+                  pending={pending === "scan"}
                   onClick={() => void scanAndActivate()}
                 >
-                  <ScanLine /> {pending === "scan" ? "Scanning…" : "Scan QR"}
+                  <ScanLine /> Scan QR
                 </Button>
               </div>
               <button

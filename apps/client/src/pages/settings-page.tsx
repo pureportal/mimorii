@@ -60,7 +60,7 @@ export function SettingsPage() {
   noticesUrl.pathname = "/THIRD_PARTY_NOTICES.md";
 
   return (
-    <div data-guide-page="account-settings" className="grid gap-6 xl:grid-cols-2">
+    <div data-guide-page="account-settings" className="reveal-in-order grid gap-6 xl:grid-cols-2">
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -85,10 +85,12 @@ export function SettingsPage() {
               <FieldLabel htmlFor="settings-email">Email</FieldLabel>
               <Input id="settings-email" value={session!.user.email ?? ""} disabled />
             </Field>
-            <FieldError>{profileError}</FieldError>
-            <Button type="submit" variant="coral" className="justify-self-end">
-              Save profile
-            </Button>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <FieldError className="min-h-[3lh]">{profileError}</FieldError>
+              <Button type="submit" variant="coral" className="shrink-0 self-end sm:self-auto">
+                Save profile
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
@@ -154,10 +156,12 @@ export function SettingsPage() {
                   required
                 />
               </Field>
-              <FieldError>{serverError}</FieldError>
-              <Button type="submit" variant="outline" className="justify-self-end">
-                Save & sign out
-              </Button>
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <FieldError className="min-h-[3lh]">{serverError}</FieldError>
+                <Button type="submit" variant="outline" className="shrink-0 self-end sm:self-auto">
+                  Save & sign out
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>

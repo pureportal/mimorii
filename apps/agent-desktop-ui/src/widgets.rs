@@ -25,6 +25,7 @@ pub fn tinted_card(palette: Palette, tone: Tone) -> Frame {
 pub fn page_header(ui: &mut egui::Ui, title: &str, actions: impl FnOnce(&mut egui::Ui)) {
     let palette = Palette::of(ui);
     ui.horizontal(|ui| {
+        ui.set_min_height(38.0);
         ui.label(RichText::new(title).size(24.0).strong().color(palette.text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), actions);
     });
@@ -108,7 +109,7 @@ pub fn link_button(ui: &mut egui::Ui, label: &str) -> Response {
     )
 }
 
-pub fn chip(ui: &mut egui::Ui, selected: bool, label: &str) -> Response {
+pub fn chip(ui: &mut egui::Ui, selected: bool, label: &str, min_width: f32) -> Response {
     let palette = Palette::of(ui);
     let text = RichText::new(label).color(if selected {
         palette.primary_text
@@ -131,7 +132,7 @@ pub fn chip(ui: &mut egui::Ui, selected: bool, label: &str) -> Response {
                 },
             ))
             .corner_radius(CornerRadius::same(255))
-            .min_size(Vec2::new(0.0, 32.0)),
+            .min_size(Vec2::new(min_width, 32.0)),
     );
     response.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, selected, label));
     response
@@ -271,24 +272,27 @@ pub fn text_field(
     value: &mut String,
     hint: &str,
     password: bool,
-    error: Option<&str>,
 ) -> Response {
     let palette = Palette::of(ui);
     ui.label(RichText::new(label).strong().size(13.0).color(palette.text));
     ui.add_space(4.0);
-    let response = ui.add(
+    ui.add(
         TextEdit::singleline(value)
             .password(password)
             .hint_text(hint)
             .margin(Margin::symmetric(12, 9))
             .background_color(palette.input_background)
             .desired_width(f32::INFINITY),
+    )
+}
+
+pub fn field_error(ui: &mut egui::Ui, error: Option<&str>) {
+    let palette = Palette::of(ui);
+    ui.label(
+        RichText::new(error.unwrap_or(" "))
+            .size(12.5)
+            .color(palette.danger),
     );
-    if let Some(error) = error {
-        ui.add_space(2.0);
-        ui.label(RichText::new(error).size(12.5).color(palette.danger));
-    }
-    response
 }
 
 pub fn empty_state(ui: &mut egui::Ui, title: &str, detail: &str) {

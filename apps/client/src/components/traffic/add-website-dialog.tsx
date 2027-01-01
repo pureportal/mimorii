@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api, jsonBody } from "../../lib/api";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
-import { Field, FieldError, FieldLabel } from "../ui/field";
+import { Field, FieldLabel } from "../ui/field";
 import { Input, Select } from "../ui/input";
 import type { Resource, TrafficSite } from "../../api/client";
 import { splitDomains } from "../../api/traffic";
@@ -81,13 +81,12 @@ export function AddWebsiteDialog({
               onChange={(event) => setDomain(event.target.value)}
             />
           </Field>
-          {error ? <FieldError>{error}</FieldError> : null}
-          <DialogFooter>
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={busy || !selectedResourceId}>
-              {busy ? "Adding…" : "Add website"}
+            <Button type="submit" variant="coral" pending={busy} disabled={!selectedResourceId}>
+              Add website
             </Button>
           </DialogFooter>
         </form>

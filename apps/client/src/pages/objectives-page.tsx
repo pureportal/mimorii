@@ -15,7 +15,7 @@ import { Input, Select } from "../components/ui/input";
 import { mimoriiApi, type Objective, type Resource } from "../api/client";
 import { appRoutes } from "../lib/app-navigation";
 import { useAuth } from "../lib/auth";
-import { useEntitlement } from "../lib/billing";
+import { useBillingPlan, useEntitlement } from "../lib/billing";
 import { formText } from "../lib/form-data";
 import { isHealthCheckType } from "../lib/check-health";
 import { formatCount, formatDuration, formatLatency, formatPercent } from "../lib/format";
@@ -31,6 +31,7 @@ export function ObjectivesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selected, setSelected] = useState<Objective | null>(null);
   const [deleteObjective, setDeleteObjective] = useState<Objective | null>(null);
+  const billing = useBillingPlan();
   const entitled = useEntitlement("slo");
   const objectives = mimoriiApi().query.useInfiniteQuery(
     "get",
@@ -59,8 +60,10 @@ export function ObjectivesPage() {
     onSettled: () => setDeleteObjective(null),
   });
 
-  if (objectives.isLoading || resources.isLoading || checks.isLoading) return <LoadingState />;
-  if (objectives.isError || resources.isError || checks.isError) {
+  if (objectives.isLoading || resources.isLoading || checks.isLoading || billing.isLoading) {
+    return <LoadingState />;
+  }
+  if (objectives.isLoadingError || resources.isLoadingError || checks.isLoadingError) {
     return (
       <ErrorState
         retry={() => {

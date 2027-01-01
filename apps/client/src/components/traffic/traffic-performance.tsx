@@ -35,7 +35,7 @@ export function TrafficPerformance({ report }: { report: TrafficReport }) {
           const vital = vitals.get(name.toLowerCase());
           return (
             <Card key={name} className="p-5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex min-h-6 items-center justify-between gap-2">
                 <p className="text-xs font-semibold" title={vitalLabels[name]}>
                   {name}
                 </p>

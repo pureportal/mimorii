@@ -5,7 +5,7 @@ import {
   type McpUiDisplayMode,
   type McpUiHostContext,
 } from "@modelcontextprotocol/ext-apps/react";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { version } from "../../package.json";
 
 export interface ViewState<TData> {
@@ -36,11 +36,11 @@ export function useView<TData>(name: string, displayModes: McpUiDisplayMode[]): 
   });
   useHostStyles(app, app?.getHostContext());
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (app) setContext({ ...app.getHostContext() });
   }, [app]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const insets = context.safeAreaInsets;
     if (!insets) return;
     const style = document.documentElement.style;

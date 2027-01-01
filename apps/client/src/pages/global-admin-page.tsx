@@ -30,7 +30,7 @@ export function GlobalAdminPage({ section }: { section: PlatformSection }) {
   });
 
   if (section === "overview" && statistics.isLoading) return <LoadingState />;
-  if (section === "overview" && statistics.isError) {
+  if (section === "overview" && statistics.isLoadingError) {
     return <ErrorState retry={() => void statistics.refetch()} />;
   }
 
@@ -46,7 +46,7 @@ export function GlobalAdminPage({ section }: { section: PlatformSection }) {
         {section === "users" ? <AdminUsers /> : null}
         {section === "teams" ? <AdminTeams /> : null}
         {section === "settings" ? (
-          <div className="space-y-6">
+          <div className="reveal-in-order space-y-6">
             <AdminSettings />
             <SignInProviderCard />
             <LanDiscoveryCard />

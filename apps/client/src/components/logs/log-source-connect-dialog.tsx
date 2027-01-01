@@ -86,22 +86,25 @@ export function LogSourceConnectDialog({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={sending}
+                pending={sending}
                 onClick={() => void sendTest()}
               >
-                {sending ? <LoaderCircle className="animate-spin" /> : <Send />}
+                <Send />
                 Send test log
               </Button>
-              {receivedRecently ? (
-                <Button asChild variant="coral" size="sm">
-                  <Link
-                    to={`${appRoutes.logs}?${new URLSearchParams({ from: "now-15m", to: "now" })}`}
-                    onClick={() => onOpenChange(false)}
-                  >
-                    <ScrollText /> Open Explore
-                  </Link>
-                </Button>
-              ) : null}
+              <Button
+                asChild
+                variant="coral"
+                size="sm"
+                className={cn(!receivedRecently && "invisible")}
+              >
+                <Link
+                  to={`${appRoutes.logs}?${new URLSearchParams({ from: "now-15m", to: "now" })}`}
+                  onClick={() => onOpenChange(false)}
+                >
+                  <ScrollText /> Open Explore
+                </Link>
+              </Button>
             </div>
           </div>
           {token ? <CopyBlock label="Token" value={token} compact /> : null}

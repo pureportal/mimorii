@@ -158,7 +158,7 @@ export function ImageUploadField({
         type="file"
         accept={imageAssetAccept}
         aria-label={label}
-        aria-describedby={`${requirementsId}${visibleError ? ` ${errorId}` : ""}`}
+        aria-describedby={`${requirementsId} ${errorId}`}
         aria-invalid={Boolean(visibleError)}
         className="peer sr-only"
         disabled={disabled}
@@ -220,9 +220,9 @@ export function ImageUploadField({
             />
             {stateContent.title}
           </span>
-          {stateContent.detail ? (
-            <span className="mt-1 block truncate text-xs text-muted">{stateContent.detail}</span>
-          ) : null}
+          <span className="mt-1 block min-h-lh truncate text-xs text-muted">
+            {stateContent.detail}
+          </span>
           <span id={requirementsId} className="mt-1 block text-xs text-muted">
             {imageAssetRequirements}
           </span>
@@ -236,12 +236,8 @@ export function ImageUploadField({
           </span>
         ) : null}
       </label>
-      <FieldError>
-        {visibleError ? (
-          <span id={errorId} role="alert">
-            {visibleError}
-          </span>
-        ) : null}
+      <FieldError id={errorId} role="alert">
+        {visibleError}
       </FieldError>
     </Field>
   );

@@ -10,7 +10,7 @@ import { AppSetupForm } from "./app-setup-form";
 import { CheckTypeIcon } from "./check-type-icon";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "./ui/dialog";
-import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Field, FieldLabel } from "./ui/field";
 import { Input, Select } from "./ui/input";
 
 type SetupMode = "website" | "port" | "service" | "app";
@@ -166,9 +166,9 @@ export function AddResourceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className={cn("flex flex-col", mode === "website" && "h-[760px]")}>
         <DialogHeader title="Add resource" />
-        <div className="grid grid-cols-1 gap-5">
+        <div className="flex flex-1 flex-col gap-5">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <ModeButton
               active={mode === "website"}
@@ -206,7 +206,7 @@ export function AddResourceDialog({
               }}
             />
           ) : (
-            <form className="grid grid-cols-1 gap-5" onSubmit={submit}>
+            <form className="flex flex-1 flex-col gap-5" onSubmit={submit}>
               {mode !== "service" ? (
                 <div
                   className={mode === "port" ? "grid gap-4 sm:grid-cols-[1fr_120px]" : "grid gap-4"}
@@ -243,14 +243,6 @@ export function AddResourceDialog({
                   ) : null}
                 </div>
               ) : null}
-              {mode === "website" && websiteUrl ? (
-                <WebsitePreview
-                  url={websiteUrl}
-                  discovery={discovered}
-                  loading={discovery.isFetching || discoveryUrl !== websiteUrl}
-                  direct={!agentId}
-                />
-              ) : null}
               <Field>
                 <FieldLabel htmlFor="resource-name">Name</FieldLabel>
                 <Input
@@ -267,26 +259,6 @@ export function AddResourceDialog({
                   required={mode === "service"}
                 />
               </Field>
-              {suggestedChecks.length ? (
-                <fieldset className="grid gap-2">
-                  <legend className="mb-2 text-sm font-semibold">Checks</legend>
-                  {suggestedChecks.map((check) => (
-                    <SuggestedCheck
-                      key={check.type}
-                      check={check}
-                      selected={!skippedChecks.has(check.type)}
-                      onSelectedChange={(selected) =>
-                        setSkippedChecks((current) => {
-                          const next = new Set(current);
-                          if (selected) next.delete(check.type);
-                          else next.add(check.type);
-                          return next;
-                        })
-                      }
-                    />
-                  ))}
-                </fieldset>
-              ) : null}
               {mode === "website" || mode === "port" ? (
                 <Field>
                   <FieldLabel htmlFor="resource-agent">Run from</FieldLabel>
@@ -358,17 +330,45 @@ export function AddResourceDialog({
                   </div>
                 </details>
               ) : null}
-              <FieldError>{error}</FieldError>
-              <DialogFooter>
+              {mode === "website" && websiteUrl ? (
+                <WebsitePreview
+                  url={websiteUrl}
+                  discovery={discovered}
+                  loading={discovery.isFetching || discoveryUrl !== websiteUrl}
+                  direct={!agentId}
+                />
+              ) : null}
+              {suggestedChecks.length ? (
+                <fieldset className="grid min-w-0 grid-cols-1 gap-2">
+                  <legend className="mb-2 text-sm font-semibold">Checks</legend>
+                  {suggestedChecks.map((check) => (
+                    <SuggestedCheck
+                      key={check.type}
+                      check={check}
+                      selected={!skippedChecks.has(check.type)}
+                      onSelectedChange={(selected) =>
+                        setSkippedChecks((current) => {
+                          const next = new Set(current);
+                          if (selected) next.delete(check.type);
+                          else next.add(check.type);
+                          return next;
+                        })
+                      }
+                    />
+                  ))}
+                </fieldset>
+              ) : null}
+              <DialogFooter className="mt-auto" error={error}>
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   variant="coral"
-                  disabled={busy || (mode === "website" && !websiteUrl)}
+                  pending={busy}
+                  disabled={mode === "website" && !websiteUrl}
                 >
-                  {busy ? "Adding…" : "Add resource"}
+                  Add resource
                 </Button>
               </DialogFooter>
             </form>
@@ -413,14 +413,17 @@ function WebsitePreview({
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{discovery?.title ?? address.hostname}</p>
-        <p className="truncate text-xs text-muted">
-          {[displayAddress(address), discovery?.description].filter(Boolean).join(" · ")}
-        </p>
-        {discovery && !discovery.reachable && direct ? (
-          <p className="mt-1 text-xs text-warning-strong">
-            Mimorii can't reach this address. Run the checks from an agent on its network.
-          </p>
-        ) : null}
+        <div className="min-h-[3lh] text-xs sm:min-h-[2lh]">
+          {discovery && !discovery.reachable && direct ? (
+            <p className="text-warning-strong">
+              Mimorii can't reach this address. Run the checks from an agent on its network.
+            </p>
+          ) : (
+            <p className="line-clamp-3 break-words text-muted sm:line-clamp-2">
+              {[displayAddress(address), discovery?.description].filter(Boolean).join(" · ")}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

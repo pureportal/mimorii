@@ -146,7 +146,12 @@ export function HeartbeatDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={saving || resources.length === 0}>
+            <Button
+              type="submit"
+              variant="coral"
+              pending={saving}
+              disabled={resources.length === 0}
+            >
               <Radio /> {heartbeat ? "Save heartbeat" : "Add heartbeat"}
             </Button>
           </DialogFooter>

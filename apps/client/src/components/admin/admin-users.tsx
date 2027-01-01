@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Search, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -6,12 +6,13 @@ import { EmptyState, ErrorState, LoadingState } from "../page-state";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader } from "../ui/card";
 import { ConfirmationDialog } from "../ui/confirmation-dialog";
-import { Dialog, DialogContent, DialogHeader } from "../ui/dialog";
-import { Field, FieldError, FieldLabel } from "../ui/field";
+import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
+import { Field, FieldLabel } from "../ui/field";
 import { Input, Select } from "../ui/input";
 import type { PlatformUser, PlatformUsersPage } from "../../api/client";
 import { api, jsonBody } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { cn } from "../../lib/cn";
 import { formatCount, formatRelative } from "../../lib/format";
 
 const PAGE_SIZE = 20;
@@ -35,12 +36,10 @@ export function AdminUsers() {
       return api<PlatformUsersPage>(`/v1/platform-users?${query}`);
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
   const rows = users.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = users.data?.pages[0]?.totalCount ?? 0;
-
-  if (users.isLoading) return <LoadingState />;
-  if (users.isError) return <ErrorState retry={() => void users.refetch()} />;
+  const total = users.data?.pages[0]?.totalCount;
 
   function submitSearch(event: FormEvent) {
     event.preventDefault();
@@ -66,7 +65,9 @@ export function AdminUsers() {
       <CardHeader className="flex-col sm:flex-row sm:items-end">
         <div>
           <h3 className="font-display font-bold">Users</h3>
-          <p className="mt-1 text-xs text-muted">{formatCount(total, "account")}</p>
+          <p className="mt-1 min-h-lh text-xs text-muted">
+            {total === undefined ? null : formatCount(total, "account")}
+          </p>
         </div>
         <form
           className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto"
@@ -95,8 +96,18 @@ export function AdminUsers() {
           </Select>
         </form>
       </CardHeader>
-      <CardContent className="p-0 xl:p-5 xl:pt-2">
-        {rows.length ? (
+      <CardContent
+        aria-busy={users.isPlaceholderData}
+        className={cn(
+          "p-0 transition-opacity xl:p-5 xl:pt-2",
+          users.isPlaceholderData && "opacity-60"
+        )}
+      >
+        {users.isLoading ? (
+          <LoadingState />
+        ) : users.isLoadingError ? (
+          <ErrorState retry={() => void users.refetch()} />
+        ) : rows.length ? (
           <>
             <div className="divide-y divide-line xl:hidden">
               {rows.map((user) => (
@@ -343,15 +354,14 @@ function AccessDialog({
                 <option value="administrator">Global Administrator</option>
               </Select>
             </Field>
-            <FieldError>{error}</FieldError>
-            <div className="flex justify-end gap-2">
+            <DialogFooter error={error}>
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="coral" disabled={busy}>
                 Save access
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

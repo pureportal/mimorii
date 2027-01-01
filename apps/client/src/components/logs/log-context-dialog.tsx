@@ -28,7 +28,7 @@ export function LogContextDialog({
       <DialogContent className="max-h-[min(92vh,900px)] max-w-5xl">
         <DialogHeader title="Log context">{labels || undefined}</DialogHeader>
         {context.isLoading ? <LoadingState /> : null}
-        {context.isError ? <ErrorState retry={() => void context.refetch()} /> : null}
+        {context.isLoadingError ? <ErrorState retry={() => void context.refetch()} /> : null}
         {context.data ? (
           <ol className="overflow-hidden rounded-xl border border-line font-mono text-[12.5px] leading-5">
             {[...context.data.before, context.data.entry, ...context.data.after].map((line) => (

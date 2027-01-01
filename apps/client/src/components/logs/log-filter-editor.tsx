@@ -11,6 +11,7 @@ import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { validateRegexValue } from "../../lib/log-query-builder";
 import { Button } from "../ui/button";
+import { FieldError } from "../ui/field";
 import { Input, Select } from "../ui/input";
 
 export interface FilterSuggestion {
@@ -38,7 +39,7 @@ const numericText = /^-?\d+(?:\.\d+)?$/;
 
 export function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex h-8 max-w-full items-center gap-1 rounded-lg border border-lavender/40 bg-lavender-soft pl-2.5 font-mono text-xs text-violet-strong">
+    <span className="inline-flex h-8 max-w-full shrink-0 items-center gap-1 rounded-lg border border-lavender/40 bg-lavender-soft pl-2.5 font-mono text-xs text-violet-strong">
       <span className="truncate">{label}</span>
       <button
         type="button"
@@ -152,7 +153,7 @@ export function FilterEditor(props: FilterEditorProps) {
           Cancel
         </Button>
       </div>
-      {error ? <p className="text-xs font-medium text-danger">{error}</p> : null}
+      <FieldError className="sm:w-40">{error}</FieldError>
     </div>
   );
 }

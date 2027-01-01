@@ -46,6 +46,8 @@ export function TrafficSitePage() {
     queryKey: ["get", "/traffic-sites/{trafficSiteId}/report", id, range.toString()],
     queryFn: () => api<TrafficReport>(`/v1/traffic-sites/${id}/report?${range}`),
     enabled: tab !== "setup",
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === id ? previous : undefined,
   });
   const live = useQuery({
     queryKey: ["get", "/traffic-sites/{trafficSiteId}/live", id],
@@ -54,37 +56,68 @@ export function TrafficSitePage() {
   });
 
   if (site.isLoading) return <LoadingState />;
-  if (site.isError || !site.data) return <ErrorState retry={() => void site.refetch()} />;
+  if (site.isLoadingError || !site.data) return <ErrorState retry={() => void site.refetch()} />;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div className="min-w-0">
-          <Button asChild variant="ghost" size="sm" className="-ml-3 mb-2">
-            <Link to={appRoutes.traffic}>
-              <ArrowLeft /> Traffic
+      <div className="min-w-0">
+        <Button asChild variant="ghost" size="sm" className="-ml-3 mb-2">
+          <Link to={appRoutes.traffic}>
+            <ArrowLeft /> Traffic
+          </Link>
+        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-display text-3xl font-black tracking-tight">
+            <Link to={appRoutes.resource(site.data.resourceId)} className="hover:underline">
+              {site.data.title}
             </Link>
-          </Button>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-display text-3xl font-black tracking-tight">
-              <Link to={appRoutes.resource(site.data.resourceId)} className="hover:underline">
-                {site.data.title}
-              </Link>
-            </h2>
-            <span className="flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success-strong">
-              <span
-                className={cn(
-                  "size-2 rounded-full",
-                  live.data?.visitors ? "animate-pulse bg-success" : "bg-ink/20"
-                )}
-              />
-              {(live.data?.visitors ?? 0).toLocaleString()} online
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-muted">{site.data.domains.join(", ")}</p>
+          </h2>
+          <span className="flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold tabular-nums text-success-strong">
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                live.data?.visitors ? "animate-pulse bg-success" : "bg-ink/20"
+              )}
+            />
+            {(live.data?.visitors ?? 0).toLocaleString()} online
+          </span>
+        </div>
+        <p className="mt-2 text-sm text-muted">{site.data.domains.join(", ")}</p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div
+          role="tablist"
+          aria-label="Traffic views"
+          className="flex min-w-0 max-w-full flex-1 gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5"
+        >
+          {tabs.map((candidate) => (
+            <button
+              key={candidate.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === candidate.id}
+              className={cn(
+                "flex h-9 shrink-0 items-center rounded-xl px-3.5 text-sm font-semibold text-muted transition hover:bg-ink/5 hover:text-ink",
+                tab === candidate.id && "bg-lavender-soft text-violet-strong"
+              )}
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                if (candidate.id === "overview") next.delete("tab");
+                else next.set("tab", candidate.id);
+                setSearchParams(next, { replace: true });
+              }}
+            >
+              {candidate.label}
+            </button>
+          ))}
         </div>
         {tab !== "setup" ? (
-          <div role="group" aria-label="Range" className="flex flex-wrap gap-1.5">
+          <div
+            role="group"
+            aria-label="Range"
+            className="flex basis-full flex-wrap gap-1.5 lg:basis-auto"
+          >
             {trafficRanges.map((candidate) => (
               <Button
                 key={candidate.id}
@@ -105,33 +138,6 @@ export function TrafficSitePage() {
         ) : null}
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Traffic views"
-        className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5"
-      >
-        {tabs.map((candidate) => (
-          <button
-            key={candidate.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === candidate.id}
-            className={cn(
-              "flex h-9 shrink-0 items-center rounded-xl px-3.5 text-sm font-semibold text-muted transition hover:bg-ink/5 hover:text-ink",
-              tab === candidate.id && "bg-lavender-soft text-violet-strong"
-            )}
-            onClick={() => {
-              const next = new URLSearchParams(searchParams);
-              if (candidate.id === "overview") next.delete("tab");
-              else next.set("tab", candidate.id);
-              setSearchParams(next, { replace: true });
-            }}
-          >
-            {candidate.label}
-          </button>
-        ))}
-      </div>
-
       {tab === "setup" ? (
         <TrafficSetup
           site={site.data}
@@ -147,14 +153,21 @@ export function TrafficSitePage() {
         />
       ) : report.isLoading ? (
         <LoadingState />
-      ) : report.isError || !report.data ? (
+      ) : report.isLoadingError || !report.data ? (
         <ErrorState retry={() => void report.refetch()} />
-      ) : tab === "heatmaps" ? (
-        <TrafficHeatmaps site={site.data} report={report.data} range={range} />
-      ) : tab === "performance" ? (
-        <TrafficPerformance report={report.data} />
       ) : (
-        <TrafficOverview report={report.data} />
+        <div
+          aria-busy={report.isPlaceholderData}
+          className={cn("transition-opacity", report.isPlaceholderData && "opacity-60")}
+        >
+          {tab === "heatmaps" ? (
+            <TrafficHeatmaps site={site.data} report={report.data} range={range} />
+          ) : tab === "performance" ? (
+            <TrafficPerformance report={report.data} />
+          ) : (
+            <TrafficOverview report={report.data} />
+          )}
+        </div>
       )}
     </div>
   );

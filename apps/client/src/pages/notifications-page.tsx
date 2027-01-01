@@ -132,7 +132,7 @@ export function NotificationsPage({ section }: { section: AlertingSection }) {
   });
 
   if (channels.isLoading || deliveries.isLoading || policies.isLoading) return <LoadingState />;
-  if (channels.isError || deliveries.isError || policies.isError) {
+  if (channels.isLoadingError || deliveries.isLoadingError || policies.isLoadingError) {
     return (
       <ErrorState
         retry={() => {

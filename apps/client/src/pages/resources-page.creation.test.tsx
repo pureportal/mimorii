@@ -258,7 +258,7 @@ describe("website creation favicons", () => {
 
     await waitFor(() => expect(createCheckMock).toHaveBeenCalledOnce());
     expect(refreshFaviconMock).not.toHaveBeenCalled();
-    expect(within(dialog).getByRole("button", { name: "Adding…" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Add resource" })).toBeDisabled();
     expect(v1Mock).toHaveBeenCalledWith("POST", "/checks", {
       teamId: "team-1",
       resourceId: website.id,

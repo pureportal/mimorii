@@ -8,7 +8,7 @@ import { useAuth } from "../lib/auth";
 import { cn } from "../lib/cn";
 import { Button } from "./ui/button";
 import { DialogFooter } from "./ui/dialog";
-import { Field, FieldError, FieldLabel } from "./ui/field";
+import { Field, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
 
 export function AppSetupForm({
@@ -130,14 +130,18 @@ export function AppSetupForm({
           />
         </Field>
       ) : null}
-      {needsLogs ? <FieldError>Logs must be enabled for this team.</FieldError> : null}
-      <FieldError>{error}</FieldError>
-      <DialogFooter>
+      <DialogFooter error={needsLogs ? "Logs must be enabled for this team." : error}>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" variant="coral" disabled={busy || needsLogs}>
-          {busy ? "Adding…" : `Add ${definition.name}`}
+        <Button type="submit" variant="coral" pending={busy} disabled={needsLogs}>
+          <span className="grid *:col-start-1 *:row-start-1">
+            {appKinds.map((candidate) => (
+              <span key={candidate} className={cn(candidate !== kind && "invisible")}>
+                Add {appDefinitions[candidate].name}
+              </span>
+            ))}
+          </span>
         </Button>
       </DialogFooter>
     </form>

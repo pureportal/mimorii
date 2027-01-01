@@ -56,7 +56,7 @@ describe("MimoGuideDialog", () => {
     expect(within(dialog).getByRole("heading", { name: "Monitor a scheduled job" })).toBeVisible();
     expect(within(dialog).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
     expect(within(dialog).getAllByText("Choose its resource")).toHaveLength(2);
-    expect(within(dialog).getByText("Check the history")).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: /Check the history/ })).toBeVisible();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(within(dialog).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");

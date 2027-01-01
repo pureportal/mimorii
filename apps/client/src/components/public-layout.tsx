@@ -57,7 +57,7 @@ export function PublicLayout() {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className="public-shell safe-page safe-page-footer flex min-h-dvh flex-col overflow-x-clip bg-canvas text-ink"
+        className="public-shell reveal-in-order safe-page safe-page-footer flex min-h-dvh flex-col overflow-x-clip bg-canvas text-ink"
         data-theme={theme}
         style={{ colorScheme: theme }}
       >

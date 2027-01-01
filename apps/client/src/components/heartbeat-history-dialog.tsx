@@ -35,7 +35,7 @@ export function HeartbeatHistoryDialog({
       <DialogContent className="max-w-3xl">
         <DialogHeader title={heartbeat?.title ?? "Heartbeat history"} />
         {history.isLoading ? <LoadingState /> : null}
-        {history.isError ? <ErrorState retry={() => void history.refetch()} /> : null}
+        {history.isLoadingError ? <ErrorState retry={() => void history.refetch()} /> : null}
         {events.length ? (
           <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-line">
             {events.map((event, index) => (

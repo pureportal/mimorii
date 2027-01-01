@@ -8,7 +8,7 @@ import { useOperatorLegal } from "../lib/operator-legal";
 
 export function InvitePage() {
   const { token = "" } = useParams();
-  const { session, refreshIdentity } = useAuth();
+  const { session, profileReady, refreshIdentity } = useAuth();
   const legal = useOperatorLegal();
   const navigate = useNavigate();
   const [state, setState] = useState<"ready" | "accepting" | "error">("ready");
@@ -33,35 +33,39 @@ export function InvitePage() {
     <main className="grid place-items-center px-5 py-12">
       <Card className="w-full max-w-md p-7 text-center">
         <h1 className="font-display text-2xl font-black">Team invitation</h1>
-        {!session ? (
-          <>
-            <p className="mt-3 text-sm text-muted">Sign in with the invited email.</p>
-            <Button asChild variant="coral" className="mt-6">
-              <Link to={`/sign-in?returnTo=${encodeURIComponent(`/invite/${token}`)}`}>
-                Sign in
-              </Link>
-            </Button>
-          </>
-        ) : state === "error" ? (
-          <>
-            <p className="mt-3 text-sm text-danger">{message}</p>
-            <Button asChild variant="outline" className="mt-6">
-              <Link to="/app">Open overview</Link>
-            </Button>
-          </>
-        ) : (
-          <p className="mt-4 text-sm text-muted">Joining team…</p>
-        )}
-        {legal ? (
-          <a
-            href={legal.privacy}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-6 inline-block text-xs font-semibold text-violet-strong"
-          >
-            Privacy policy
-          </a>
-        ) : null}
+        <div className="mt-3 grid min-h-28 content-center justify-items-center gap-6">
+          {!profileReady ? null : !session ? (
+            <>
+              <p className="text-sm text-muted">Sign in with the invited email.</p>
+              <Button asChild variant="coral">
+                <Link to={`/sign-in?returnTo=${encodeURIComponent(`/invite/${token}`)}`}>
+                  Sign in
+                </Link>
+              </Button>
+            </>
+          ) : state === "error" ? (
+            <>
+              <p className="text-sm text-danger">{message}</p>
+              <Button asChild variant="outline">
+                <Link to="/app">Open overview</Link>
+              </Button>
+            </>
+          ) : (
+            <p className="text-sm text-muted">Joining team…</p>
+          )}
+        </div>
+        <div className="mt-6 min-h-4 text-xs">
+          {legal ? (
+            <a
+              href={legal.privacy}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-violet-strong"
+            >
+              Privacy policy
+            </a>
+          ) : null}
+        </div>
       </Card>
     </main>
   );

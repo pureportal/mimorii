@@ -1,11 +1,11 @@
 import { logLabelNamePattern } from "@mimorii/contracts";
-import { LoaderCircle, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { mimoriiApi, type LogSource, type LogSourceWithToken } from "../../api/client";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from "../ui/dialog";
-import { Field, FieldError, FieldLabel } from "../ui/field";
+import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 
 interface LabelRow {
@@ -133,25 +133,22 @@ export function LogSourceDialog({
                 </Button>
               </div>
             ))}
-            {labels.length < 15 ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="justify-self-start"
-                onClick={() => setLabels((rows) => [...rows, { name: "", value: "" }])}
-              >
-                <Plus /> Label
-              </Button>
-            ) : null}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="justify-self-start"
+              disabled={labels.length >= 15}
+              onClick={() => setLabels((rows) => [...rows, { name: "", value: "" }])}
+            >
+              <Plus /> Label
+            </Button>
           </fieldset>
-          <FieldError>{error}</FieldError>
-          <DialogFooter>
+          <DialogFooter error={error}>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="coral" disabled={saving}>
-              {saving ? <LoaderCircle className="animate-spin" /> : null}
+            <Button type="submit" variant="coral" pending={saving}>
               {source ? "Save source" : "Add source"}
             </Button>
           </DialogFooter>
