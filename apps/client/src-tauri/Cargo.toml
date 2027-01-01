@@ -1,6 +1,6 @@
 [package]
 name = "mimorii-client"
-version = "17.4.4"
+version = "17.4.5"
 description = "Mimorii desktop and mobile client"
 authors = ["Mimorii contributors"]
 edition = "2024"

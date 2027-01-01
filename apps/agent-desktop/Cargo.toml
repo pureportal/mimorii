@@ -1,6 +1,6 @@
 [package]
 name = "mimorii-agent-desktop"
-version = "17.4.4"
+version = "17.4.5"
 description = "Read-only Mimorii desktop relay and host metrics agent"
 edition = "2024"
 license-file = "../../LICENSE.md"
