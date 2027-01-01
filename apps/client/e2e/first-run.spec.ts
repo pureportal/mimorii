@@ -70,7 +70,9 @@ test("the first owner sets up sign-in and can change it later", async ({ page })
   }
   await page.getByRole("radio", { name: "Anyone can create an account" }).check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Nobody could create an account this way.");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Nobody could create an account this way." })
+  ).toBeVisible();
   await page.getByLabel("Mail server").fill("127.0.0.1");
   await page.getByLabel("Sender address").fill("mimorii@example.com");
   await page.getByRole("button", { name: "Save", exact: true }).click();
